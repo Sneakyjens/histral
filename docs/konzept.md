@@ -63,6 +63,7 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 **Erste Messung (06.12.2026, RTX 5070, `qwen3.5:9b`, `think:false`, Schema aktiv):**
 - Antwort-JSON war in 4 von 4 Fällen schema-gültig.
 - **Warm: 0,4–0,6 s** pro Antwort. **Kalt (erster Aufruf nach Laden): 68,7 s.** Der Kaltstart ist ein Spielstart-Problem: `warm_up()` beim Start, großzügiger Timeout für den ersten Aufruf (nicht 20 s), im Spiel „Elda is thinking…“ anzeigen.
+- **Kaltstart später (Schritt 3, Modell entladen, Datei im Windows-Cache): 6,9 s** bis zur ersten Antwort, inklusive Laden. Die 69 s waren das allererste Laden von der Platte. Ein frischer Neustart des PCs kann also wieder langsam sein.
 - VRAM: ca. 8,2 GB belegt, davon ca. 1,8 GB durch andere Programme. Etwa 4 GB frei für Whisper.
 - **Qualitätsbefund, der die Validator-Regel begründet:** Auf „Hi, I'm Tom“ setzte das Modell die Aktion `remember_player_name` mit dem Wert `"remember_player_name"` statt `"Tom"`. Ohne Validator wäre das im Spielzustand gelandet. Prompt muss das Feld `value` klarer erklären; Validator lehnt solche Werte ab.
 - Antworten sind teils länger als 1–2 Sätze (Anna-Fall: Erzählertext mit Anführungszeichen). Prompt-Regel „kurz, keine Regieanweisungen“ nachschärfen und `max_words` im Validator erzwingen.

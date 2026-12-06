@@ -10,6 +10,7 @@ func generate(_request: TextGenRequest) -> TextGenResult:
 	return TextGenResult.failure(TextGenResult.ErrorKind.UNAVAILABLE, "not implemented")
 
 
+## Mit `await` aufrufen (manche Adapter müssen dafür den Server fragen).
 func is_available() -> bool:
 	return false
 

@@ -35,6 +35,7 @@ func _ready() -> void:
 	var prompt: Label = main.get_node("Elda/Prompt")
 	var text: Label = box.get_node("Panel/Margin/VBox/Text")
 	var speaker: Label = box.get_node("Panel/Margin/VBox/Speaker")
+	AI.set_adapter("mock")
 	var mock := AI.text as MockTextGen
 	_check("AI uses the mock adapter", mock != null)
 	mock.delay_sec = 0.3

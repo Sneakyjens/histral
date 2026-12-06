@@ -1,10 +1,67 @@
 extends Node
-## Autoload "AI": hält den aktuell eingesteckten Sprachmodell-Adapter.
-## Schritt 3 wählt den Adapter per config/ai.cfg; bis dahin immer der Mock.
+## Autoload "AI": liest config/ai.cfg und hält den aktuell eingesteckten Adapter.
+
+const CONFIG_PATH := "res://config/ai.cfg"
+const USER_CONFIG_PATH := "user://ai.cfg"
 
 var text: TextGen
 
+var _config := ConfigFile.new()
+
 
 func _ready() -> void:
-	text = MockTextGen.new()
+	_load_config()
+	var adapter := str(get_setting("text_gen", "adapter", "mock"))
+	# Ohne Fenster (Tests, automatische Prüfung) nie das echte Modell wecken.
+	# Tests, die Ollama brauchen, rufen set_adapter("ollama") ausdrücklich auf.
+	if DisplayServer.get_name() == "headless":
+		adapter = "mock"
+	set_adapter(adapter)
+	text.warm_up()
+
+
+## Tauscht den Adapter. Die Spiellogik merkt davon nichts.
+func set_adapter(kind: String) -> void:
+	if text != null:
+		remove_child(text)
+		text.queue_free()
+	match kind:
+		"ollama":
+			var ollama := OllamaTextGen.new()
+			ollama.base_url = str(get_setting("text_gen", "base_url", ollama.base_url))
+			ollama.timeout_sec = float(get_setting("text_gen", "timeout_sec", ollama.timeout_sec))
+			ollama.warmup_timeout_sec = float(get_setting("text_gen", "warmup_timeout_sec", ollama.warmup_timeout_sec))
+			ollama.keep_alive = str(get_setting("text_gen", "keep_alive", ollama.keep_alive))
+			ollama.roles = _collect_roles()
+			text = ollama
+		_:
+			text = MockTextGen.new()
 	add_child(text)
+
+
+func get_setting(section: String, key: String, default: Variant) -> Variant:
+	return _config.get_value(section, key, default)
+
+
+func _load_config() -> void:
+	if _config.load(CONFIG_PATH) != OK:
+		push_warning("AI: %s not found, using defaults" % CONFIG_PATH)
+	if FileAccess.file_exists(USER_CONFIG_PATH):
+		var user_config := ConfigFile.new()
+		if user_config.load(USER_CONFIG_PATH) == OK:
+			for section in user_config.get_sections():
+				for key in user_config.get_section_keys(section):
+					_config.set_value(section, key, user_config.get_value(section, key))
+
+
+## Alle Abschnitte "role.xyz" als Dictionary {xyz: {Einstellung: Wert}}.
+func _collect_roles() -> Dictionary:
+	var roles := {}
+	for section in _config.get_sections():
+		if not section.begins_with("role."):
+			continue
+		var settings := {}
+		for key in _config.get_section_keys(section):
+			settings[key] = _config.get_value(section, key)
+		roles[section.trim_prefix("role.")] = settings
+	return roles
