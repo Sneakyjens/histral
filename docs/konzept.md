@@ -69,6 +69,15 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - Antworten sind teils länger als 1–2 Sätze (Anna-Fall: Erzählertext mit Anführungszeichen). Prompt-Regel „kurz, keine Regieanweisungen“ nachschärfen und `max_words` im Validator erzwingen.
 - **Spieler-Hardware ist schwächer** → später kleineres Modell oder Cloud-Fallback einplanen
 
+### KI-Steckdose: Festlegungen Phase 2b – Spracherkennung (Stand 06.12.2026, Empfehlung des Architekt-Agenten)
+- **`SpeechToText.transcribe(request) -> SttResult`**, await, wirft nie. Eingabe 16 kHz Mono PCM + `hint_words`, Ausgabe Text + `ErrorKind`. Mock-Adapter Pflicht, headless immer Mock.
+- **Standard:** whisper.cpp `whisper-server` (MIT) als eigener Prozess, HTTP `127.0.0.1` (wie Ollama). Modell Whisper large-v3-turbo q5 (MIT) auf der GPU; Ersatz: small.en auf der CPU (Konfig-Wechsel, `config/ai.cfg [stt]`).
+- **Plan B:** sherpa-onnx (Apache-2.0) + Parakeet TDT 0.6b (CC-BY-4.0, Namensnennung in den Credits; Lizenzangabe vor Release prüfen, NVIDIA-Seite nennt eine andere). GDExtension (godot-whisper) erst für die Auslieferung prüfen, deckt nur Godot ≤ 4.3 ab.
+- **Eigennamen:** NPC- und Ortsnamen als `prompt` aus den Daten. Erkannter Text läuft durch denselben Validator wie getippter Text.
+- **Aufnahme:** Mikrofon-Stream läuft ab Spielstart auf einem stummen Bus, Push-to-talk schneidet aus. Godot rechnet selbst auf 16 kHz Mono um. Zu kurze (< 0,3 s) oder stille Aufnahmen werden nicht geschickt (Whisper erfindet bei Stille Sätze).
+- **RTX 50:** Offizielle Windows-CUDA-Binaries haben kein sm_120. Selbst bauen (CUDA ≥ 12.8, Arch 120), Vulkan oder CPU.
+- **Zu messen (Schätzungen im Bericht nicht belegt):** STT-Latenz (Ziel < 0,7 s), VRAM neben Ollama, Namens-Trefferquote mit/ohne `prompt` (10 feste WAVs), erfundene Sätze bei Stille.
+
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
 - Zu viele Mechaniken → Kern = Sprache + Gerüchte + Chronik, Rest optional
