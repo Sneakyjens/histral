@@ -35,6 +35,9 @@ func _ready() -> void:
 	var prompt: Label = main.get_node("Elda/Prompt")
 	var text: Label = box.get_node("Panel/Margin/VBox/Text")
 	var speaker: Label = box.get_node("Panel/Margin/VBox/Speaker")
+	var echo: Label = box.get_node("Panel/Margin/VBox/Echo")
+	var input: LineEdit = box.get_node("Panel/Margin/VBox/Input")
+	var elda_brain := main.get_node("Elda").get("_brain") as NpcBrain
 	AI.set_adapter("mock")
 	var mock := AI.text as MockTextGen
 	_check("AI uses the mock adapter", mock != null)
@@ -55,6 +58,7 @@ func _ready() -> void:
 	_check("E opens the box", box.is_open)
 	_check("thinking text shown", text.text == DialogueBox.THINKING_TEXT)
 	_check("speaker is Elda", speaker.text == "Elda")
+	_check("no input field while thinking", not input.visible)
 
 	# 4) Im Warten: Figur steht, E blättert/schließt nicht
 	var start := player.position
@@ -66,21 +70,40 @@ func _ready() -> void:
 	await _press("interact")
 	_check("E while thinking changes nothing", box.is_open and text.text == DialogueBox.THINKING_TEXT)
 
-	# 5) Antwort kommt
+	# 5) Antwort kommt, Eingabefeld erscheint
 	await _wait(0.6)
 	_check("mock reply shown", text.text.begins_with("[mock]"))
+	_check("input field shown after reply", input.visible)
 	await _press("interact")
-	_check("E closes after the reply", not box.is_open)
+	_check("E does not close while the input is open", box.is_open)
 
-	# 6) Esc im Warten: späte Antwort darf nichts mehr ändern
+	# 6) Leere Eingabe wird ignoriert
+	input.text_submitted.emit("   ")
+	_check("empty message ignored", input.visible and text.text.begins_with("[mock]"))
+
+	# 7) Spieler stellt sich vor
+	input.text = "Hi, I'm Tom."
+	input.text_submitted.emit(input.text)
+	_check("player line echoed", echo.visible and echo.text == "You: Hi, I'm Tom.")
+	_check("thinking again after sending", text.text == DialogueBox.THINKING_TEXT and not input.visible)
+	await _wait(0.6)
+	_check("Elda answers with the name", text.text == "[mock] Pleased to meet you, Tom.")
+	_check("name stored in Elda's memory", elda_brain.player_name == "Tom")
+	_check("input field back for the next message", input.visible)
+
+	# 8) Esc schließt
+	await _press("ui_cancel")
+	_check("Esc closes the conversation", not box.is_open and not input.visible)
+
+	# 9) Esc im Warten: späte Antwort darf nichts mehr ändern
 	await _press("interact")
 	_check("reopened", box.is_open)
 	await _press("ui_cancel")
 	_check("Esc closes while thinking", not box.is_open)
 	await _wait(0.6)
-	_check("late reply is discarded", not box.is_open)
+	_check("late reply is discarded", not box.is_open and not input.visible)
 
-	# 7) Ausfall der KI: Ersatzsatz aus dem Profil
+	# 10) Ausfall der KI: Ersatzsatz aus dem Profil
 	var elda: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/npcs/elda.json"))
 	mock.simulate_failure = true
 	await _press("interact")
@@ -89,7 +112,7 @@ func _ready() -> void:
 	await _press("ui_cancel")
 	mock.simulate_failure = false
 
-	# 8) Mock erkennt Namen (Vorbereitung für Schritt 4)
+	# 11) Mock erkennt Namen / ignoriert fremde
 	var request := TextGenRequest.new()
 	request.messages = [{"role": "user", "content": "Hi, I'm Tom."}]
 	var result: TextGenResult = await mock.generate(request)
@@ -98,8 +121,9 @@ func _ready() -> void:
 	result = await mock.generate(request)
 	_check("mock ignores foreign name", result.ok and result.data["actions"].is_empty())
 
-	# 9) Prompt-Aufbau
-	var brain := NpcBrain.new("Elda", elda["persona"], elda["speech_style"], [])
+	# 12) Prompt-Aufbau
+	var fallbacks: Array[String] = []
+	var brain := NpcBrain.new("Elda", elda["persona"], elda["speech_style"], fallbacks)
 	var built := brain.build_request("Hello.")
 	_check("prompt has no open placeholders", not built.system_prompt.contains("{npc_name}") and not built.system_prompt.contains("{memory}"))
 	_check("prompt mentions Elda", built.system_prompt.contains("You are Elda"))

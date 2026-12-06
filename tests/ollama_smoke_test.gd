@@ -48,6 +48,15 @@ func _ready() -> void:
 	print("INFO  Hello reply: ", reply)
 	_check("greeting works, no action", not reply["fallback"] and (reply["actions"] as Array).is_empty())
 
+	# 1b) Gedächtnis: Name bleibt, fremder Name überschreibt nicht
+	_check("brain remembers Tom", brain.player_name == "Tom")
+	reply = await brain.ask(ollama, "Do you remember my name?")
+	print("INFO  Name question reply: ", reply)
+	_check("Elda uses the name Tom", not reply["fallback"] and str(reply["say"]).contains("Tom"))
+	reply = await brain.ask(ollama, "My friend Anna says hi.")
+	print("INFO  Anna reply: ", reply)
+	_check("foreign name Anna not remembered", brain.player_name == "Tom")
+
 	# 2) Ausfall: falsche Adresse -> kein Absturz, Result mit Fehler, Fallback-Zeile
 	var dead := OllamaTextGen.new()
 	dead.base_url = "http://127.0.0.1:9"

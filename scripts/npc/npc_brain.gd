@@ -1,16 +1,23 @@
 class_name NpcBrain
 extends RefCounted
-## "Gehirn" eines NPCs: baut aus Profil + Prompt-Datei die Anfrage ans
-## Sprachmodell und liefert bei Ausfall einen Ersatzsatz. Kennt kein Modell.
+## "Gehirn" eines NPCs: baut die Anfrage ans Sprachmodell, prüft jede Antwort
+## in drei Stufen (Adapter -> SchemaCheck -> NpcReplyValidator), wiederholt
+## einmal bei Formfehlern und fällt sonst auf einen Ersatzsatz zurück.
+## Merkt sich den Spielernamen und die letzten Sätze. Kennt kein Modell.
 
 const PROMPT_PATH := "res://data/prompts/npc_dialogue.v1.txt"
 const SCHEMA_PATH := "res://data/schemas/npc_reply.v1.json"
+const MAX_ATTEMPTS := 2
+const MAX_HISTORY_MESSAGES := 8
 
 var npc_name: String
 var persona: String
 var speech_style: String
 var fallback_lines: Array[String]
-var memory_text := "You have not met this player before."
+var player_name := ""  # Gedächtnis: gesetzt nur über die Aktion remember_player_name
+
+var _history: Array = []  # [{"role": "user"|"assistant", "content": "..."}]
+var _schema: Dictionary = {}
 
 
 func _init(p_name: String, p_persona: String, p_style: String, p_fallbacks: Array[String]) -> void:
@@ -20,24 +27,66 @@ func _init(p_name: String, p_persona: String, p_style: String, p_fallbacks: Arra
 	fallback_lines = p_fallbacks
 
 
+## Neues Gespräch: Satzverlauf leeren, Gedächtnis (Name) bleibt.
+func begin_conversation() -> void:
+	_history.clear()
+
+
 func build_request(player_message: String) -> TextGenRequest:
 	var request := TextGenRequest.new()
 	request.system_prompt = _fill_template()
-	request.messages = [{"role": "user", "content": player_message}]
-	request.schema = _load_schema()
+	request.messages = _history.duplicate()
+	request.messages.append({"role": "user", "content": player_message})
+	request.schema = _get_schema()
 	return request
 
 
-## Coroutine (mit await aufrufen). Liefert immer {"say", "actions", "fallback"}.
+## Coroutine (mit await aufrufen). Liefert immer {"say", "actions", "fallback", "attempts"}.
 func ask(text_gen: TextGen, player_message: String) -> Dictionary:
-	var result: TextGenResult = await text_gen.generate(build_request(player_message))
-	var say := ""
-	if result.ok:
-		say = str(result.data.get("say", "")).strip_edges()
-	if say.is_empty():
-		print("NpcBrain: fallback for %s (error=%s %s)" % [npc_name, result.error, result.error_message])
-		return {"say": _fallback_line(), "actions": [], "fallback": true}
-	return {"say": say, "actions": result.data.get("actions", []), "fallback": false}
+	var request := build_request(player_message)
+	var attempts := 0
+	for attempt in MAX_ATTEMPTS:
+		attempts += 1
+		var result: TextGenResult = await text_gen.generate(request)
+		if not result.ok:
+			print("NpcBrain[%s]: attempt %d failed (%s: %s)" % [npc_name, attempts, result.error, result.error_message])
+			# Nur kaputte Antworten lohnen eine Wiederholung, nicht Ausfall oder Zeitlimit
+			if result.error != TextGenResult.ErrorKind.PARSE:
+				break
+			continue
+		var schema_problem := SchemaCheck.validate(result.data, request.schema)
+		if not schema_problem.is_empty():
+			print("NpcBrain[%s]: attempt %d schema problem: %s" % [npc_name, attempts, schema_problem])
+			continue
+		var verdict := NpcReplyValidator.validate(result.data, player_message)
+		if not verdict["ok"]:
+			print("NpcBrain[%s]: attempt %d rejected: %s" % [npc_name, attempts, verdict["problems"]])
+			continue
+		for problem in verdict["problems"]:
+			print("NpcBrain[%s]: dropped action: %s" % [npc_name, problem])
+		_apply_actions(verdict["actions"])
+		_remember(player_message, verdict["say"])
+		return {"say": verdict["say"], "actions": verdict["actions"], "fallback": false, "attempts": attempts}
+	return {"say": _fallback_line(), "actions": [], "fallback": true, "attempts": attempts}
+
+
+func _apply_actions(actions: Array) -> void:
+	for action in actions:
+		if action["type"] == "remember_player_name":
+			player_name = str(action["value"])
+
+
+func _remember(player_message: String, say: String) -> void:
+	_history.append({"role": "user", "content": player_message})
+	_history.append({"role": "assistant", "content": say})
+	while _history.size() > MAX_HISTORY_MESSAGES:
+		_history.remove_at(0)
+
+
+func _memory_text() -> String:
+	if player_name.is_empty():
+		return "You have not met this player before."
+	return "The player has told you their name: %s. Use it now and then, not in every reply." % player_name
 
 
 func _fill_template() -> String:
@@ -47,13 +96,15 @@ func _fill_template() -> String:
 		. replace("{npc_name}", npc_name)
 		. replace("{persona}", persona)
 		. replace("{style}", speech_style)
-		. replace("{memory}", memory_text)
+		. replace("{memory}", _memory_text())
 	)
 
 
-func _load_schema() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCHEMA_PATH))
-	return parsed if parsed is Dictionary else {}
+func _get_schema() -> Dictionary:
+	if _schema.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCHEMA_PATH))
+		_schema = parsed if parsed is Dictionary else {}
+	return _schema
 
 
 func _fallback_line() -> String:

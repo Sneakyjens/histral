@@ -1,15 +1,16 @@
 extends StaticBody2D
-## NPC. Mit Persönlichkeit im Profil spricht er über die KI (NpcBrain),
-## sonst zeigt er feste Zeilen aus der JSON-Datei.
+## NPC. Mit Persönlichkeit im Profil spricht er über die KI (NpcBrain) und
+## führt ein Gespräch; sonst zeigt er feste Zeilen aus der JSON-Datei.
 
 @export_file("*.json") var data_path: String = ""
 
-const GREETING := "Hello."  # Platzhalter, bis es ein Eingabefeld gibt (Schritt 4)
+const GREETING := "Hello."  # erste Zeile des Spielers, wenn er den NPC anspricht
 
 var _display_name := "???"
 var _lines: Array[String] = []
 var _brain: NpcBrain = null
 var _player_in_range := false
+var _conversation_id := -1
 
 @onready var _prompt: Label = $Prompt
 @onready var _zone: Area2D = $InteractZone
@@ -35,15 +36,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if _brain != null:
-		_talk_with_ai(box)
+		_start_conversation(box)
 	else:
 		box.open(_display_name, _lines)
 
 
-func _talk_with_ai(box: DialogueBox) -> void:
-	var conversation_id := box.open_thinking(_display_name)
-	var reply: Dictionary = await _brain.ask(AI.text, GREETING)
-	box.show_reply(conversation_id, str(reply["say"]))
+func _start_conversation(box: DialogueBox) -> void:
+	if not box.message_submitted.is_connected(_on_player_message):
+		box.message_submitted.connect(_on_player_message)
+	_brain.begin_conversation()
+	_conversation_id = box.open_thinking(_display_name)
+	await _reply_to(_conversation_id, GREETING)
+
+
+func _on_player_message(conversation_id: int, text: String) -> void:
+	# Nachrichten aus fremden oder alten Gesprächen ignorieren
+	if conversation_id != _conversation_id:
+		return
+	await _reply_to(conversation_id, text)
+
+
+func _reply_to(conversation_id: int, player_text: String) -> void:
+	var reply: Dictionary = await _brain.ask(AI.text, player_text)
+	var box := _get_box()
+	if box != null:
+		box.show_reply(conversation_id, str(reply["say"]), true)
 
 
 func _load_data() -> void:

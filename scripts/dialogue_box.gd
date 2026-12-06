@@ -5,26 +5,37 @@ extends CanvasLayer
 ##
 ## Zwei Arten:
 ## - open(): feste Zeilen, E blättert weiter
-## - open_thinking() + show_reply(): "..." anzeigen, bis die Antwort da ist
+## - open_thinking() + show_reply(): "..." anzeigen, bis die Antwort da ist;
+##   mit expect_input=true erscheint danach ein Eingabefeld (Gespräch)
 
 signal closed
+## Der Spieler hat im Eingabefeld Enter gedrückt.
+signal message_submitted(conversation_id: int, text: String)
 
 const THINKING_TEXT := "..."
+const HINT_STATIC := "E: continue   Esc: close"
+const HINT_CHAT := "Enter: send   Esc: close"
 
 var is_open := false
 
 var _lines: Array[String] = []
 var _index := 0
 var _waiting := false  # wartet auf eine Antwort, E blättert dann nicht
+var _expect_input := false  # Eingabefeld ist offen
 var _conversation_id := 0  # erkennt veraltete Antworten
 
 @onready var _speaker: Label = $Panel/Margin/VBox/Speaker
+@onready var _echo: Label = $Panel/Margin/VBox/Echo
 @onready var _text: Label = $Panel/Margin/VBox/Text
+@onready var _input: LineEdit = $Panel/Margin/VBox/Input
+@onready var _hint: Label = $Panel/Margin/VBox/Hint
 
 
 func _ready() -> void:
 	add_to_group("dialogue_box")
 	visible = false
+	_input.text_submitted.connect(_on_text_submitted)
+	_input.gui_input.connect(_on_input_gui_input)
 
 
 func open(speaker: String, lines: Array[String]) -> void:
@@ -45,19 +56,29 @@ func open_thinking(speaker: String) -> int:
 
 
 ## Zeigt die Antwort – aber nur, wenn das Gespräch noch dasselbe ist.
-func show_reply(conversation_id: int, text: String) -> void:
+## expect_input=true: danach kann der Spieler antworten.
+func show_reply(conversation_id: int, text: String, expect_input := false) -> void:
 	if not is_open or conversation_id != _conversation_id:
 		return
 	_waiting = false
 	_lines = [text]
 	_index = 0
 	_text.text = text
+	if expect_input:
+		_expect_input = true
+		_input.clear()
+		_input.visible = true
+		_input.grab_focus()
+		_hint.text = HINT_CHAT
 
 
 func close() -> void:
 	is_open = false
 	visible = false
 	_waiting = false
+	_expect_input = false
+	_input.visible = false
+	_input.release_focus()
 	closed.emit()
 
 
@@ -66,16 +87,42 @@ func _start(speaker: String) -> void:
 	_lines = []
 	_index = 0
 	_waiting = false
+	_expect_input = false
+	_input.visible = false
+	_input.release_focus()
+	_echo.visible = false
+	_hint.text = HINT_STATIC
 	is_open = true
 	visible = true
 	_speaker.text = speaker
+
+
+func _on_text_submitted(submitted: String) -> void:
+	var message := submitted.strip_edges()
+	if message.is_empty() or not _expect_input:
+		return
+	_expect_input = false
+	_input.visible = false
+	_input.release_focus()
+	_echo.text = "You: " + message
+	_echo.visible = true
+	_waiting = true
+	_text.text = THINKING_TEXT
+	message_submitted.emit(_conversation_id, message)
+
+
+## Esc im Eingabefeld soll das Gespräch beenden (nicht nur den Fokus lösen).
+func _on_input_gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_input.accept_event()
+		close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
 		return
 	if event.is_action_pressed("interact"):
-		if not _waiting:
+		if not _waiting and not _expect_input:
 			_advance()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
