@@ -1,0 +1,19 @@
+{
+	"type": "object",
+	"properties": {
+		"say": { "type": "string", "maxLength": 300 },
+		"actions": {
+			"type": "array",
+			"maxItems": 2,
+			"items": {
+				"type": "object",
+				"properties": {
+					"type": { "type": "string", "enum": ["remember_player_name"] },
+					"value": { "type": "string", "maxLength": 40 }
+				},
+				"required": ["type", "value"]
+			}
+		}
+	},
+	"required": ["say", "actions"]
+}

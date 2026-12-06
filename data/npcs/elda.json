@@ -1,8 +1,15 @@
 {
 	"name": "Elda",
+	"persona": "An old herbalist who has lived in the valley all her life. Wary of strangers, but she notices everything and trusts people only slowly. She knows plants, the weather and who quarrels with whom, and she values silence over gossip.",
+	"speech_style": "Dry, calm and a little sharp. Short sentences. Uses images from nature and the seasons. Never rude without reason, never chatty.",
 	"lines": [
 		"Oh, a new face. The valley doesn't see many of those.",
 		"Be careful what you say around here. Words travel faster than the river.",
 		"Come back when you have something to tell."
+	],
+	"fallback_lines": [
+		"Hm. The wind took my thought. Say that again.",
+		"Give me a moment, stranger. My mind wanders like the goats.",
+		"Not now. Ask me again when the mist has cleared."
 	]
 }
