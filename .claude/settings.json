@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/tools/check.ps1\"",
+            "timeout": 120,
+            "statusMessage": "Godot-Pruefung laeuft..."
+          }
+        ]
+      }
+    ]
+  }
+}

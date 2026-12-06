@@ -1,0 +1,20 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+export.cfg
+export_credentials.cfg
+*.tmp
+
+# KI-Modelle (zu groß für Git)
+*.gguf
+*.bin
+*.onnx
+models/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
