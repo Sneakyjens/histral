@@ -38,4 +38,5 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Eingabe-Aktionen (`move_*`) werden in `player.gd` registriert
 - NPC „Elda“ mit festem Text: `scenes/npc.tscn` + `scripts/npc.gd`, Text aus `data/npcs/elda.json`; Dialogfeld `scenes/dialogue_box.tscn` (zeigt nur Text, quellenunabhängig); Taste E = sprechen/weiter, Esc = schließen; Figur steht im Dialog still
 - **Phase 1 ist inhaltlich fertig** (offen nur: selbst in Godot testen)
-- **Nächster Schritt:** Phase 2 – KI-Steckdose (Schnittstelle `TextGen` + Ollama-Adapter), dafür vorher Ollama installieren und Modell wählen (Lizenz prüfen); Architekturentscheidung → Opus sinnvoll
+- Phase 2 vorbereitet: Ollama 0.40.21 installiert, Modell `qwen3.5:9b` geladen und per curl getestet (warm ca. 0,5 s, Kaltstart ca. 69 s, JSON schema-gültig). Entscheidungen und Messwerte in `docs/konzept.md` (Abschnitt „KI-Steckdose: Festlegungen Phase 2“)
+- **Nächster Schritt:** Phase 2 in Schritten (je eine Sitzung): (1) Schema-, Prompt- und Profildateien (nur Daten), (2) `TextGen` + Mock-Adapter + Autoload `AI`, Elda zeigt Mock-Antwort mit „thinking…“, (3) `OllamaTextGen` + `config/ai.cfg`, (4) `SchemaCheck` + `NpcReplyValidator` + Fallback + Namen merken, (5) Prompt-Test-Runner mit 5 Fällen, danach `gemma4:12b` vergleichen

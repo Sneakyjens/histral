@@ -47,6 +47,25 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - Godot 4, GDScript, 2D Draufsicht, Platzhalter-Grafik (z. B. Kenney, CC0)
 - Entwickler-PC: RTX 5070 (12 GB VRAM) → Modelle bis ~8B Parameter (quantisiert) + kleines Whisper parallel machbar
 - **Lizenzen:** Nur Modelle/Stimmen mit kommerziell nutzbarer Lizenz (z. B. Apache 2.0) – vor Festlegung prüfen
+
+### KI-Steckdose: Festlegungen Phase 2 (Stand 06.12.2026, Empfehlung des Architekt-Agenten)
+- **Entwicklungsmodell:** `qwen3.5:9b` (Apache 2.0 laut Modellkarte) über Ollama ≥ 0.31.2 (installiert: 0.40.21). Gegenkandidat `gemma4:12b` (Apache 2.0, ihr Ruf als kreativer ist nicht gemessen). Entscheidung per Prompt-Testsuite, Wechsel nur über `config/ai.cfg`.
+- **Ausgeschlossen:** Llama (Community License) und Gemma ≤ 3 (Gemma Terms of Use). Lizenztexte vor dem Release nochmal selbst prüfen.
+- **Ollama-Aufruf** immer mit `format` (JSON-Schema), `think:false`, `stream:false`, `keep_alive`. Basis-URL `127.0.0.1` statt `localhost` (IPv6-Falle unter Windows).
+- **`TextGen.generate(request) -> TextGenResult`** ist eine `await`-Coroutine, wirft nie, Fehler stehen im Result. Kein Streaming bis Phase 2b.
+- **Drei Prüfstufen:** Adapter (HTTP/Parsing) → SchemaCheck → Spielregel-Validator. Einmal wiederholen, dann Fallback-Zeile aus dem NPC-Profil.
+- **Mock-Adapter ist Pflicht:** Spiel und Tests laufen ohne Ollama.
+- **Schema `npc_reply.v1`:** `say` (Pflicht) + `actions[]` mit `type`-Enum. Neue Aktion = Enum-Wert + Validator-Regel.
+- **Regel:** Eine KI-Aktion mit Fakten des Spielers (z. B. Name) wird nur angenommen, wenn der Fakt wörtlich in der Spielereingabe steht und nur aus Buchstaben besteht.
+- **Prompt-Tests:** Godot-Testszene headless, jeder Fall 3-mal, Ergebnis-JSON pro Modell und Datum in `tests/results/`.
+- **Ausblick Auslieferung (Phase 5):** NobodyWho (EUPL-1.2, espeak-ng/GPL-Backend meiden) oder mitgelieferter `llama-server` (MIT); vorher Test mit Godot 4.7.
+
+**Erste Messung (06.12.2026, RTX 5070, `qwen3.5:9b`, `think:false`, Schema aktiv):**
+- Antwort-JSON war in 4 von 4 Fällen schema-gültig.
+- **Warm: 0,4–0,6 s** pro Antwort. **Kalt (erster Aufruf nach Laden): 68,7 s.** Der Kaltstart ist ein Spielstart-Problem: `warm_up()` beim Start, großzügiger Timeout für den ersten Aufruf (nicht 20 s), im Spiel „Elda is thinking…“ anzeigen.
+- VRAM: ca. 8,2 GB belegt, davon ca. 1,8 GB durch andere Programme. Etwa 4 GB frei für Whisper.
+- **Qualitätsbefund, der die Validator-Regel begründet:** Auf „Hi, I'm Tom“ setzte das Modell die Aktion `remember_player_name` mit dem Wert `"remember_player_name"` statt `"Tom"`. Ohne Validator wäre das im Spielzustand gelandet. Prompt muss das Feld `value` klarer erklären; Validator lehnt solche Werte ab.
+- Antworten sind teils länger als 1–2 Sätze (Anna-Fall: Erzählertext mit Anführungszeichen). Prompt-Regel „kurz, keine Regieanweisungen“ nachschärfen und `max_words` im Validator erzwingen.
 - **Spieler-Hardware ist schwächer** → später kleineres Modell oder Cloud-Fallback einplanen
 
 ## Bekannte Risiken
