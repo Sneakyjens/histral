@@ -1,10 +1,14 @@
 extends StaticBody2D
-## NPC mit festem Text aus einer JSON-Datei. Später liefert die KI den Text.
+## NPC. Mit Persönlichkeit im Profil spricht er über die KI (NpcBrain),
+## sonst zeigt er feste Zeilen aus der JSON-Datei.
 
 @export_file("*.json") var data_path: String = ""
 
+const GREETING := "Hello."  # Platzhalter, bis es ein Eingabefeld gibt (Schritt 4)
+
 var _display_name := "???"
 var _lines: Array[String] = []
+var _brain: NpcBrain = null
 var _player_in_range := false
 
 @onready var _prompt: Label = $Prompt
@@ -29,8 +33,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	var box := _get_box()
 	if box == null or box.is_open:
 		return
-	box.open(_display_name, _lines)
 	get_viewport().set_input_as_handled()
+	if _brain != null:
+		_talk_with_ai(box)
+	else:
+		box.open(_display_name, _lines)
+
+
+func _talk_with_ai(box: DialogueBox) -> void:
+	var conversation_id := box.open_thinking(_display_name)
+	var reply: Dictionary = await _brain.ask(AI.text, GREETING)
+	box.show_reply(conversation_id, str(reply["say"]))
 
 
 func _load_data() -> void:
@@ -41,10 +54,17 @@ func _load_data() -> void:
 		push_error("NPC data not found: " + data_path)
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if parsed is Dictionary:
-		_display_name = str(parsed.get("name", "???"))
-		for line in parsed.get("lines", []):
-			_lines.append(str(line))
+	if not parsed is Dictionary:
+		return
+	_display_name = str(parsed.get("name", "???"))
+	for line in parsed.get("lines", []):
+		_lines.append(str(line))
+	var persona := str(parsed.get("persona", ""))
+	if not persona.is_empty():
+		var fallbacks: Array[String] = []
+		for line in parsed.get("fallback_lines", []):
+			fallbacks.append(str(line))
+		_brain = NpcBrain.new(_display_name, persona, str(parsed.get("speech_style", "")), fallbacks)
 
 
 func _get_box() -> DialogueBox:
