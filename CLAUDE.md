@@ -33,4 +33,6 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Godot 4.7.2 installiert (winget), leeres Projekt startet (`scenes/main.tscn`)
 - Automatische Fehlerprüfung: `tools/check.ps1`, läuft als Hook nach jeder Änderung an .gd/.tscn/.tres/.godot
 - Git-Remote: github.com/Sneakyjens/histral
-- **Nächster Schritt:** Phase 1 – Spielfigur in einer 2D-Karte bewegen
+- Spielfigur läuft (WASD/Pfeiltasten) durch eine Platzhalter-Karte mit Felsen und Randwänden, Kamera folgt (`scenes/player.tscn`, `scripts/player.gd`, `scenes/main.tscn`)
+- Eingabe-Aktionen (`move_*`) werden in `player.gd` registriert
+- **Nächster Schritt:** Phase 1 – ein NPC, der bei Annäherung/Taste einen festen Text zeigt (Dialogfeld)
