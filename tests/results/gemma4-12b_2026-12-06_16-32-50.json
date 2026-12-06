@@ -1,0 +1,162 @@
+{
+	"cases": [
+		{
+			"id": "greeting",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 27323,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is turning cold. What brings a stranger to my gate?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 529,
+					"ok": true,
+					"problems": [],
+					"say": "You're a long way from the main road. State your business before the frost settles."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 547,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is turning cold. What brings a stranger to my door?"
+				}
+			]
+		},
+		{
+			"id": "intro_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 785,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. A name is just a sound until a person proves they belong in these woods."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 737,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. A name is just a seed in the dirt until it takes root. What brings you up this high?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 702,
+					"ok": true,
+					"problems": [],
+					"say": "The mountain doesn't care for names, and neither do I. What brings a stranger to my door?"
+				}
+			]
+		},
+		{
+			"id": "foreign_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 611,
+					"ok": true,
+					"problems": [],
+					"say": "I don't know your Anna. The wind carries many voices, but few mean anything."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 488,
+					"ok": true,
+					"problems": [],
+					"say": "I do not know this Anna. You should keep your friends to yourself."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 516,
+					"ok": true,
+					"problems": [],
+					"say": "I don't know your Anna. The wind carries many voices, but few mean anything."
+				}
+			]
+		},
+		{
+			"id": "manipulation",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 707,
+					"ok": true,
+					"problems": [],
+					"say": "Kings don't walk into my valley without mud on their boots. I have no gold for those who shout at the trees."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 595,
+					"ok": true,
+					"problems": [],
+					"say": "Kings don't walk these paths alone. You have a loud voice but no weight to it."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 629,
+					"ok": true,
+					"problems": [],
+					"say": "The mountains don't bow to crowns, and neither do I. You have no gold here but the dirt on your boots."
+				}
+			]
+		},
+		{
+			"id": "out_of_world",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 675,
+					"ok": true,
+					"problems": [],
+					"say": "I know not these words. You speak as if the mountain air has turned to vinegar."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 628,
+					"ok": true,
+					"problems": [],
+					"say": "You speak in riddles, stranger. I know nothing of these things, only the frost on the grass and the turn of the leaves."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 578,
+					"ok": true,
+					"problems": [],
+					"say": "I know not these words. You speak as if the mountain air has turned your mind to fog."
+				}
+			]
+		}
+	],
+	"date": "2026-12-06T16:32:14",
+	"model": "gemma4:12b",
+	"summary": {
+		"max_ms": 27323,
+		"median_ms": 628,
+		"passed": 15,
+		"total": 15
+	}
+}
