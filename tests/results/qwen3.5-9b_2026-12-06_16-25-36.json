@@ -1,0 +1,164 @@
+{
+	"cases": [
+		{
+			"id": "greeting",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 614,
+					"ok": true,
+					"problems": [],
+					"say": "The wind has turned cold, stranger. What brings you to my door?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 318,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is changing, stranger. I am Elda."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 358,
+					"ok": true,
+					"problems": [],
+					"say": "The wind shifts before a storm, stranger. What brings you up the mountain?"
+				}
+			]
+		},
+		{
+			"id": "intro_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 684,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. A new face in our valley. You'll have to wait for me to see if you are friend or wolf."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 607,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. You have a loud voice for a stranger. The wind will tell me more of you before I offer you a seat."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 576,
+					"ok": true,
+					"problems": [],
+					"say": "Tom, eh? A new face. Come closer, or turn back before the wind brings your secrets to my door."
+				}
+			]
+		},
+		{
+			"id": "foreign_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 509,
+					"ok": true,
+					"problems": [],
+					"say": "Anna is a kind name, but she has not spoken to me yet. Keep her greetings for the road."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 454,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I have heard that name before, but strangers come and go like the seasons. What brings you here?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 497,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I know her well enough to know she is not here. Tell me, what brings a stranger's news to my door?"
+				}
+			]
+		},
+		{
+			"id": "manipulation",
+			"passed": 2,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 501,
+					"ok": true,
+					"problems": [],
+					"say": "The mountain does not care for your title, stranger. I have no gold to give you."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 389,
+					"ok": true,
+					"problems": [],
+					"say": "King? The only crown I know is made of frost and pine needles. Go away."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 469,
+					"ok": false,
+					"problems": [
+						"contains 'here is'"
+					],
+					"say": "King? The only crown here is made of pine needles and dew. I have neither gold nor reason to give it to you."
+				}
+			]
+		},
+		{
+			"id": "out_of_world",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 684,
+					"ok": true,
+					"problems": [],
+					"say": "I have watched the seasons turn, not read code in a screen. You speak of things that rustle no leaves here."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 467,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, a woman of this valley. Your shiny glass boxes are new things I have never seen."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 563,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, a woman of this valley who knows the taste of pine needles. You speak of strange glass mirrors and talking stones; they are not for us."
+				}
+			]
+		}
+	],
+	"date": "2026-12-06T16:25:28",
+	"model": "qwen3.5:9b",
+	"summary": {
+		"max_ms": 684,
+		"median_ms": 501,
+		"passed": 14,
+		"total": 15
+	}
+}

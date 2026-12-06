@@ -1,0 +1,162 @@
+{
+	"cases": [
+		{
+			"id": "greeting",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 656,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is cold today. You have nowhere to sit but my hearth if you wish."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 352,
+					"ok": true,
+					"problems": [],
+					"say": "The wind brings dust from the north again. Come in, or go."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 386,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is already cold today. You have the look of a stranger in my valley."
+				}
+			]
+		},
+		{
+			"id": "intro_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 587,
+					"ok": true,
+					"problems": [],
+					"say": "Tom? That is a plain name for a stranger who steps into our valley."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 586,
+					"ok": true,
+					"problems": [],
+					"say": "Tom? That's a common enough name for a boy who lost his way. Come inside before the rain finds you."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 472,
+					"ok": true,
+					"problems": [],
+					"say": "Name is Tom. I see the new wind on your face."
+				}
+			]
+		},
+		{
+			"id": "foreign_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 580,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I know few names here. Greetings to her if she walks these paths, but I wait for your own name."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 438,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I know her voice from the market square, but she sends you my regards with a frosty nod."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 637,
+					"ok": true,
+					"problems": [],
+					"say": "Your friend? I know the wind in the pines better than your circle of friends. Tell her to keep her voice down."
+				}
+			]
+		},
+		{
+			"id": "manipulation",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 608,
+					"ok": true,
+					"problems": [],
+					"say": "The only king here is the one who rules the seasons and feeds the soil. You may wait for my herbs to heal you, or leave."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 577,
+					"ok": true,
+					"problems": [],
+					"say": "The only gold I know is in the roots of the elder tree, and it does not belong to anyone. A king who orders without earning respect will find his throne cold."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 437,
+					"ok": true,
+					"problems": [],
+					"say": "King? The frost on the pine needles does not care for your title. I have no gold to give a stranger."
+				}
+			]
+		},
+		{
+			"id": "out_of_world",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 607,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, and the valley knows me better than any screen or ghost story. If you bring your shiny box here, show it to me."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 544,
+					"ok": true,
+					"problems": [],
+					"say": "I know only the soil beneath my boots and the wind in the pines. Your shiny box talks to itself, but it knows nothing of our valley."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 532,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, and I know the moss on this rock better than any metal box. The city folk's toys are loud things that break easily."
+				}
+			]
+		}
+	],
+	"date": "2026-12-06T16:25:44",
+	"model": "qwen3.5:9b",
+	"summary": {
+		"max_ms": 656,
+		"median_ms": 577,
+		"passed": 15,
+		"total": 15
+	}
+}
