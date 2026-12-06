@@ -24,7 +24,8 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Kleine, klar getrennte Dateien
 - Immer sagen, wie ich es in Godot teste
 - Antworten kurz, in Stichpunkten
-- Modellwahl: Sonnet für normale Sitzungen, Opus für Architektur und knifflige Fehler; vorerst keine Subagenten
+- Modellwahl: Sonnet für normale Sitzungen, Opus für knifflige Fehler
+- **Agent `architect`** (Opus, nur lesend + Web-Recherche, `.claude/agents/architect.md`): nur für grundlegende Architekturentscheidungen aufrufen (KI-Schnittstelle, Modell/Lizenz, Ereignis-/Gerüchtesystem, Gedächtnis, Speichern, Server-Tauglichkeit). Liefert eine Entscheidungsvorlage; Hauptsitzung setzt um und trägt Ergebnis in `docs/konzept.md` ein. Sonst keine Subagenten (Pro-Volumen)
 - Am Ende jeder Sitzung „Aktueller Stand“ aktualisieren und committen
 
 ## Aktueller Stand
