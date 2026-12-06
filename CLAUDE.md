@@ -35,4 +35,6 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Git-Remote: github.com/Sneakyjens/histral
 - Spielfigur läuft (WASD/Pfeiltasten) durch eine Platzhalter-Karte mit Felsen und Randwänden, Kamera folgt (`scenes/player.tscn`, `scripts/player.gd`, `scenes/main.tscn`)
 - Eingabe-Aktionen (`move_*`) werden in `player.gd` registriert
-- **Nächster Schritt:** Phase 1 – ein NPC, der bei Annäherung/Taste einen festen Text zeigt (Dialogfeld)
+- NPC „Elda“ mit festem Text: `scenes/npc.tscn` + `scripts/npc.gd`, Text aus `data/npcs/elda.json`; Dialogfeld `scenes/dialogue_box.tscn` (zeigt nur Text, quellenunabhängig); Taste E = sprechen/weiter, Esc = schließen; Figur steht im Dialog still
+- **Phase 1 ist inhaltlich fertig** (offen nur: selbst in Godot testen)
+- **Nächster Schritt:** Phase 2 – KI-Steckdose (Schnittstelle `TextGen` + Ollama-Adapter), dafür vorher Ollama installieren und Modell wählen (Lizenz prüfen); Architekturentscheidung → Opus sinnvoll

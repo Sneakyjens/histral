@@ -9,6 +9,7 @@ const KEY_BINDINGS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
+	"interact": [KEY_E],
 }
 
 
@@ -17,6 +18,10 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	# Im Gespräch bleibt die Figur stehen
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	if box != null and box.is_open:
+		return
 	# get_vector liefert eine Richtung mit Länge max. 1 (diagonal nicht schneller)
 	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = direction * SPEED
