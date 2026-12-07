@@ -78,6 +78,7 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - **RTX 50:** Offizielle Windows-CUDA-Binaries haben kein sm_120. Selbst bauen (CUDA ≥ 12.8, Arch 120), Vulkan oder CPU.
 - **Zu messen (Schätzungen im Bericht nicht belegt):** STT-Latenz (Ziel < 0,7 s), VRAM neben Ollama, Namens-Trefferquote mit/ohne `prompt` (10 feste WAVs), erfundene Sätze bei Stille.
 - **Messung CPU (06.12.2026, whisper.cpp b5907, 5,9 s Testsatz mit Windows-Stimme, Satz „Hi, I'm Tom. Is Elda the herbalist still up on the mountain?“):** `small.en` ca. 2,5 s (Elda als „Elder“, mit `prompt` „Elda“ richtig, aber „herbalist“ falsch); `large-v3-turbo-q5` ca. 11–14 s (mit `prompt` ebenfalls Wortsalat). Server startet in 1,6 s. **CPU reicht nicht für das Ziel < 0,7 s, GPU nötig.** Hinweise: der `prompt` ist kein Selbstläufer und muss mit echter Stimme getestet werden; offizielle CUDA-Binary (700 MB) kennt RTX 50 evtl. nicht
+- **Messung GPU (CUDA-12.4-Binary läuft auf der RTX 5070 per JIT):** warm ca. 0,11–0,13 s für 5,9 s Sprache, mit `small.en` und mit `large-v3-turbo-q5` gleich schnell; VRAM ca. 1,8–1,9 GB (ohne Ollama gemessen). **Erste Anfrage nach Serverstart 12–30 s (JIT-Kompilierung) → beim Spielstart eine Aufwärm-Anfrage schicken.** Entscheidung: `large-v3-turbo-q5` auf der GPU als Standard (bessere Erkennung bei gleicher Geschwindigkeit). Offen: VRAM gleichzeitig mit Ollama, Test mit echter Stimme
 
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
