@@ -80,6 +80,15 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - **Messung CPU (06.12.2026, whisper.cpp b5907, 5,9 s Testsatz mit Windows-Stimme, Satz „Hi, I'm Tom. Is Elda the herbalist still up on the mountain?“):** `small.en` ca. 2,5 s (Elda als „Elder“, mit `prompt` „Elda“ richtig, aber „herbalist“ falsch); `large-v3-turbo-q5` ca. 11–14 s (mit `prompt` ebenfalls Wortsalat). Server startet in 1,6 s. **CPU reicht nicht für das Ziel < 0,7 s, GPU nötig.** Hinweise: der `prompt` ist kein Selbstläufer und muss mit echter Stimme getestet werden; offizielle CUDA-Binary (700 MB) kennt RTX 50 evtl. nicht
 - **Messung GPU (CUDA-12.4-Binary läuft auf der RTX 5070 per JIT):** warm ca. 0,11–0,13 s für 5,9 s Sprache, mit `small.en` und mit `large-v3-turbo-q5` gleich schnell; VRAM ca. 1,8–1,9 GB (ohne Ollama gemessen). **Erste Anfrage nach Serverstart 12–30 s (JIT-Kompilierung) → beim Spielstart eine Aufwärm-Anfrage schicken.** Entscheidung: `large-v3-turbo-q5` auf der GPU als Standard (bessere Erkennung bei gleicher Geschwindigkeit). Offen: VRAM gleichzeitig mit Ollama, Test mit echter Stimme
 
+### KI-Steckdose: Festlegungen Phase 2b – Sprachausgabe (Stand 07.12.2026, Empfehlung des Architekt-Agenten)
+- **`TextToSpeech.synthesize(request) -> TtsResult`**, await, wirft nie. Eingabe: Text + logische Stimme (`voice` aus dem NPC-JSON); Ausgabe: WAV-Bytes + `ErrorKind`. Mock Pflicht, headless immer Mock. Zuordnung logische Stimme → Adapter-Stimme in `config/ai.cfg [tts.voices]`.
+- **Standard (vorläufig, Messung offen):** Kyutai Pocket TTS (Code MIT, Gewichte CC-BY-4.0, kein espeak-ng), eigener Prozess, HTTP `127.0.0.1`, CPU (kein VRAM übrig).
+- **Erlaubte Stimmen:** nur CC0/CC-BY (voice-donations, voice-zero, VCTK, alba). **Verboten:** `cosette`, `jean` (Expresso/EARS, CC-BY-NC). Eigene Stimmen nur mit schriftlicher Einwilligung. Credits: Kyutai + Stimmquellen nennen.
+- **Latenz-Maß:** Zeit bis zum ersten Ton < 1 s; Antwort satzweise erzeugen und abspielen.
+- **Plan B:** Kokoro-82M (Apache-2.0; Trainingsdaten teils synthetisch von geschlossenen Anbietern) über sherpa-onnx; espeak-ng (GPL) nur als getrennter Prozess.
+- **Ausgeschlossen:** Piper (GPL-3.0), KittenTTS 2 (keine Open-Source-Lizenz), Orpheus (Llama-Lizenz), GPU-Modelle.
+- **Offen vor Release:** Herkunft der Pocket-Trainingsdaten unbekannt; Lizenzen der Binary-Abhängigkeiten ungeprüft.
+
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
 - Zu viele Mechaniken → Kern = Sprache + Gerüchte + Chronik, Rest optional

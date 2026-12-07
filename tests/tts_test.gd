@@ -1,0 +1,38 @@
+extends Node
+## Test der Sprachausgabe-Schnittstelle (ohne Modell, ohne Fenster):
+##   godot --headless --path . res://tests/tts_test.tscn
+
+var _failures := 0
+
+
+func _check(label: String, condition: bool) -> void:
+	print(("PASS  " if condition else "FAIL  ") + label)
+	if not condition:
+		_failures += 1
+
+
+func _ready() -> void:
+	var split := TextToSpeech.split_sentences("Tom. A new face in our valley! What brings you here?")
+	_check("splits into three sentences", split.size() == 3 and split[0] == "Tom." and split[2] == "What brings you here?")
+	_check("text without punctuation stays whole", Array(TextToSpeech.split_sentences("hello there")) == ["hello there"])
+	_check("ellipsis stays with its sentence", TextToSpeech.split_sentences("Well... go.").size() == 2)
+	_check("empty text gives nothing", TextToSpeech.split_sentences("  ").is_empty())
+
+	var tts := MockTts.new()
+	add_child(tts)
+	var request := TtsRequest.new()
+	request.text = "The wind is cold."
+	request.voice = "elda"
+	var result: TtsResult = await tts.synthesize(request)
+	_check("mock returns a wav", result.ok and result.wav.slice(0, 4).get_string_from_ascii() == "RIFF")
+	_check("mock records voice and text", Array(tts.spoken) == ["elda: The wind is cold."])
+	request.text = " "
+	result = await tts.synthesize(request)
+	_check("empty text rejected", result.error == TtsResult.ErrorKind.EMPTY_TEXT)
+	request.text = "Hi."
+	tts.simulate_failure = true
+	result = await tts.synthesize(request)
+	_check("failure reported, no crash", not result.ok and result.error == TtsResult.ErrorKind.UNAVAILABLE)
+
+	print("RESULT: %d failure(s)" % _failures)
+	get_tree().quit(1 if _failures > 0 else 0)
