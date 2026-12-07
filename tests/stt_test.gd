@@ -56,5 +56,19 @@ func _ready() -> void:
 	_check("wav data size", wav.decode_u32(40) == samples.size() * 2)
 	_check("wav samples round trip", wav.decode_s16(44 + 2) == 1000 and wav.decode_s16(44 + 4) == -1000 and wav.decode_s16(44 + 8) == -32768)
 
+	# Umrechnen auf 16 kHz
+	var mono := PackedFloat32Array()
+	mono.resize(48000)
+	mono.fill(0.5)
+	var down := VoiceRecorder.resample_to_16k(mono, 48000.0)
+	_check("48 kHz -> 16 kHz: one second stays one second", down.size() == 16000 and down[100] == 16384)
+	_check("44.1 kHz -> 16 kHz", absi(VoiceRecorder.resample_to_16k(mono.slice(0, 44100), 44100.0).size() - 16000) <= 1)
+
+	# Whisper-Adapter: Textbereinigung und Anfrage-Aufbau
+	_check("transcript cleaned", WhisperServerStt.clean_transcript(" Hi, I'm Tom.\n Is Elda up there?\n") == "Hi, I'm Tom. Is Elda up there?")
+	_check("noise markers removed", WhisperServerStt.clean_transcript(" [BLANK_AUDIO] (wind blowing) ") == "")
+	var body := WhisperServerStt.build_multipart({"temperature": "0"}, wav).get_string_from_ascii()
+	_check("multipart has field and file", body.contains("name=\"temperature\"") and body.contains("filename=\"speech.wav\""))
+
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

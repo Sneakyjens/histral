@@ -21,6 +21,15 @@ func _press(action: String) -> void:
 	await get_tree().physics_frame
 
 
+func _key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
@@ -111,6 +120,39 @@ func _ready() -> void:
 	_check("AI failure: fallback line from profile", text.text in elda["fallback_lines"])
 	await _press("ui_cancel")
 	mock.simulate_failure = false
+
+	# 10b) Spracheingabe: Ctrl halten, sprechen, loslassen
+	var voice: VoiceInput = main.get_node("VoiceInput")
+	var fake := FakeRecorder.new()
+	add_child(fake)
+	voice.recorder = fake
+	var stt := AI.speech as MockStt
+	_check("AI uses the mock speech adapter", stt != null)
+	stt.fixed_text = "Hi, I'm Mira."
+	await _key(KEY_CTRL, true)
+	_check("Ctrl does nothing while the box is closed", not fake.recording)
+	await _key(KEY_CTRL, false)
+	await _press("interact")
+	await _wait(0.6)
+	await _key(KEY_CTRL, true)
+	_check("holding Ctrl records", fake.recording)
+	await _key(KEY_CTRL, false)
+	_check("spoken text is sent like typed text", echo.text == "You: Hi, I'm Mira.")
+	await _wait(0.6)
+	_check("name from speech is remembered", elda_brain.player_name == "Mira")
+	fake.amplitude = 0
+	await _key(KEY_CTRL, true)
+	await _key(KEY_CTRL, false)
+	var hint: Label = box.get_node("Panel/Margin/VBox/Hint")
+	_check("silence: message, input stays open", hint.text == VoiceInput.STATUS_NOT_HEARD and input.visible)
+	fake.amplitude = 8000
+	stt.delay_sec = 0.3
+	await _key(KEY_CTRL, true)
+	await _key(KEY_CTRL, false)
+	await _press("ui_cancel")
+	await _wait(0.6)
+	_check("closed while transcribing: result discarded", not box.is_open)
+	stt.delay_sec = 0.0
 
 	# 11) Mock erkennt Namen / ignoriert fremde
 	var request := TextGenRequest.new()

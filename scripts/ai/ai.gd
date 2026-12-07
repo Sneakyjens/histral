@@ -5,6 +5,7 @@ const CONFIG_PATH := "res://config/ai.cfg"
 const USER_CONFIG_PATH := "user://ai.cfg"
 
 var text: TextGen
+var speech: SpeechToText
 
 var _config := ConfigFile.new()
 
@@ -18,6 +19,31 @@ func _ready() -> void:
 		adapter = "mock"
 	set_adapter(adapter)
 	text.warm_up()
+	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
+	if DisplayServer.get_name() == "headless":
+		stt_adapter = "mock"
+	set_stt_adapter(stt_adapter)
+	speech.warm_up()
+
+
+## Tauscht den Adapter der Spracherkennung.
+func set_stt_adapter(kind: String) -> void:
+	if speech != null:
+		remove_child(speech)
+		speech.queue_free()
+	match kind:
+		"whisper_server":
+			var whisper := WhisperServerStt.new()
+			whisper.server_exe = str(get_setting("stt", "server_exe", ""))
+			whisper.model_path = str(get_setting("stt", "model", ""))
+			whisper.port = int(get_setting("stt", "port", whisper.port))
+			whisper.timeout_sec = float(get_setting("stt", "timeout_sec", whisper.timeout_sec))
+			whisper.warmup_timeout_sec = float(get_setting("stt", "warmup_timeout_sec", whisper.warmup_timeout_sec))
+			whisper.use_hints = bool(get_setting("stt", "use_hints", whisper.use_hints))
+			speech = whisper
+		_:
+			speech = MockStt.new()
+	add_child(speech)
 
 
 ## Tauscht den Adapter. Die Spiellogik merkt davon nichts.
