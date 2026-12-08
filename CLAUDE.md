@@ -61,6 +61,7 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Für den Spaß-Test: Autospeichern (`user://savegame.json`, **F10 = neues Spiel**), Spielprotokoll `user://playtest/` (nur lokal), Ladeanzeige, direkter Vorwurf („You cheat!“) zählt. Ganzes Szenario live geprüft (`playthrough_live_test`, bestanden). Headless speichert und protokolliert nie
 - Tests: `world_test` (Regeln, Szenario, Speicherformat), `dialogue_flow_test` (inkl. Gerücht bis Bram), live `rumor_live_test` (51/54, 0 falsche Gerüchte), `prompt_runner` mit Prompt v2 15/15. `screenshot.tscn` (mit Fenster) für Sichtprüfung
 - Welt gezeichnet (Häuser, Bäume, Wege, Figuren: `scripts/art/`, Stil vorläufig), „!“ bei neuem Wissen, „he/she“ nach genanntem Namen zählt, vierte Gerüchteart `lies`. `rumor_live_test` 60/66, 0 falsche Gerüchte
-- Erinnerung: NPCs wissen, wie oft man da war und was man zuletzt sagte (`world.v2`, Prompt `npc_dialogue.v3`); Zurufe beim Vorbeigehen (`NpcView.bark`); Protokoll-Auswertung `tests/playtest_report.tscn`. Offline-Tests grün, `prompt_runner` 18/18, `playthrough_live_test` bestanden. Noch nicht von Hand gespielt
+- Erinnerung: NPCs wissen, wie oft man da war und was man zuletzt sagte (`world.v2`, Prompt `npc_dialogue.v3`); Zurufe beim Vorbeigehen (`NpcView.bark`); Protokoll-Auswertung `tests/playtest_report.tscn`. Offline-Tests grün, `prompt_runner` 18/18, `playthrough_live_test` bestanden
 - `tools/check.ps1` nur über PowerShell starten; aus Git Bash wartet es endlos auf Eingabe
-- **Nächster Schritt:** Spaß-Test mit 1–2 Leuten nach `docs/spasstest.md` (macht der Entwickler). Je nach Ergebnis: Gerüchtearten/Verstehen verbessern oder Meilenstein Grafikstil
+- **Spaß-Test bestanden** (Meldung des Entwicklers, 09.12.2026): Phase 3 abgeschlossen
+- **Nächster Schritt:** Meilenstein Grafikstil (Kachelgröße, Perspektive, Stilrichtung, Bezugsquelle der Assets), vor Phase 4 (Dorf) laut `docs/fahrplan.md`
