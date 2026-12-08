@@ -9,6 +9,8 @@ const PLAYER_ID := "p1"
 var content: WorldContent
 var state := WorldState.new()
 var extractor_mode := "llm"  # "llm" oder "rules" (Tests)
+var play_log := PlayLog.new()
+var save_enabled := false  # Tests (headless) fassen den echten Spielstand nicht an
 
 var _clock := Timer.new()
 
@@ -17,6 +19,13 @@ func _ready() -> void:
 	content = WorldContent.load_default()
 	extractor_mode = str(content.rules.get("extractor", "llm"))
 	reset()
+	save_enabled = DisplayServer.get_name() != "headless"
+	if save_enabled:
+		play_log.start()
+		var saved := SaveGame.load_state()
+		if saved != null:
+			state = saved
+			play_log.write("loaded save (%d events)" % state.events.size())
 	add_child(_clock)
 	_clock.timeout.connect(advance)
 	_clock.start(float(content.rules.get("tick_seconds", 20)))
@@ -27,24 +36,57 @@ func reset() -> void:
 	state.set_initial_relations(content.rules.get("relations", {}))
 
 
+## Spielstand löschen und von vorn beginnen (F10).
+func new_game() -> void:
+	if save_enabled:
+		SaveGame.delete()
+	reset()
+	play_log.write("new game")
+	changed.emit()
+
+
 ## Ein Takt: Gerüchte wandern einen Schritt.
 func advance() -> void:
 	var before := state.events.size()
 	RumorSpread.tick(state, content)
-	if state.events.size() > before:
-		changed.emit()
+	_report(before)
 
 
 ## Der Spieler erzählt "npc" etwas (bereits geprüft).
 func player_tells(npc: String, claim: Dictionary) -> void:
+	var before := state.events.size()
 	var id := WorldRules.claim_id(state, claim["subject"], claim["predicate"], claim["negated"], PLAYER_ID)
-	if WorldRules.tell(state, content, npc, PLAYER_ID, id, PLAYER_ID) >= 0:
-		print("World: %s heard '%s'" % [npc, content.claim_text(state.claims[id])])
-		changed.emit()
+	WorldRules.tell(state, content, npc, PLAYER_ID, id, PLAYER_ID)
+	_report(before)
+
+
+func learn_player_name(npc: String, player_name: String) -> void:
+	var before := state.events.size()
+	WorldRules.learn_name(state, npc, PLAYER_ID, player_name)
+	if state.events.size() > before:
+		save()
+
+
+func save() -> void:
+	if save_enabled:
+		SaveGame.save(state)
+
+
+## Neue Ereignisse protokollieren, speichern und melden.
+func _report(first_new: int) -> void:
+	if state.events.size() == first_new:
+		return
+	for event: Dictionary in state.events.slice(first_new):
+		play_log.write("event %s %s -> %s %s %s" % [event["type"], event["actor"], event["target"], event["claim"], event["data"]])
+	save()
+	changed.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# F9: Zeit vorspulen (zum Testen)
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_F9:
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_F9:  # Zeit vorspulen (zum Testen)
 		advance()
+	elif key.keycode == KEY_F10:  # neues Spiel
+		new_game()

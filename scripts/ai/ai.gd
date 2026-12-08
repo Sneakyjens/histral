@@ -8,6 +8,9 @@ var text: TextGen
 var speech: SpeechToText
 var voice: TextToSpeech
 
+## Modelle, die noch laden (für die Anzeige im Spiel).
+var loading := 0
+
 var _config := ConfigFile.new()
 
 
@@ -19,17 +22,17 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		adapter = "mock"
 	set_adapter(adapter)
-	text.warm_up()
+	_warm(text)
 	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
 	if DisplayServer.get_name() == "headless":
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
-	speech.warm_up()
+	_warm(speech)
 	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
 	if DisplayServer.get_name() == "headless":
 		tts_adapter = "mock"
 	set_tts_adapter(tts_adapter)
-	voice.warm_up()
+	_warm(voice)
 
 
 ## Tauscht den Adapter der Sprachausgabe.
@@ -51,6 +54,13 @@ func set_tts_adapter(kind: String) -> void:
 		_:
 			voice = MockTts.new()
 	add_child(voice)
+
+
+## Lädt ein Modell im Hintergrund und zählt mit.
+func _warm(adapter: Node) -> void:
+	loading += 1
+	await adapter.warm_up()
+	loading -= 1
 
 
 ## Tauscht den Adapter der Spracherkennung.

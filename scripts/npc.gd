@@ -75,7 +75,9 @@ func _reply_to(conversation_id: int, player_text: String) -> void:
 	_brain.attitude = NpcView.attitude_text(World.state, World.content, _id, World.PLAYER_ID)
 	var reply: Dictionary = await _brain.ask(AI.text, player_text)
 	if not _brain.player_name.is_empty():
-		WorldRules.learn_name(World.state, _id, World.PLAYER_ID, _brain.player_name)
+		World.learn_player_name(_id, _brain.player_name)
+	World.play_log.write("%s <- %s" % [_id, player_text])
+	World.play_log.write("%s -> %s%s" % [_id, reply["say"], "  [fallback]" if reply["fallback"] else ""])
 	_show_reply(conversation_id, str(reply["say"]))
 	if player_text != GREETING:
 		await _listen_for_rumor(player_text)
@@ -99,7 +101,8 @@ func _show_reply(conversation_id: int, say: String) -> void:
 func _listen_for_rumor(player_text: String) -> void:
 	if _claims_told >= int(World.content.rules["max_claims_per_conversation"]):
 		return
-	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode)
+	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode, _id)
+	World.play_log.write("%s rumor: %s" % [_id, claim if not claim.is_empty() else "none"])
 	if claim.is_empty():
 		return
 	_claims_told += 1

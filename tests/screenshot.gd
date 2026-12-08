@@ -4,6 +4,10 @@ extends Node
 
 
 func _ready() -> void:
+	# Nie den echten Spielstand anfassen
+	World.save_enabled = false
+	World.play_log = PlayLog.new()
+	World.reset()
 	AI.set_adapter("mock")
 	AI.set_stt_adapter("mock")
 	AI.set_tts_adapter("mock")

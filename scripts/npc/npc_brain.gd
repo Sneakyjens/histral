@@ -88,7 +88,8 @@ func _remember(player_message: String, say: String) -> void:
 func _memory_text() -> String:
 	if player_name.is_empty():
 		return "You have not met this player before."
-	return "The player has told you their name: %s. Use it now and then, not in every reply." % player_name
+	# Der Name kann auch über Gerede gekommen sein, nicht nur vom Spieler selbst
+	return "You know this player's name: %s. Use it now and then, not in every reply. Never ask for their name." % player_name
 
 
 func _fill_template() -> String:

@@ -85,6 +85,16 @@ func _test_scenario() -> void:
 	_check("save and load keep everything", JSON.stringify(restored.to_dict()) == JSON.stringify(state.to_dict()))
 	_check("empty world has a chronicle line", Chronicle.render(WorldState.new(), _content).size() == 1)
 
+	var path := "user://test_save.json"
+	_check("save file is written", SaveGame.save(state, path))
+	var loaded := SaveGame.load_state(path)
+	_check("save file loads again", loaded != null and JSON.stringify(loaded.to_dict()) == JSON.stringify(state.to_dict()))
+	SaveGame.delete(path)
+	_check("deleted save gives nothing", SaveGame.load_state(path) == null)
+	_check("direct accusation counts", ClaimValidator.candidates(_content, "You cheat!", "bram").size() == 1)
+	_check("direct denial is negated", ClaimValidator.candidates(_content, "You don't cheat.", "bram")[0]["negated"])
+	_check("'you were robbed' is no accusation", ClaimValidator.candidates(_content, "I heard you were robbed.", "bram").is_empty())
+	_check("'you' without a listener counts for nobody", ClaimValidator.candidates(_content, "You cheat!").is_empty())
 	var sorry := WorldRules.claim_id(state, "bram", "cheats_customers", true, "p1")
 	WorldRules.tell(state, _content, "bram", "p1", sorry, "p1")
 	_check("standing up for Bram calms him", NpcView.mood(state, _content, "bram", "p1") != "hostile")

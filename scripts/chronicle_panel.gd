@@ -3,6 +3,7 @@ extends CanvasLayer
 ## und meldet kurz, wenn etwas Neues passiert ist.
 
 const NOTICE_TEXT := "The valley talks... (J)"
+const LOADING_TEXT := "The valley is waking up..."
 const NOTICE_SEC := 5.0
 
 var _panel := PanelContainer.new()
@@ -36,6 +37,16 @@ func _ready() -> void:
 	World.changed.connect(_on_world_changed)
 
 
+## Anzeige oben, solange die Modelle noch laden.
+func _process(_delta: float) -> void:
+	if AI.loading > 0:
+		_notice.text = LOADING_TEXT
+		_notice.visible = true
+	elif _notice.text == LOADING_TEXT:
+		_notice.visible = false
+		_notice.text = NOTICE_TEXT
+
+
 func is_showing() -> bool:
 	return _panel.visible
 
@@ -55,7 +66,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_world_changed() -> void:
-	_notice.visible = not _panel.visible
+	_notice.text = NOTICE_TEXT
+	_notice.visible = not _panel.visible and not World.state.events.is_empty()
 	_notice_timer.start(NOTICE_SEC)
 	_refresh()
 

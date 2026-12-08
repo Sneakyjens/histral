@@ -7,20 +7,27 @@ const PROMPT_PATH := "res://data/prompts/claim_extract.v1.txt"
 
 
 ## Coroutine. Leeres Dictionary = nichts Weitererzählenswertes.
-static func extract(text_gen: TextGen, content: WorldContent, message: String, mode: String) -> Dictionary:
-	var candidates := ClaimValidator.candidates(content, message)
+## "listener" = der NPC, mit dem der Spieler spricht.
+static func extract(text_gen: TextGen, content: WorldContent, message: String, mode: String, listener := "") -> Dictionary:
+	var candidates := ClaimValidator.candidates(content, message, listener)
 	if candidates.is_empty():
 		return {}
+	# Direkter Vorwurf ("You cheat!"): eindeutig, braucht kein Modell
+	for candidate: Dictionary in candidates:
+		if candidate["subject"] == listener and ClaimValidator.is_direct(content, message, candidate["predicate"]):
+			var direct := ClaimValidator.validate(content, message, candidate, listener)
+			if not direct.is_empty():
+				return direct
 	if mode == "llm":
 		var request := build_request(content, message)
 		var result: TextGenResult = await text_gen.generate(request)
 		if result.ok and SchemaCheck.validate(result.data, request.schema).is_empty():
 			for proposal: Dictionary in result.data["claims"]:
-				return ClaimValidator.validate(content, message, proposal)
+				return ClaimValidator.validate(content, message, proposal, listener)
 			return {}
 		print("ClaimExtractor: model unusable (%s), using rules" % result.error_message)
 	for candidate: Dictionary in candidates:
-		var claim := ClaimValidator.validate(content, message, candidate)
+		var claim := ClaimValidator.validate(content, message, candidate, listener)
 		if not claim.is_empty():
 			return claim
 	return {}
