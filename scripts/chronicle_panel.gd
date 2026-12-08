@@ -60,6 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var toggle := key != null and key.pressed and not key.echo and key.keycode == KEY_J
 	if toggle or (_panel.visible and event.is_action_pressed("ui_cancel")):
 		_panel.visible = toggle and not _panel.visible
+		if _panel.visible:
+			World.play_log.write(PlayLog.CHRONICLE)
 		_notice.hide()
 		_refresh()
 		get_viewport().set_input_as_handled()

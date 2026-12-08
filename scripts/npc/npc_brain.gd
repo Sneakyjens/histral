@@ -5,7 +5,7 @@ extends RefCounted
 ## einmal bei Formfehlern und fällt sonst auf einen Ersatzsatz zurück.
 ## Merkt sich den Spielernamen und die letzten Sätze. Kennt kein Modell.
 
-const PROMPT_PATH := "res://data/prompts/npc_dialogue.v2.txt"
+const PROMPT_PATH := "res://data/prompts/npc_dialogue.v3.txt"
 const SCHEMA_PATH := "res://data/schemas/npc_reply.v1.json"
 const MAX_ATTEMPTS := 2
 const MAX_HISTORY_MESSAGES := 8
@@ -17,6 +17,7 @@ var fallback_lines: Array[String]
 var player_name := ""  # Gedächtnis: gesetzt nur über die Aktion remember_player_name
 var knowledge := "Nothing new."  # Gerede, das der NPC gehört hat
 var attitude := "You have no strong feelings about the player yet."
+var past_talk := ""  # frühere Gespräche (NpcView.past_talk_text)
 
 var _history: Array = []  # [{"role": "user"|"assistant", "content": "..."}]
 var _schema: Dictionary = {}
@@ -86,10 +87,13 @@ func _remember(player_message: String, say: String) -> void:
 
 
 func _memory_text() -> String:
-	if player_name.is_empty():
-		return "You have not met this player before."
-	# Der Name kann auch über Gerede gekommen sein, nicht nur vom Spieler selbst
-	return "You know this player's name: %s. Use it now and then, not in every reply. Never ask for their name." % player_name
+	var text := "You have not met this player before."
+	if not player_name.is_empty():
+		# Der Name kann auch über Gerede gekommen sein, nicht nur vom Spieler selbst
+		text = "You know this player's name: %s. Use it now and then, not in every reply. Never ask for their name." % player_name
+	elif not past_talk.is_empty():
+		text = "You do not know this player's name."
+	return text if past_talk.is_empty() else text + " " + past_talk
 
 
 func _fill_template() -> String:
@@ -99,9 +103,9 @@ func _fill_template() -> String:
 		. replace("{npc_name}", npc_name)
 		. replace("{persona}", persona)
 		. replace("{style}", speech_style)
-		. replace("{memory}", _memory_text())
 		. replace("{knowledge}", knowledge)
 		. replace("{attitude}", attitude)
+		. replace("{memory}", _memory_text())  # zuletzt: enthält Worte des Spielers
 	)
 
 

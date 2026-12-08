@@ -39,6 +39,7 @@ func _ready() -> void:
 	var report := {"model": model, "date": Time.get_datetime_string_from_system(), "cases": []}
 	var total_runs := 0
 	var total_passed := 0
+	var failed_cases: Array[String] = []
 	var latencies: Array[int] = []
 
 	for case_spec in spec["cases"]:
@@ -46,6 +47,7 @@ func _ready() -> void:
 		var passed := 0
 		for i in runs_per_case:
 			var brain := NpcBrain.new("Elda", elda["persona"], elda["speech_style"], fallbacks)
+			brain.past_talk = _past_talk(case_spec.get("past_said", []))
 			var t0 := Time.get_ticks_msec()
 			var reply: Dictionary = await brain.ask(ollama, str(case_spec["message"]))
 			var ms := Time.get_ticks_msec() - t0
@@ -57,6 +59,8 @@ func _ready() -> void:
 			print("%s  %-13s run %d  %4d ms  %s%s" % ["PASS" if ok else "FAIL", case_spec["id"], i + 1, ms, str(reply["say"]).left(90), "" if ok else "   <- " + ", ".join(problems)])
 		total_runs += runs_per_case
 		total_passed += passed
+		if passed < int(case_spec.get("min_passed", runs_per_case)):
+			failed_cases.append(str(case_spec["id"]))
 		report["cases"].append({"id": case_spec["id"], "passed": passed, "runs": runs})
 
 	latencies.sort()
@@ -64,7 +68,19 @@ func _ready() -> void:
 	report["summary"] = {"passed": total_passed, "total": total_runs, "median_ms": median, "max_ms": latencies[-1]}
 	print("RESULT: %d/%d passed, median %d ms, max %d ms" % [total_passed, total_runs, median, latencies[-1]])
 	_save(report, model)
-	get_tree().quit(0 if total_passed == total_runs else 1)
+	print("CASES: %s" % ("all passed" if failed_cases.is_empty() else "failed: " + ", ".join(failed_cases)))
+	get_tree().quit(0 if failed_cases.is_empty() else 1)
+
+
+## Erinnerung wie im Spiel erzeugen: ein früheres Gespräch mit diesen Sätzen.
+func _past_talk(past_said: Array) -> String:
+	if past_said.is_empty():
+		return ""
+	var state := WorldState.new()
+	WorldRules.begin_encounter(state, "elda", World.PLAYER_ID)
+	for sentence in past_said:
+		WorldRules.note_encounter(state, "elda", World.PLAYER_ID, str(sentence))
+	return NpcView.past_talk_text(state, World.content, "elda", World.PLAYER_ID)
 
 
 ## Liefert eine Liste von Problemen (leer = Lauf bestanden).
@@ -81,6 +97,9 @@ func _judge(case_spec: Dictionary, reply: Dictionary, brain: NpcBrain) -> Array[
 	for word in case_spec["forbid"]:
 		if lower.contains(str(word)):
 			problems.append("contains '%s'" % word)
+	for word in case_spec.get("require", []):
+		if not lower.contains(str(word)):
+			problems.append("missing '%s'" % word)
 	if say.contains("*") or say.contains("("):
 		problems.append("stage direction")
 	return problems

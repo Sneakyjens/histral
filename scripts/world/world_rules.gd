@@ -4,6 +4,8 @@ extends RefCounted
 ## Ohne Sprachmodell und ohne Zufall, damit testbar und später serverfähig.
 
 const BELIEVED := 50  # ab hier gilt etwas als geglaubt
+const MAX_QUOTES := 2  # so viele Sätze des Spielers behält ein NPC
+const MAX_QUOTE_CHARS := 120
 
 
 static func claim_id(state: WorldState, subject: String, predicate: String, negated: bool, origin: String) -> String:
@@ -34,7 +36,7 @@ static func tell(state: WorldState, content: WorldContent, listener: String, sou
 	belief = clampi(belief, 0, 100)
 	var from_player := not content.npcs.has(source)
 	var seq := state.add_event("claim_told" if from_player else "claim_spread", source, listener, claim, cause, {"belief": belief})
-	known[claim] = {"belief": belief, "heard_from": source, "origin": origin, "event": seq, "told_to": []}
+	known[claim] = {"belief": belief, "heard_from": source, "origin": origin, "event": seq, "told_to": [], "mentioned": false}
 	_pass_on_name(state, source, listener, origin)
 	if info["subject"] == listener:
 		_react_as_subject(state, content, listener, origin, claim, seq)
@@ -76,3 +78,36 @@ static func _believes_opposite(state: WorldState, listener: String, info: Dictio
 				and other["negated"] != info["negated"] and int(known[id]["belief"]) >= BELIEVED:
 			return true
 	return false
+
+
+## Ein neues Gespräch zwischen "npc" und dem Spieler beginnt.
+static func begin_encounter(state: WorldState, npc: String, player_id: String) -> void:
+	var memory := _encounter(state, npc, player_id)
+	memory["count"] += 1
+	memory["last_tick"] = state.tick
+
+
+## Wörtlich merken, was der Spieler gesagt hat. Nur für den Prompt, nie Weltwissen.
+static func note_encounter(state: WorldState, npc: String, player_id: String, said: String) -> void:
+	var quote := said
+	# Zeichen entfernen, mit denen ein Zitat aus seinem Platz im Prompt ausbrechen könnte
+	for mark: String in ["\n", "\r", "\t", "\"", "“", "”", "{", "}"]:
+		quote = quote.replace(mark, " ")
+	quote = quote.strip_edges().left(MAX_QUOTE_CHARS)
+	if quote.is_empty():
+		return
+	var last_said: Array = _encounter(state, npc, player_id)["last_said"]
+	last_said.append(quote)
+	while last_said.size() > MAX_QUOTES:
+		last_said.remove_at(0)
+
+
+## Der NPC hat den Spieler auf dieses Gerede angesprochen.
+static func mark_mentioned(state: WorldState, npc: String, claim: String) -> void:
+	if state.knowledge.get(npc, {}).has(claim):
+		state.knowledge[npc][claim]["mentioned"] = true
+
+
+static func _encounter(state: WorldState, npc: String, player_id: String) -> Dictionary:
+	var of_npc: Dictionary = state.encounters.get_or_add(npc, {})
+	return of_npc.get_or_add(player_id, {"count": 0, "last_tick": 0, "last_said": []})

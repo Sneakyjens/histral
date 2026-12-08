@@ -130,3 +130,9 @@ func _test_brain() -> void:
 	await brain.ask(gen, "I'm Tom.")
 	await brain.ask(gen, "My friend Anna says hi.")
 	_check("brain: foreign name does not overwrite memory", brain.player_name == "Tom")
+
+	# Erinnerung an frühere Gespräche steht im Prompt
+	brain = _make_brain()
+	brain.past_talk = "You have talked with this player once before. Earlier they said to you: \"I lost my goat.\""
+	var prompt := brain.build_request("Hello again.").system_prompt
+	_check("brain: earlier words appear in the prompt", prompt.contains("I lost my goat.") and not prompt.contains("You have not met this player"))

@@ -1,0 +1,15 @@
+23:59:00  loaded save (0 events)
+23:59:30  mira <- Hello.
+23:59:30  mira -> Oh, a new face!
+00:00:00  input typed
+00:00:00  mira <- Bram cheats his customers.
+00:00:00  mira -> No! Does he?
+00:00:00  mira rumor: { "subject": "bram", "predicate": "cheats_customers", "negated": false }
+00:00:00  event claim_told p1 -> mira c1 { "belief": 60 }
+00:01:00  input voice
+00:01:00  mira <- I heard a rumor: nothing much.
+00:01:00  mira -> Hm.  [fallback]
+00:01:00  mira rumor: none
+00:02:00  event relation_changed bram -> p1 c1 { "change": -40, "regard": -40 }
+00:03:00  bark bram bark_hostile
+00:04:00  chronicle opened

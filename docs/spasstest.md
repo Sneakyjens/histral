@@ -29,7 +29,16 @@ Nichts über Gerüchte erklären. Nicht helfen. F9 (Zeit vorspulen) nicht verrat
 ## Auswerten
 Das Spielprotokoll liegt in `%APPDATA%\Godot\app_userdata\The Valley That Remembers\playtest\` (bleibt lokal). Besonders ansehen: Zeilen mit `rumor: none`. Dort hat die Person etwas gesagt, das das Tal nicht verstanden hat. Aufnahme von Testpersonen nur mit ihrer Zustimmung weitergeben.
 
+Kurzfassung eines Protokolls (ohne `-- log=` das neueste):
+
+```powershell
+$g = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "Godot_v4*_console.exe" | Select-Object -First 1).FullName
+& $g --headless --path . --quit-after 600 res://tests/playtest_report.tscn
+```
+
+„Sentences not taken as rumor“ enthält auch normales Geplauder. Interessant sind nur die Sätze, die als Gerücht gemeint waren.
+
 ## Bekannte Grenzen
-- Nur drei Gerüchtearten: betrügt, stiehlt, ist krank
+- Nur vier Gerüchtearten: betrügt, stiehlt, lügt, ist krank
 - Der Name muss fallen, außer beim direkten Vorwurf („You cheat!“)
 - NPCs erfinden manchmal kleine Details

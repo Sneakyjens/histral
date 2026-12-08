@@ -22,8 +22,10 @@ var _claims_told := 0
 @onready var _name_tag: Label = $NameTag
 @onready var _body: Figure = $Body
 @onready var _cue: Label = $Cue
+@onready var _bark: Label = $Bark
 
 var _facts_known := 0
+var _next_bark_msec := 0  # Pause zwischen Zurufen
 
 
 func _ready() -> void:
@@ -41,6 +43,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var box := _get_box()
 	_prompt.visible = _player_in_range and box != null and not box.is_open
+	if box != null and box.is_open:
+		_bark.hide()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -60,6 +64,9 @@ func _start_conversation(box: DialogueBox) -> void:
 	if not box.message_submitted.is_connected(_on_player_message):
 		box.message_submitted.connect(_on_player_message)
 	_brain.begin_conversation()
+	# Erinnerung festhalten, bevor dieses Gespräch dazuzählt
+	_brain.past_talk = NpcView.past_talk_text(World.state, World.content, _id, World.PLAYER_ID)
+	World.begin_encounter(_id)
 	_replies = 0
 	_claims_told = 0
 	_conversation_id = box.open_thinking(_display_name)
@@ -81,8 +88,10 @@ func _reply_to(conversation_id: int, player_text: String) -> void:
 	var reply: Dictionary = await _brain.ask(AI.text, player_text)
 	if not _brain.player_name.is_empty():
 		World.learn_player_name(_id, _brain.player_name)
-	World.play_log.write("%s <- %s" % [_id, player_text])
-	World.play_log.write("%s -> %s%s" % [_id, reply["say"], "  [fallback]" if reply["fallback"] else ""])
+	if player_text != GREETING:
+		World.note_said(_id, player_text)
+	World.play_log.write(_id + PlayLog.SAID + player_text)
+	World.play_log.write(_id + PlayLog.REPLIED + str(reply["say"]) + (PlayLog.FALLBACK if reply["fallback"] else ""))
 	_show_reply(conversation_id, str(reply["say"]))
 	if player_text != GREETING:
 		await _listen_for_rumor(player_text)
@@ -107,7 +116,7 @@ func _listen_for_rumor(player_text: String) -> void:
 	if _claims_told >= int(World.content.rules["max_claims_per_conversation"]):
 		return
 	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode, _id)
-	World.play_log.write("%s rumor: %s" % [_id, claim if not claim.is_empty() else "none"])
+	World.play_log.write(_id + PlayLog.RUMOR + (str(claim) if not claim.is_empty() else PlayLog.NO_RUMOR))
 	if claim.is_empty():
 		return
 	_claims_told += 1
@@ -167,6 +176,24 @@ func _get_box() -> DialogueBox:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_in_range = true
+		_call_out()
+
+
+## Zuruf, wenn der Spieler vorbeikommt: Das Tal zeigt, dass es sich erinnert.
+func _call_out() -> void:
+	var box := _get_box()
+	if box == null or box.is_open or Time.get_ticks_msec() < _next_bark_msec:
+		return
+	var line := World.bark(_id)
+	if line.is_empty():
+		return
+	_next_bark_msec = Time.get_ticks_msec() + int(World.content.rules["bark_cooldown_seconds"]) * 1000
+	_bark.text = line
+	_bark.show()
+	get_tree().create_timer(3.0).timeout.connect(_bark.hide)
+	var speaker := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
+	if speaker != null:
+		speaker.say(line, _voice)
 
 
 func _on_body_exited(body: Node2D) -> void:

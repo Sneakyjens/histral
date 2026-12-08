@@ -22,6 +22,9 @@ func _ready() -> void:
 	World.advance()
 	World.advance()
 	await _save(out.path_join("valley.png"))
+	# Zuruf: Spieler läuft zu Bram
+	(main.get_node("Player") as Node2D).position = Vector2(360, -195)
+	await _save(out.path_join("bark.png"))
 	var key := InputEventKey.new()
 	key.keycode = KEY_J
 	key.pressed = true

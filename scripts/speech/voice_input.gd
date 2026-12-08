@@ -59,6 +59,7 @@ func _on_talk_released() -> void:
 		return
 	if result.ok:
 		print("VoiceInput: heard '%s' (%d ms)" % [result.text, result.latency_ms])
+		World.play_log.write(PlayLog.INPUT + "voice")
 		_box.submit_text(result.text)
 		return
 	print("VoiceInput: %s (%s)" % [result.error_message, result.error])

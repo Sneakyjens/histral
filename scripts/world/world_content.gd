@@ -38,6 +38,12 @@ func text(key: String, values: Dictionary = {}) -> String:
 	return str(texts.get(key, key)).format(values)
 
 
+## Eine von mehreren Formulierungen, ohne Zufall über "index" gewählt.
+func variant(key: String, index: int, values: Dictionary = {}) -> String:
+	var list: Array = texts.get(key, [])
+	return "" if list.is_empty() else str(list[index % list.size()]).format(values)
+
+
 ## Satz zu einer Behauptung; "viewer" = wer zuhört (über sich selbst: "you ...").
 func claim_text(claim: Dictionary, viewer := "") -> String:
 	var predicate: Dictionary = predicates.get(claim["predicate"], {})

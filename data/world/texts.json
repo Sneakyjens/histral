@@ -1,6 +1,6 @@
 {
 	"stranger": "the stranger",
-	"knowledge_from_player": "{source} told you that {claim}. {verdict}",
+	"knowledge_from_player": "{source}, the person you are talking to, told you that {claim}. {verdict}",
 	"knowledge_from_npc": "{source}, who heard it from {origin}, told you that {claim}. {verdict}",
 	"verdict_believed": "You believe it.",
 	"verdict_doubted": "You doubt it.",
@@ -18,5 +18,12 @@
 	"chronicle_angry": "{subject} is now angry with you.",
 	"chronicle_hurt": "{subject} thinks less of you.",
 	"chronicle_grateful": "{subject} is grateful that you stood up for them.",
-	"chronicle_empty": "Nothing has happened yet that the valley remembers."
+	"chronicle_empty": "Nothing has happened yet that the valley remembers.",
+	"past_talked_once": "You have talked with this player once before.",
+	"past_talked_often": "You have talked with this player {count} times before.",
+	"past_said": "Earlier they said to you: {quotes}",
+	"bark_hostile": ["So {accusation}, do I?", "Telling people {accusation}? Keep walking."],
+	"bark_heard": ["{source} told me what you said about {subject}.", "I hear you had words about {subject}. {source} told me."],
+	"bark_warm": ["Good to see you again.", "There you are! Come, sit a moment."],
+	"bark_name": ["Good day, {player}.", "Still about, {player}?"]
 }

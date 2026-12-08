@@ -5,6 +5,17 @@ extends RefCounted
 
 const DIR := "user://playtest"
 
+# Zeilenmarken: geschrieben im Spiel, gelesen von PlaytestAnalysis
+const SAID := " <- "
+const REPLIED := " -> "
+const FALLBACK := "  [fallback]"
+const RUMOR := " rumor: "
+const NO_RUMOR := "none"
+const EVENT := "event "
+const BARK := "bark "
+const INPUT := "input "
+const CHRONICLE := "chronicle opened"
+
 var _file: FileAccess
 
 

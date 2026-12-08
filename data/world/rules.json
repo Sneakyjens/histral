@@ -5,6 +5,7 @@
 	"hostile_regard": -30,
 	"warm_regard": 30,
 	"hostile_replies": 2,
+	"bark_cooldown_seconds": 45,
 	"relations": {
 		"mira": { "p1": { "trust": 70, "regard": 20 } },
 		"elda": { "mira": { "trust": 50, "regard": 10 } },

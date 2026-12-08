@@ -100,6 +100,13 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - **Server-Tauglichkeit:** IDs als Strings, Takte statt Bildwechsel, kein Zustand in Nodes. Netzwerk ausdrücklich nicht jetzt.
 - **Messung (08.12.2026):** Gerüchte-Erkennung 51/54 richtig, 0 falsche Gerüchte, Median 0,5 s (18 Sätze × 3; Regeln wurden an einem Teil dieser Sätze nachgeschärft, echte Spielersprache wird schlechter abschneiden). Bram konfrontiert den Spieler in 3 von 3 Läufen.
 
+## Erinnerung und Zurufe, Stand 08.12.2026
+- **Begegnungsgedächtnis** in `WorldState.encounters` (Speicherformat `world.v2`, lädt auch `v1`): Zahl der Gespräche und die letzten 2 Sätze des Spielers wörtlich (max. 120 Zeichen). Keine Zusammenfassung durch das Modell. Geht nur in den Prompt, nie ins Weltwissen
+- **Zurufe** beim Vorbeigehen: reine Funktion `NpcView.bark`, ohne Zufall und ohne Modell (Variante = Takt), Texte als Daten. Pause (45 s) nur in der Darstellung, jedes Gerücht wird je NPC höchstens einmal angesprochen
+- **Spaß-Test auswerten:** `tests/playtest_report.tscn` liest das Spielprotokoll über feste Zeilenmarken (`PlayLog`)
+- Gemessen: Prompt v3 18/18 (davon „erinnert sich an die Ziege“ 3/3), Median ca. 0,5 s
+- Restrisiko: Worte des Spielers stehen jetzt im System-Prompt. Anführungs- und Klammerzeichen werden entfernt, der Prompt erklärt sie zu Zitaten; Aktionen prüft weiterhin der Validator
+
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
 - Zu viele Mechaniken → Kern = Sprache + Gerüchte + Chronik, Rest optional

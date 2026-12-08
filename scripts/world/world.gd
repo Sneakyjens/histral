@@ -67,6 +67,28 @@ func learn_player_name(npc: String, player_name: String) -> void:
 		save()
 
 
+func begin_encounter(npc: String) -> void:
+	WorldRules.begin_encounter(state, npc, PLAYER_ID)
+	save()
+
+
+func note_said(npc: String, said: String) -> void:
+	WorldRules.note_encounter(state, npc, PLAYER_ID, said)
+	save()
+
+
+## Zuruf im Vorbeigehen; leer, wenn der NPC nichts zu sagen hat.
+func bark(npc: String) -> String:
+	var chosen := NpcView.bark(state, content, npc, PLAYER_ID)
+	if chosen.is_empty():
+		return ""
+	if chosen.has("claim"):
+		WorldRules.mark_mentioned(state, npc, chosen["claim"])
+		save()
+	play_log.write(PlayLog.BARK + "%s %s" % [npc, chosen["key"]])
+	return content.variant(chosen["key"], state.tick, chosen["values"])
+
+
 func save() -> void:
 	if save_enabled:
 		SaveGame.save(state)
@@ -77,7 +99,7 @@ func _report(first_new: int) -> void:
 	if state.events.size() == first_new:
 		return
 	for event: Dictionary in state.events.slice(first_new):
-		play_log.write("event %s %s -> %s %s %s" % [event["type"], event["actor"], event["target"], event["claim"], event["data"]])
+		play_log.write(PlayLog.EVENT + "%s %s -> %s %s %s" % [event["type"], event["actor"], event["target"], event["claim"], event["data"]])
 	save()
 	changed.emit()
 

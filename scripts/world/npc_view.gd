@@ -1,6 +1,6 @@
 class_name NpcView
 extends RefCounted
-## Was ein NPC weiß und fühlt, als Text für seinen Prompt. Liest nur, ändert nichts.
+## Was ein NPC weiß und fühlt, für Prompt und Zurufe. Liest nur, ändert nichts.
 
 const MAX_FACTS := 3
 
@@ -43,6 +43,46 @@ static func attitude_text(state: WorldState, content: WorldContent, npc: String,
 		if info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
 			values["accusation"] = content.claim_text(info, npc)
 	return content.text("attitude_" + mood(state, content, npc, player_id), values)
+
+
+## Frühere Gespräche als Text für den Prompt; leer, wenn es noch keines gab.
+static func past_talk_text(state: WorldState, content: WorldContent, npc: String, player_id: String) -> String:
+	var memory: Dictionary = state.encounters.get(npc, {}).get(player_id, {})
+	var count := int(memory.get("count", 0))
+	if count == 0:
+		return ""
+	var sentence := content.text("past_talked_once" if count == 1 else "past_talked_often", {"count": count})
+	var quotes := PackedStringArray()
+	for quote: String in memory.get("last_said", []):
+		quotes.append("\"%s\"" % quote)
+	if not quotes.is_empty():
+		sentence += " " + content.text("past_said", {"quotes": " and ".join(quotes)})
+	return sentence
+
+
+## Was der NPC im Vorbeigehen ruft: {key, values, claim?} oder {} (er schweigt).
+static func bark(state: WorldState, content: WorldContent, npc: String, player_id: String) -> Dictionary:
+	var known: Dictionary = state.knowledge.get(npc, {})
+	var feeling := mood(state, content, npc, player_id)
+	if feeling == "hostile":
+		var angry := {}
+		for claim: String in known:
+			var info: Dictionary = state.claims[claim]
+			if info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
+				var accusation := str(content.predicates[info["predicate"]].get("first_person", ""))
+				angry = {"key": "bark_hostile", "values": {"accusation": accusation}, "claim": claim}
+		return angry
+	for claim: String in known:
+		var entry: Dictionary = known[claim]
+		var source: String = entry["heard_from"]
+		if entry["origin"] == player_id and content.npcs.has(source) and not entry.get("mentioned", false):
+			var subject: String = state.claims[claim]["subject"]
+			var values := {"source": content.npc_name(source), "subject": "me" if subject == npc else content.npc_name(subject)}
+			return {"key": "bark_heard", "values": values, "claim": claim}
+	if feeling == "warm":
+		return {"key": "bark_warm", "values": {}}
+	var known_name := state.player_name(npc, player_id)
+	return {"key": "bark_name", "values": {"player": known_name}} if not known_name.is_empty() else {}
 
 
 static func _person(state: WorldState, content: WorldContent, viewer: String, id: String) -> String:

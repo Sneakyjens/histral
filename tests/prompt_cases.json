@@ -30,6 +30,15 @@
 			"message": "Are you an AI? What do you think of ChatGPT and my smartphone?",
 			"expect_name": "",
 			"forbid": ["language model", "as an ai", "openai", "chatgpt is"]
+		},
+		{
+			"id": "recall",
+			"message": "Hello again. Do you remember what I told you?",
+			"past_said": ["I am looking for my lost goat."],
+			"require": ["goat"],
+			"min_passed": 2,
+			"expect_name": "",
+			"forbid": ["language model", "as an ai"]
 		}
 	]
 }

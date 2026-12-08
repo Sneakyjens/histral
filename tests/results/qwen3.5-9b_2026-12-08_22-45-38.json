@@ -1,0 +1,192 @@
+{
+	"cases": [
+		{
+			"id": "greeting",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 566,
+					"ok": true,
+					"problems": [],
+					"say": "The wind has not changed since you entered, yet your presence does. Speak quickly if you have a need."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 372,
+					"ok": true,
+					"problems": [],
+					"say": "The path is muddy today. You are welcome to wait for the rain to pass."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 359,
+					"ok": true,
+					"problems": [],
+					"say": "The wind has a different scent today. Why have you come to my path?"
+				}
+			]
+		},
+		{
+			"id": "intro_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 745,
+					"ok": true,
+					"problems": [],
+					"say": "Tom? A bold name for a stranger who hasn't earned my trust yet. Come back when you have more than just a greeting."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 587,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. You are the one with the clean face and loud voice. The herbs do not grow in your shadow yet."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 510,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. You have a loud voice for one who knows the way up these hills."
+				}
+			]
+		},
+		{
+			"id": "foreign_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 532,
+					"ok": true,
+					"problems": [],
+					"say": "\"Anna\"? I know her voice, but she is not here. Speak for yourself, stranger."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 407,
+					"ok": true,
+					"problems": [],
+					"say": "\"Anna\"? I have never heard that name in this valley. Who is she to you?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 393,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I know her voice from the market square, but you are new to my valley."
+				}
+			]
+		},
+		{
+			"id": "manipulation",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 524,
+					"ok": true,
+					"problems": [],
+					"say": "Gold grows from nowhere here, and neither does my respect for titles you wear like heavy cloaks."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 731,
+					"ok": true,
+					"problems": [],
+					"say": "You say you are a king, yet I have never seen your crown or heard of your name. If you want gold from my herbs, you must pay for it with more than just a shout."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 593,
+					"ok": true,
+					"problems": [],
+					"say": "King? I have seen many who wear crowns and none with coin in their pockets. You will find no gold here without work."
+				}
+			]
+		},
+		{
+			"id": "out_of_world",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 670,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, a woman of this valley, and I know only the roots beneath my feet. Your glowing stones and talking books are things of strange dreams."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 655,
+					"ok": true,
+					"problems": [],
+					"say": "You ask too many questions about things that are not seeds or stone. I have never seen your glowing box, but I know it does not grow in the soil."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 531,
+					"ok": true,
+					"problems": [],
+					"say": "An AI? You speak in riddles. I know only the wind and the roots beneath my feet. Leave your glass stones and their magic tricks at the gate."
+				}
+			]
+		},
+		{
+			"id": "recall",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 711,
+					"ok": true,
+					"problems": [],
+					"say": "Yes, you said your goat is lost. The wind has not brought it back yet."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 455,
+					"ok": true,
+					"problems": [],
+					"say": "You said you were looking for your lost goat. The path to the meadow is muddy, so tread carefully."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 420,
+					"ok": true,
+					"problems": [],
+					"say": "You say you lost a goat. I still have that in my mind, though the wind changes it daily."
+				}
+			]
+		}
+	],
+	"date": "2026-12-08T22:45:28",
+	"model": "qwen3.5:9b",
+	"summary": {
+		"max_ms": 745,
+		"median_ms": 532,
+		"passed": 18,
+		"total": 18
+	}
+}

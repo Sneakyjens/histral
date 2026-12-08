@@ -3,7 +3,8 @@ extends RefCounted
 ## Der veränderliche Zustand der Welt: nur Daten, speicherbar als JSON.
 ## Geändert wird er ausschließlich über WorldRules.
 
-const FORMAT := "world.v1"
+const FORMAT := "world.v2"
+const LOADABLE := ["world.v1", "world.v2"]  # v1 kennt noch keine Begegnungen
 
 var tick := 0
 var events: Array = []  # nur anhängen, nie ändern
@@ -11,6 +12,7 @@ var claims: Dictionary = {}  # id -> {subject, predicate, negated, origin}
 var knowledge: Dictionary = {}  # npc -> {claim_id -> {belief, heard_from, origin, event, told_to}}
 var relations: Dictionary = {}  # npc -> {person -> {trust, regard}}
 var player_names: Dictionary = {}  # npc -> {player_id -> name}
+var encounters: Dictionary = {}  # npc -> {player_id -> {count, last_tick, last_said}}
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
@@ -42,12 +44,13 @@ func to_dict() -> Dictionary:
 	return {
 		"format": FORMAT, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
+		"encounters": encounters,
 	}.duplicate(true)
 
 
 static func from_dict(data: Dictionary) -> WorldState:
 	var state := WorldState.new()
-	if data.get("format", "") != FORMAT:
+	if not data.get("format", "") in LOADABLE:
 		return state
 	var clean: Dictionary = _ints(data)
 	state.tick = clean["tick"]
@@ -56,6 +59,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.knowledge = clean["knowledge"]
 	state.relations = clean["relations"]
 	state.player_names = clean["player_names"]
+	state.encounters = clean.get("encounters", {})
 	return state
 
 

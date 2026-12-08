@@ -38,7 +38,7 @@ var _conversation_id := 0  # erkennt veraltete Antworten
 func _ready() -> void:
 	add_to_group("dialogue_box")
 	visible = false
-	_field.text_submitted.connect(_on_text_submitted)
+	_field.text_submitted.connect(_on_typed)
 	_field.gui_input.connect(_on_input_gui_input)
 
 
@@ -135,6 +135,12 @@ func _start(speaker: String) -> void:
 	is_open = true
 	visible = true
 	_speaker.text = speaker
+
+
+func _on_typed(submitted: String) -> void:
+	if _expect_input and not submitted.strip_edges().is_empty():
+		World.play_log.write(PlayLog.INPUT + "typed")
+	_on_text_submitted(submitted)
 
 
 func _on_text_submitted(submitted: String) -> void:

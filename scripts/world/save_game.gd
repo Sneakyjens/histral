@@ -22,7 +22,7 @@ static func load_state(path := DEFAULT_PATH) -> WorldState:
 	if not FileAccess.file_exists(path):
 		return null
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary or parsed.get("format", "") != WorldState.FORMAT:
+	if not parsed is Dictionary or not parsed.get("format", "") in WorldState.LOADABLE:
 		push_warning("SaveGame: unreadable save, starting fresh")
 		return null
 	return WorldState.from_dict(parsed)
