@@ -1,0 +1,17 @@
+{
+	"id": "bram",
+	"name": "Bram",
+	"aliases": ["Brom", "Brahm"],
+	"voice": "bram",
+	"color": "c98a3d",
+	"gossip": 40,
+	"skepticism": 50,
+	"talks_to": ["mira"],
+	"persona": "The miller of the valley. Proud of his honest work and very touchy about his reputation. He measures people by whether they keep their word.",
+	"speech_style": "Blunt and loud. Plain words, short sentences. Talks of flour, weights and work.",
+	"lines": ["Flour is fair priced here."],
+	"fallback_lines": [
+		"The millwheel drowned you out. Again?",
+		"Not now. The grain won't grind itself."
+	]
+}

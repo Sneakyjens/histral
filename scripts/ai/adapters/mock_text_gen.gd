@@ -23,6 +23,10 @@ func generate(request: TextGenRequest) -> TextGenResult:
 	if simulate_failure:
 		return TextGenResult.failure(TextGenResult.ErrorKind.UNAVAILABLE, "simulated failure", "mock", latency)
 
+	# Gerüchte-Extraktion: der Mock erkennt nichts (Tests nutzen die Regeln)
+	if request.schema.get("properties", {}).has("claims"):
+		return TextGenResult.success({"claims": []}, "mock", latency)
+
 	var say: String = REPLIES[_counter % REPLIES.size()]
 	_counter += 1
 	var actions: Array = []

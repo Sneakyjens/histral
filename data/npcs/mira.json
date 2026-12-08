@@ -1,0 +1,17 @@
+{
+	"id": "mira",
+	"name": "Mira",
+	"aliases": ["Meera", "Myra"],
+	"voice": "mira",
+	"color": "d96a8c",
+	"gossip": 90,
+	"skepticism": 20,
+	"talks_to": ["elda", "bram"],
+	"persona": "The innkeeper of the valley. Warm, curious and talkative, she loves news about her neighbours and reacts to it with open surprise.",
+	"speech_style": "Lively and friendly. Calls people 'dear'. Short, excited sentences.",
+	"lines": ["Welcome, dear!"],
+	"fallback_lines": [
+		"Oh, my head is full of orders. Say that again, dear?",
+		"One moment, dear, the soup is boiling over."
+	]
+}

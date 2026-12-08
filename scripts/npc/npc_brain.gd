@@ -5,7 +5,7 @@ extends RefCounted
 ## einmal bei Formfehlern und fällt sonst auf einen Ersatzsatz zurück.
 ## Merkt sich den Spielernamen und die letzten Sätze. Kennt kein Modell.
 
-const PROMPT_PATH := "res://data/prompts/npc_dialogue.v1.txt"
+const PROMPT_PATH := "res://data/prompts/npc_dialogue.v2.txt"
 const SCHEMA_PATH := "res://data/schemas/npc_reply.v1.json"
 const MAX_ATTEMPTS := 2
 const MAX_HISTORY_MESSAGES := 8
@@ -15,6 +15,8 @@ var persona: String
 var speech_style: String
 var fallback_lines: Array[String]
 var player_name := ""  # Gedächtnis: gesetzt nur über die Aktion remember_player_name
+var knowledge := "Nothing new."  # Gerede, das der NPC gehört hat
+var attitude := "You have no strong feelings about the player yet."
 
 var _history: Array = []  # [{"role": "user"|"assistant", "content": "..."}]
 var _schema: Dictionary = {}
@@ -97,6 +99,8 @@ func _fill_template() -> String:
 		. replace("{persona}", persona)
 		. replace("{style}", speech_style)
 		. replace("{memory}", _memory_text())
+		. replace("{knowledge}", knowledge)
+		. replace("{attitude}", attitude)
 	)
 
 

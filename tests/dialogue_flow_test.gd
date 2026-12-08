@@ -163,6 +163,43 @@ func _ready() -> void:
 	_check("reply is spoken with Elda's voice", tts.spoken.size() >= 1 and tts.spoken[0].begins_with("elda: [mock]"))
 	await _press("ui_cancel")
 
+	# 10d) Gerücht im Spiel: Mira erzählen, Zeit vergehen lassen, Bram ist wütend
+	World.reset()
+	World.extractor_mode = "rules"
+	mock.delay_sec = 0.0
+	player.position = Vector2(-220, -50)
+	for i in 5:
+		await get_tree().physics_frame
+	await _press("interact")
+	await _wait(0.2)
+	_check("talking to Mira", speaker.text == "Mira")
+	input.text_submitted.emit("Bram cheats his customers.")
+	await _wait(0.2)
+	_check("Mira heard the rumor", World.state.knowledge.has("mira"))
+	await _press("ui_cancel")
+	await _key(KEY_F9, true)
+	await _key(KEY_F9, true)
+	_check("F9 spreads it to Bram", World.state.knowledge.has("bram"))
+	var bram_node := main.get_node("Bram")
+	_check("Bram's name turns red", (bram_node.get_node("NameTag") as Label).modulate != Color.WHITE)
+	player.position = Vector2(360, -210)
+	for i in 5:
+		await get_tree().physics_frame
+	await _press("interact")
+	await _wait(0.2)
+	_check("Bram's prompt carries the rumor", (bram_node.get("_brain") as NpcBrain).knowledge.contains("you cheat"))
+	input.text_submitted.emit("What is wrong?")
+	await _wait(0.2)
+	_check("angry Bram ends the talk", box.is_open and not input.visible)
+	await _press("interact")
+	_check("E closes after that", not box.is_open)
+	var chronicle := main.get_node("Chronicle")
+	await _key(KEY_J, true)
+	_check("J opens the chronicle", chronicle.call("is_showing") and str(chronicle.call("shown_text")).contains("Mira told Bram"))
+	await _key(KEY_J, true)
+	_check("J closes it", not chronicle.call("is_showing"))
+	World.reset()
+
 	# 11) Mock erkennt Namen / ignoriert fremde
 	var request := TextGenRequest.new()
 	request.messages = [{"role": "user", "content": "Hi, I'm Tom."}]

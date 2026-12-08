@@ -1,0 +1,78 @@
+class_name WorldRules
+extends RefCounted
+## Die Regeln der Welt: wer was glaubt und wie es Beziehungen verändert.
+## Ohne Sprachmodell und ohne Zufall, damit testbar und später serverfähig.
+
+const BELIEVED := 50  # ab hier gilt etwas als geglaubt
+
+
+static func claim_id(state: WorldState, subject: String, predicate: String, negated: bool, origin: String) -> String:
+	for id: String in state.claims:
+		var claim: Dictionary = state.claims[id]
+		if claim["subject"] == subject and claim["predicate"] == predicate and claim["negated"] == negated:
+			return id
+	var new_id := "c%d" % (state.claims.size() + 1)
+	state.claims[new_id] = {"subject": subject, "predicate": predicate, "negated": negated, "origin": origin}
+	return new_id
+
+
+## "source" erzählt "listener" die Behauptung. Gibt die Ereignisnummer zurück,
+## -1 wenn der Zuhörer sie schon kennt.
+static func tell(state: WorldState, content: WorldContent, listener: String, source: String, claim: String, origin: String, cause := -1) -> int:
+	var known: Dictionary = state.knowledge.get_or_add(listener, {})
+	if state.knowledge.get(source, {}).has(claim):
+		var told: Array = state.knowledge[source][claim]["told_to"]
+		if not listener in told:
+			told.append(listener)
+	if known.has(claim):
+		return -1
+	var info: Dictionary = state.claims[claim]
+	var skepticism := int(content.npcs.get(listener, {}).get("skepticism", 50))
+	var belief := 50 + state.relation(listener, source, "trust") / 2 - skepticism / 2
+	if _believes_opposite(state, listener, info):
+		belief -= 20
+	belief = clampi(belief, 0, 100)
+	var from_player := not content.npcs.has(source)
+	var seq := state.add_event("claim_told" if from_player else "claim_spread", source, listener, claim, cause, {"belief": belief})
+	known[claim] = {"belief": belief, "heard_from": source, "origin": origin, "event": seq, "told_to": []}
+	_pass_on_name(state, source, listener, origin)
+	if info["subject"] == listener:
+		_react_as_subject(state, content, listener, origin, claim, seq)
+	return seq
+
+
+static func learn_name(state: WorldState, npc: String, player_id: String, player_name: String) -> void:
+	if state.player_name(npc, player_id) == player_name:
+		return
+	var of_npc: Dictionary = state.player_names.get_or_add(npc, {})
+	of_npc[player_id] = player_name
+	state.add_event("name_learned", player_id, npc, "", -1, {"name": player_name})
+
+
+## Mit dem Gerücht wandert auch der Name dessen, der es in die Welt gesetzt hat.
+static func _pass_on_name(state: WorldState, source: String, listener: String, origin: String) -> void:
+	var name_at_source := state.player_name(source, origin)
+	if not name_at_source.is_empty() and state.player_name(listener, origin).is_empty():
+		learn_name(state, listener, origin, name_at_source)
+
+
+## Wer von Gerede über sich selbst erfährt, nimmt es dem Urheber übel (oder dankt ihm).
+static func _react_as_subject(state: WorldState, content: WorldContent, subject: String, origin: String, claim: String, cause: int) -> void:
+	var info: Dictionary = state.claims[claim]
+	var severity := int(content.predicates.get(info["predicate"], {}).get("severity", 0))
+	if severity == 0:
+		return
+	var change := severity * 15 if info["negated"] else -severity * 20
+	var regard := state.relation(subject, origin, "regard") + change
+	state.set_relation(subject, origin, "regard", regard)
+	state.add_event("relation_changed", subject, origin, claim, cause, {"change": change, "regard": state.relation(subject, origin, "regard")})
+
+
+static func _believes_opposite(state: WorldState, listener: String, info: Dictionary) -> bool:
+	var known: Dictionary = state.knowledge.get(listener, {})
+	for id: String in known:
+		var other: Dictionary = state.claims[id]
+		if other["subject"] == info["subject"] and other["predicate"] == info["predicate"] \
+				and other["negated"] != info["negated"] and int(known[id]["belief"]) >= BELIEVED:
+			return true
+	return false

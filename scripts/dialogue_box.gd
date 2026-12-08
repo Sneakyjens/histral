@@ -89,6 +89,11 @@ func submit_text(text: String) -> void:
 	_on_text_submitted(text.left(300))
 
 
+## Name rot, wenn der Gesprächspartner wütend ist.
+func set_speaker_hostile(hostile: bool) -> void:
+	_speaker.modulate = Color(1.0, 0.45, 0.4) if hostile else Color.WHITE
+
+
 ## Statuszeile unten; leer = normaler Hinweis.
 func set_status(status: String) -> void:
 	_hint.text = HINT_CHAT if status.is_empty() else status

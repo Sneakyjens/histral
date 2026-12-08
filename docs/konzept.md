@@ -90,6 +90,16 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - **Offen vor Release:** Herkunft der Pocket-Trainingsdaten unbekannt; Lizenzen der Binary-Abhängigkeiten ungeprüft.
 - **Messung (08.12.2026, Rust-Binary v3.3.0, `POST /tts` mit `text` + `voice_url`):** warm ca. 0,4 s für einen kurzen Satz, ca. 1,1 s für 26 Wörter; erster Aufruf je Stimme +1 s. Ausgabe 24 kHz/16 Bit Mono, Länge im WAV-Kopf ist falsch (Streaming). Gewichte lädt die Binary aus `kyutai/pocket-tts` (ca. 210 MB). **Ganze Kette (Spracherkennung → qwen → erster Satz gesprochen): 1,0–1,45 s, Median 1,35 s**
 
+### Gerüchte und Weltzustand: Festlegungen Phase 3 (Stand 08.12.2026, Empfehlung des Architekt-Agenten)
+- **Weltzustand** `WorldState` ist reine Daten (Ereignisse, Behauptungen, Wissen, Beziehungen, Spielernamen), nur ganze Zahlen, Speicherformat `world.v1`. Änderungen nur über `WorldRules`, jede Änderung erzeugt ein Ereignis mit `cause`.
+- **Gerüchte** entstehen nur aus Spielertext: Regel-Vorfilter → Aufruf `claim_extract.v1` (feste Listen) → `ClaimValidator` (Name/Alias und Stichwort wörtlich im Text, keine Frage, Verneinung passend, max. 1 pro Nachricht). NPC-Antworten erzeugen nie Weltwissen.
+- **Ausbreitung** ohne Sprachmodell und ohne Zufall: Takt alle 20 s, `gossip ≥ 50` und `belief ≥ 50`, eine Weitergabe pro NPC und Takt, Ziele aus `talks_to`. Keine Verzerrung in Phase 3.
+- **Glaube:** `50 + trust/2 - skepticism/2`. Die betroffene Person senkt ihre Einstellung zum Urheber um `severity*20`; eine Verteidigung hebt sie um `severity*15`.
+- **Prompt** bekommt `{knowledge}` (max. 3 Sätze aus Vorlagen) und `{attitude}` (per Regel). Feindseligkeit wirkt auch ohne Modell (Gespräch endet, Name rot).
+- **Chronik** = reine Funktion über dem Ereignis-Log, Vorlagen als Daten, vorerst allwissend.
+- **Server-Tauglichkeit:** IDs als Strings, Takte statt Bildwechsel, kein Zustand in Nodes. Netzwerk ausdrücklich nicht jetzt.
+- **Messung (08.12.2026):** Gerüchte-Erkennung 51/54 richtig, 0 falsche Gerüchte, Median 0,5 s (18 Sätze × 3; Regeln wurden an einem Teil dieser Sätze nachgeschärft, echte Spielersprache wird schlechter abschneiden). Bram konfrontiert den Spieler in 3 von 3 Läufen.
+
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
 - Zu viele Mechaniken → Kern = Sprache + Gerüchte + Chronik, Rest optional

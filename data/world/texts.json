@@ -1,0 +1,22 @@
+{
+	"stranger": "the stranger",
+	"knowledge_from_player": "{source} told you that {claim}. {verdict}",
+	"knowledge_from_npc": "{source}, who heard it from {origin}, told you that {claim}. {verdict}",
+	"verdict_believed": "You believe it.",
+	"verdict_doubted": "You doubt it.",
+	"verdict_self_accused": "It is not true, and it hurt you.",
+	"verdict_self_defended": "It is good to hear someone stand up for you.",
+	"attitude_hostile": "You are angry with {player}, because {player} has been telling people that {accusation}. This is about YOU. Confront {player} about it, be cold and refuse to help.",
+	"attitude_warm": "You are glad to see {player} and speak more openly than usual.",
+	"attitude_neutral": "You have no strong feelings about the player yet.",
+	"chronicle_claim": "The talk: {claim}",
+	"chronicle_told": "You told {listener}. {listener} {verdict}.",
+	"chronicle_spread": "{source} told {listener}. {listener} {verdict}.",
+	"chronicle_believes": "believes it",
+	"chronicle_doubts": "doubts it and keeps it quiet",
+	"chronicle_is_subject": "heard what is said about them",
+	"chronicle_angry": "{subject} is now angry with you.",
+	"chronicle_hurt": "{subject} thinks less of you.",
+	"chronicle_grateful": "{subject} is grateful that you stood up for them.",
+	"chronicle_empty": "Nothing has happened yet that the valley remembers."
+}

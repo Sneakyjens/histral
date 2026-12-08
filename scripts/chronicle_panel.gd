@@ -1,0 +1,65 @@
+extends CanvasLayer
+## Chronik (Taste J): zeigt, wie sich Gerede im Tal verbreitet hat,
+## und meldet kurz, wenn etwas Neues passiert ist.
+
+const NOTICE_TEXT := "The valley talks... (J)"
+const NOTICE_SEC := 5.0
+
+var _panel := PanelContainer.new()
+var _text := Label.new()
+var _notice := Label.new()
+var _notice_timer := Timer.new()
+
+
+func _ready() -> void:
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_text)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	margin.add_child(scroll)
+	_panel.add_child(margin)
+	_panel.visible = false
+	add_child(_panel)
+	_notice.position = Vector2(16, 44)
+	_notice.text = NOTICE_TEXT
+	_notice.visible = false
+	_notice.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
+	add_child(_notice)
+	_notice_timer.one_shot = true
+	_notice_timer.timeout.connect(_notice.hide)
+	add_child(_notice_timer)
+	World.changed.connect(_on_world_changed)
+
+
+func is_showing() -> bool:
+	return _panel.visible
+
+
+func shown_text() -> String:
+	return _text.text
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var toggle := key != null and key.pressed and not key.echo and key.keycode == KEY_J
+	if toggle or (_panel.visible and event.is_action_pressed("ui_cancel")):
+		_panel.visible = toggle and not _panel.visible
+		_notice.hide()
+		_refresh()
+		get_viewport().set_input_as_handled()
+
+
+func _on_world_changed() -> void:
+	_notice.visible = not _panel.visible
+	_notice_timer.start(NOTICE_SEC)
+	_refresh()
+
+
+func _refresh() -> void:
+	if _panel.visible:
+		_text.text = "CHRONICLE OF THE VALLEY   (J / Esc: close)\n\n" + "\n".join(Chronicle.render(World.state, World.content))

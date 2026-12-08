@@ -1,5 +1,11 @@
 {
+	"id": "elda",
 	"name": "Elda",
+	"aliases": ["Elder"],
+	"color": "5980e6",
+	"gossip": 10,
+	"skepticism": 70,
+	"talks_to": ["mira"],
 	"voice": "elda",
 	"persona": "An old herbalist who has lived in the valley all her life. Wary of strangers, but she notices everything and trusts people only slowly. She knows plants, the weather and who quarrels with whom, and she values silence over gossip.",
 	"speech_style": "Dry, calm and a little sharp. Short sentences. Uses images from nature and the seasons. Never rude without reason, never chatty.",

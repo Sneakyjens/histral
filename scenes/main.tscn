@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="4"]
 [ext_resource type="Script" path="res://scripts/speech/voice_input.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/voice/speech_player.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/chronicle_panel.gd" id="7"]
 
 [sub_resource type="RectangleShape2D" id="rock"]
 size = Vector2(80, 80)
@@ -81,6 +82,14 @@ shape = SubResource("wall_v")
 position = Vector2(140, 60)
 data_path = "res://data/npcs/elda.json"
 
+[node name="Mira" parent="." instance=ExtResource("3")]
+position = Vector2(-220, -90)
+data_path = "res://data/npcs/mira.json"
+
+[node name="Bram" parent="." instance=ExtResource("3")]
+position = Vector2(360, -250)
+data_path = "res://data/npcs/bram.json"
+
 [node name="Player" parent="." instance=ExtResource("2")]
 
 [node name="DialogueBox" parent="." instance=ExtResource("4")]
@@ -96,4 +105,8 @@ script = ExtResource("6")
 [node name="Hint" type="Label" parent="HUD"]
 offset_left = 16.0
 offset_top = 12.0
-text = "WASD / Arrow keys to move   E to talk"
+text = "WASD / Arrow keys to move   E: talk   J: chronicle"
+
+[node name="Chronicle" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("7")

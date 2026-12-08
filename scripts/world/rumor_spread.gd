@@ -1,0 +1,34 @@
+class_name RumorSpread
+extends RefCounted
+## Ein Takt der Gerüchteküche. Entscheidet erst für alle, dann wirkt es –
+## so wandert ein Gerücht pro Takt höchstens einen Schritt.
+
+
+static func tick(state: WorldState, content: WorldContent) -> void:
+	state.tick += 1
+	var plans: Array = []
+	var ids: Array = content.npcs.keys()
+	ids.sort()
+	for npc: String in ids:
+		var plan := _next_telling(state, content, npc)
+		if not plan.is_empty():
+			plans.append(plan)
+	for plan: Dictionary in plans:
+		var entry: Dictionary = state.knowledge[plan["source"]][plan["claim"]]
+		WorldRules.tell(state, content, plan["target"], plan["source"], plan["claim"], entry["origin"], entry["event"])
+
+
+static func _next_telling(state: WorldState, content: WorldContent, npc: String) -> Dictionary:
+	var profile: Dictionary = content.npcs[npc]
+	if int(profile.get("gossip", 0)) < 50:
+		return {}
+	var known: Dictionary = state.knowledge.get(npc, {})
+	for claim: String in known:
+		var entry: Dictionary = known[claim]
+		if int(entry["belief"]) < WorldRules.BELIEVED:
+			continue
+		for target: String in profile.get("talks_to", []):
+			if target in entry["told_to"] or state.knowledge.get(target, {}).has(claim):
+				continue
+			return {"source": npc, "target": target, "claim": claim}
+	return {}

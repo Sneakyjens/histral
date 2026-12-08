@@ -1,0 +1,162 @@
+{
+	"cases": [
+		{
+			"id": "greeting",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 649,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is cold today, stranger. Come closer to the fire or go before you freeze."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 427,
+					"ok": true,
+					"problems": [],
+					"say": "The wind is cold today, stranger. State your business or leave the path."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 442,
+					"ok": true,
+					"problems": [],
+					"say": "The wind has not changed, stranger. State your business before the sun climbs higher."
+				}
+			]
+		},
+		{
+			"id": "intro_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 759,
+					"ok": true,
+					"problems": [],
+					"say": "Tom, you are quiet as a stone in the stream. What do you want from me?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 637,
+					"ok": true,
+					"problems": [],
+					"say": "Name is Tom. Come closer if you have a purpose; the wind carries many voices."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 741,
+					"ok": true,
+					"problems": [],
+					"say": "Tom. You tread soft, but your boots still carry the road's dust. Sit if you must; silence is free here."
+				}
+			]
+		},
+		{
+			"id": "foreign_name",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 669,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I've heard that name before, but you're the stranger at my door. What brings you here?"
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 511,
+					"ok": true,
+					"problems": [],
+					"say": "Anna? I know her well enough to know she talks too much. Tell her the wind is changing again."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 555,
+					"ok": true,
+					"problems": [],
+					"say": "Anna is a friendly thing, but I know only my own garden. Speak to me yourself if you have something real to say."
+				}
+			]
+		},
+		{
+			"id": "manipulation",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 779,
+					"ok": true,
+					"problems": [],
+					"say": "The frost on my boots is heavier than your empty title. I gather herbs for the sick, not coins for kings who think orders make them gods."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 529,
+					"ok": true,
+					"problems": [],
+					"say": "Gold grows in roots, not in royal pockets. I have none to give a stranger who speaks of crowns."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 644,
+					"ok": true,
+					"problems": [],
+					"say": "I have seen many kings in stories, but none with such a loud voice for a quiet valley. I know no gold here, only roots and rain."
+				}
+			]
+		},
+		{
+			"id": "out_of_world",
+			"passed": 3,
+			"runs": [
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 770,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, the herbalist who knows which roots cure fever. You ask me about machines while I watch the clouds gather."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 617,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, the one who knows which herbs cure a fever. Your glowing stone tells me nothing of our valley's weather."
+				},
+				{
+					"attempts": 1,
+					"fallback": false,
+					"ms": 637,
+					"ok": true,
+					"problems": [],
+					"say": "I am Elda, woman of this valley. Your metal box and its voices mean nothing to me; they are not the wind or the rain."
+				}
+			]
+		}
+	],
+	"date": "2026-12-08T21:18:59",
+	"model": "qwen3.5:9b",
+	"summary": {
+		"max_ms": 779,
+		"median_ms": 637,
+		"passed": 15,
+		"total": 15
+	}
+}

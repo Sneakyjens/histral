@@ -1,0 +1,73 @@
+class_name WorldState
+extends RefCounted
+## Der veränderliche Zustand der Welt: nur Daten, speicherbar als JSON.
+## Geändert wird er ausschließlich über WorldRules.
+
+const FORMAT := "world.v1"
+
+var tick := 0
+var events: Array = []  # nur anhängen, nie ändern
+var claims: Dictionary = {}  # id -> {subject, predicate, negated, origin}
+var knowledge: Dictionary = {}  # npc -> {claim_id -> {belief, heard_from, origin, event, told_to}}
+var relations: Dictionary = {}  # npc -> {person -> {trust, regard}}
+var player_names: Dictionary = {}  # npc -> {player_id -> name}
+
+
+func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
+	var seq := events.size()
+	events.append({"seq": seq, "tick": tick, "type": type, "actor": actor, "target": target, "claim": claim, "cause": cause, "data": data})
+	return seq
+
+
+func relation(npc: String, person: String, key: String) -> int:
+	return int(relations.get(npc, {}).get(person, {}).get(key, 0))
+
+
+func set_relation(npc: String, person: String, key: String, value: int) -> void:
+	var of_npc: Dictionary = relations.get_or_add(npc, {})
+	var entry: Dictionary = of_npc.get_or_add(person, {})
+	entry[key] = clampi(value, -100, 100)
+
+
+func player_name(npc: String, player_id: String) -> String:
+	return str(player_names.get(npc, {}).get(player_id, ""))
+
+
+## Startbeziehungen aus den Regel-Daten übernehmen (als ganze Zahlen).
+func set_initial_relations(initial: Dictionary) -> void:
+	relations = _ints(initial)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"format": FORMAT, "tick": tick, "events": events, "claims": claims,
+		"knowledge": knowledge, "relations": relations, "player_names": player_names,
+	}.duplicate(true)
+
+
+static func from_dict(data: Dictionary) -> WorldState:
+	var state := WorldState.new()
+	if data.get("format", "") != FORMAT:
+		return state
+	var clean: Dictionary = _ints(data)
+	state.tick = clean["tick"]
+	state.events = clean["events"]
+	state.claims = clean["claims"]
+	state.knowledge = clean["knowledge"]
+	state.relations = clean["relations"]
+	state.player_names = clean["player_names"]
+	return state
+
+
+## JSON liest Zahlen als Float – zurück zu ganzen Zahlen.
+static func _ints(value: Variant) -> Variant:
+	if value is Dictionary:
+		var fixed := {}
+		for key in value:
+			fixed[key] = _ints(value[key])
+		return fixed
+	if value is Array:
+		return value.map(func(item: Variant) -> Variant: return _ints(item))
+	if value is float:
+		return int(value)
+	return value

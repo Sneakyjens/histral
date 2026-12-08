@@ -12,14 +12,23 @@ var _lines: Array[String] = []
 var _brain: NpcBrain = null
 var _player_in_range := false
 var _conversation_id := -1
+var _id := ""  # Kennung in der Welt (WorldState)
+var _color := Color(0.35, 0.5, 0.9)
+var _replies := 0  # Antworten in diesem Gespräch (feindselige brechen ab)
+var _claims_told := 0
 
 @onready var _prompt: Label = $Prompt
 @onready var _zone: Area2D = $InteractZone
+@onready var _name_tag: Label = $NameTag
+@onready var _body: Polygon2D = $Body
 
 
 func _ready() -> void:
 	_load_data()
 	_prompt.hide()
+	_name_tag.text = _display_name
+	_body.color = _color
+	World.changed.connect(_show_mood)
 	_zone.body_entered.connect(_on_body_entered)
 	_zone.body_exited.connect(_on_body_exited)
 
@@ -46,7 +55,10 @@ func _start_conversation(box: DialogueBox) -> void:
 	if not box.message_submitted.is_connected(_on_player_message):
 		box.message_submitted.connect(_on_player_message)
 	_brain.begin_conversation()
+	_replies = 0
+	_claims_told = 0
 	_conversation_id = box.open_thinking(_display_name)
+	box.set_speaker_hostile(_is_hostile())
 	await _reply_to(_conversation_id, GREETING)
 
 
@@ -58,14 +70,48 @@ func _on_player_message(conversation_id: int, text: String) -> void:
 
 
 func _reply_to(conversation_id: int, player_text: String) -> void:
+	_brain.player_name = World.state.player_name(_id, World.PLAYER_ID)
+	_brain.knowledge = NpcView.knowledge_text(World.state, World.content, _id)
+	_brain.attitude = NpcView.attitude_text(World.state, World.content, _id, World.PLAYER_ID)
 	var reply: Dictionary = await _brain.ask(AI.text, player_text)
+	if not _brain.player_name.is_empty():
+		WorldRules.learn_name(World.state, _id, World.PLAYER_ID, _brain.player_name)
+	_show_reply(conversation_id, str(reply["say"]))
+	if player_text != GREETING:
+		await _listen_for_rumor(player_text)
+
+
+func _show_reply(conversation_id: int, say: String) -> void:
 	var box := _get_box()
 	if box == null or not box.is_open or box.conversation_id() != conversation_id:
 		return
-	box.show_reply(conversation_id, str(reply["say"]), true)
+	_replies += 1
+	# Wer wütend ist, lässt sich nicht lange ausfragen
+	var goes_on := not _is_hostile() or _replies < int(World.content.rules["hostile_replies"])
+	box.set_speaker_hostile(_is_hostile())
+	box.show_reply(conversation_id, say, goes_on)
 	var speaker := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 	if speaker != null:
-		speaker.say(str(reply["say"]), _voice)
+		speaker.say(say, _voice)
+
+
+## Läuft nach der Antwort: Hat der Spieler etwas erzählt, das weiterwandern kann?
+func _listen_for_rumor(player_text: String) -> void:
+	if _claims_told >= int(World.content.rules["max_claims_per_conversation"]):
+		return
+	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode)
+	if claim.is_empty():
+		return
+	_claims_told += 1
+	World.player_tells(_id, claim)
+
+
+func _is_hostile() -> bool:
+	return NpcView.mood(World.state, World.content, _id, World.PLAYER_ID) == "hostile"
+
+
+func _show_mood() -> void:
+	_name_tag.modulate = Color(1.0, 0.35, 0.3) if _is_hostile() else Color.WHITE
 
 
 func _load_data() -> void:
@@ -79,6 +125,8 @@ func _load_data() -> void:
 	if not parsed is Dictionary:
 		return
 	_display_name = str(parsed.get("name", "???"))
+	_id = str(parsed.get("id", _display_name.to_lower()))
+	_color = Color(str(parsed.get("color", "5980e6")))
 	_voice = str(parsed.get("voice", "default"))
 	for line in parsed.get("lines", []):
 		_lines.append(str(line))

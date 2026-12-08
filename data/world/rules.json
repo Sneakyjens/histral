@@ -1,0 +1,13 @@
+{
+	"tick_seconds": 20,
+	"extractor": "llm",
+	"max_claims_per_conversation": 3,
+	"hostile_regard": -30,
+	"warm_regard": 30,
+	"hostile_replies": 2,
+	"relations": {
+		"mira": { "p1": { "trust": 70, "regard": 20 } },
+		"elda": { "mira": { "trust": 50, "regard": 10 } },
+		"bram": { "mira": { "trust": 20, "regard": 10 } }
+	}
+}

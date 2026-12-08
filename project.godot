@@ -21,6 +21,7 @@ driver/enable_input=true
 [autoload]
 
 AI="*res://scripts/ai/ai.gd"
+World="*res://scripts/world/world.gd"
 
 [display]
 
