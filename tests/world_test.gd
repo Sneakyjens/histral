@@ -37,6 +37,10 @@ func _test_claims() -> void:
 	_check("claim: denial is negated", _claim("Bram doesn't cheat anyone.").get("negated", false))
 	_check("claim: question is no rumor", _claim("Does Bram cheat his customers?").is_empty())
 	_check("claim: pronoun is no rumor", _claim("He cheats his customers.").is_empty())
+	_check("claim: pronoun after the name counts", _claim("I met Bram today. He cheats his customers.") == cheats)
+	_check("claim: pronoun of the wrong person does not", _claim("I met Mira today. He cheats his customers.").is_empty())
+	_check("claim: new wording 'overcharges'", _claim("Bram overcharges everyone.") == cheats)
+	_check("claim: calling someone a liar", _claim("Mira is a liar.").get("predicate", "") == "lies")
 	_check("claim: no keyword, no rumor", _claim("Bram makes nice bread.").is_empty())
 	_check("claim: name and keyword in different sentences", _claim("I met Bram. Someone cheats here.").is_empty())
 	var invented := {"subject": "mira", "predicate": "steals", "negated": false, "is_question": false}

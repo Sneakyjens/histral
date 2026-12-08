@@ -14,11 +14,11 @@ const DIRECT_YOU := "\\byou(?:['’]re| are)?(?:\\s+(?:a|an|do|are|really|always
 ## Kandidaten allein per Regel. "listener" = mit wem der Spieler spricht.
 static func candidates(content: WorldContent, message: String, listener := "") -> Array:
 	var found: Array = []
-	for sentence in _sentences(message):
+	for sentence in _resolved(content, message):
 		for npc: String in content.npcs:
 			for predicate: String in content.predicates:
 				if _is_about(content, sentence, npc, predicate, listener):
-					found.append({"subject": npc, "predicate": predicate, "negated": _matches(sentence, NEGATION), "is_question": sentence.ends_with("?")})
+					found.append({"subject": npc, "predicate": predicate, "negated": _is_negated(content, sentence, predicate), "is_question": sentence.ends_with("?")})
 	return found
 
 
@@ -31,14 +31,24 @@ static func validate(content: WorldContent, message: String, proposal: Dictionar
 		return {}
 	if proposal.get("is_question", false):
 		return {}
-	for sentence in _sentences(message):
+	for sentence in _resolved(content, message):
 		if sentence.ends_with("?") or _matches(sentence, NOT_A_STATEMENT):
 			continue
-		if negated != _matches(sentence, NEGATION):
+		if negated != _is_negated(content, sentence, predicate):
 			continue
 		if _is_about(content, sentence, subject, predicate, listener):
 			return {"subject": subject, "predicate": predicate, "negated": negated}
 	return {}
+
+
+## Verneinung zählt nur im Teilsatz mit dem Stichwort
+## ("Mira is a liar, do not believe her" ist keine Verneinung).
+static func _is_negated(content: WorldContent, sentence: String, predicate: String) -> bool:
+	var clause_break := RegEx.create_from_string("(?i)[,;]|\\bbut\\b")
+	for clause in clause_break.sub(sentence, "|", true).split("|"):
+		if _has_keyword(content, clause, predicate):
+			return _matches(clause, NEGATION)
+	return _matches(sentence, NEGATION)
 
 
 ## Direkter Vorwurf an den Zuhörer, ohne dass sein Name fallen muss.
@@ -65,6 +75,28 @@ static func _only_addressed(content: WorldContent, sentence: String, npc: String
 		if _matches(sentence, "(?:^|,)\\s*%s\\s*," % spoken) or _matches(sentence, ",\\s*%s[.!]*$" % spoken):
 			return true
 	return false
+
+
+## "I met Bram. He cheats." -> "he" meint Bram. Nur wenn vorher in derselben
+## Nachricht genau eine passende Person genannt wurde.
+static func _resolved(content: WorldContent, message: String) -> Array[String]:
+	var resolved: Array[String] = []
+	var mentioned: Array[String] = []
+	for sentence in _sentences(message):
+		var named := false
+		for npc: String in content.npcs:
+			if _mentions(content, sentence, npc):
+				named = true
+				if not npc in mentioned:
+					mentioned.append(npc)
+		if not named:
+			for pronoun: String in ["he", "she"]:
+				var fitting := mentioned.filter(func(npc: String) -> bool: return content.npcs[npc].get("pronoun", "") == pronoun)
+				if fitting.size() == 1 and _matches(sentence, "\\b%s\\b" % pronoun):
+					sentence = RegEx.create_from_string("(?i)\\b%s\\b" % pronoun).sub(sentence, content.npc_name(fitting[0]))
+					break
+		resolved.append(sentence)
+	return resolved
 
 
 static func _sentences(message: String) -> Array[String]:

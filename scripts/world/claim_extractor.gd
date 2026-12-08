@@ -39,7 +39,8 @@ static func build_request(content: WorldContent, message: String) -> TextGenRequ
 		people.append("- %s = %s" % [npc, content.npc_name(npc)])
 	var kinds: Array[String] = []
 	for predicate: String in content.predicates:
-		kinds.append("- %s = %s" % [predicate, str(content.predicates[predicate]["text"]).format({"subject": "someone"})])
+		var info: Dictionary = content.predicates[predicate]
+		kinds.append("- %s = %s" % [predicate, info.get("hint", str(info["text"]).format({"subject": "someone"}))])
 	var request := TextGenRequest.new()
 	request.role = "extractor"
 	request.max_tokens = 120

@@ -9,7 +9,11 @@ var speech: SpeechToText
 var voice: TextToSpeech
 
 ## Modelle, die noch laden (für die Anzeige im Spiel).
-var loading := 0
+var loading: int:
+	get:
+		# Ausgetauschte Adapter zählen nicht mehr mit
+		return _warming.filter(func(adapter: Variant) -> bool: return is_instance_valid(adapter)).size()
+var _warming: Array = []
 
 var _config := ConfigFile.new()
 
@@ -58,9 +62,9 @@ func set_tts_adapter(kind: String) -> void:
 
 ## Lädt ein Modell im Hintergrund und zählt mit.
 func _warm(adapter: Node) -> void:
-	loading += 1
+	_warming.append(adapter)
 	await adapter.warm_up()
-	loading -= 1
+	_warming.erase(adapter)
 
 
 ## Tauscht den Adapter der Spracherkennung.

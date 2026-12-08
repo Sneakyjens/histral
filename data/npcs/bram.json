@@ -1,5 +1,6 @@
 {
 	"id": "bram",
+	"pronoun": "he",
 	"name": "Bram",
 	"aliases": ["Brom", "Brahm"],
 	"voice": "bram",

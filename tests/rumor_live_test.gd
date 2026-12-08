@@ -24,6 +24,10 @@ const CASES := [
 	["You look right at home at the mill, Bram.", ""],
 	["Elda would never steal from anyone.", "elda/steals/true"],
 	["Say, Bram, my horse is ill and I need flour.", ""],
+	["Bram overcharges everyone who is not from here.", "bram/cheats_customers/false"],
+	["I bought flour from Bram. He swindled me.", "bram/cheats_customers/false"],
+	["Mira is a liar, do not believe her.", "mira/lies/false"],
+	["Elda lies down for a nap every afternoon.", ""],
 ]
 
 

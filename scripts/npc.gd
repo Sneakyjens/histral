@@ -20,7 +20,10 @@ var _claims_told := 0
 @onready var _prompt: Label = $Prompt
 @onready var _zone: Area2D = $InteractZone
 @onready var _name_tag: Label = $NameTag
-@onready var _body: Polygon2D = $Body
+@onready var _body: Figure = $Body
+@onready var _cue: Label = $Cue
+
+var _facts_known := 0
 
 
 func _ready() -> void:
@@ -28,7 +31,9 @@ func _ready() -> void:
 	_prompt.hide()
 	_name_tag.text = _display_name
 	_body.color = _color
-	World.changed.connect(_show_mood)
+	_facts_known = _fact_count()
+	World.changed.connect(_on_world_changed)
+	_show_mood()
 	_zone.body_entered.connect(_on_body_entered)
 	_zone.body_exited.connect(_on_body_exited)
 
@@ -111,6 +116,20 @@ func _listen_for_rumor(player_text: String) -> void:
 
 func _is_hostile() -> bool:
 	return NpcView.mood(World.state, World.content, _id, World.PLAYER_ID) == "hostile"
+
+
+func _on_world_changed() -> void:
+	_show_mood()
+	var count := _fact_count()
+	# "!" über dem Kopf: Dieser NPC hat gerade etwas Neues gehört
+	if count > _facts_known:
+		_cue.show()
+		get_tree().create_timer(3.0).timeout.connect(_cue.hide)
+	_facts_known = count
+
+
+func _fact_count() -> int:
+	return World.state.knowledge.get(_id, {}).size()
 
 
 func _show_mood() -> void:
