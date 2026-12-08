@@ -88,6 +88,7 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - **Plan B:** Kokoro-82M (Apache-2.0; Trainingsdaten teils synthetisch von geschlossenen Anbietern) über sherpa-onnx; espeak-ng (GPL) nur als getrennter Prozess.
 - **Ausgeschlossen:** Piper (GPL-3.0), KittenTTS 2 (keine Open-Source-Lizenz), Orpheus (Llama-Lizenz), GPU-Modelle.
 - **Offen vor Release:** Herkunft der Pocket-Trainingsdaten unbekannt; Lizenzen der Binary-Abhängigkeiten ungeprüft.
+- **Messung (08.12.2026, Rust-Binary v3.3.0, `POST /tts` mit `text` + `voice_url`):** warm ca. 0,4 s für einen kurzen Satz, ca. 1,1 s für 26 Wörter; erster Aufruf je Stimme +1 s. Ausgabe 24 kHz/16 Bit Mono, Länge im WAV-Kopf ist falsch (Streaming). Gewichte lädt die Binary aus `kyutai/pocket-tts` (ca. 210 MB). **Ganze Kette (Spracherkennung → qwen → erster Satz gesprochen): 1,0–1,45 s, Median 1,35 s**
 
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1

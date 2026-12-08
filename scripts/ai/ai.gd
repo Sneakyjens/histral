@@ -6,6 +6,7 @@ const USER_CONFIG_PATH := "user://ai.cfg"
 
 var text: TextGen
 var speech: SpeechToText
+var voice: TextToSpeech
 
 var _config := ConfigFile.new()
 
@@ -24,6 +25,32 @@ func _ready() -> void:
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
 	speech.warm_up()
+	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
+	if DisplayServer.get_name() == "headless":
+		tts_adapter = "mock"
+	set_tts_adapter(tts_adapter)
+	voice.warm_up()
+
+
+## Tauscht den Adapter der Sprachausgabe.
+func set_tts_adapter(kind: String) -> void:
+	if voice != null:
+		remove_child(voice)
+		voice.queue_free()
+	match kind:
+		"pocket_tts":
+			var pocket := PocketTts.new()
+			pocket.server_exe = str(get_setting("tts", "server_exe", ""))
+			pocket.cache_dir = str(get_setting("tts", "cache_dir", ""))
+			pocket.port = int(get_setting("tts", "port", pocket.port))
+			pocket.timeout_sec = float(get_setting("tts", "timeout_sec", pocket.timeout_sec))
+			if _config.has_section("tts.voices"):
+				for key in _config.get_section_keys("tts.voices"):
+					pocket.voices[key] = str(_config.get_value("tts.voices", key))
+			voice = pocket
+		_:
+			voice = MockTts.new()
+	add_child(voice)
 
 
 ## Tauscht den Adapter der Spracherkennung.

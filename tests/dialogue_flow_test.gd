@@ -154,6 +154,15 @@ func _ready() -> void:
 	_check("closed while transcribing: result discarded", not box.is_open)
 	stt.delay_sec = 0.0
 
+	# 10c) Sprachausgabe: Eldas Antwort wird mit ihrer Stimme gesprochen
+	var tts := AI.voice as MockTts
+	_check("AI uses the mock voice adapter", tts != null)
+	tts.spoken.clear()
+	await _press("interact")
+	await _wait(0.8)
+	_check("reply is spoken with Elda's voice", tts.spoken.size() >= 1 and tts.spoken[0].begins_with("elda: [mock]"))
+	await _press("ui_cancel")
+
 	# 11) Mock erkennt Namen / ignoriert fremde
 	var request := TextGenRequest.new()
 	request.messages = [{"role": "user", "content": "Hi, I'm Tom."}]

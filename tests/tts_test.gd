@@ -34,5 +34,23 @@ func _ready() -> void:
 	result = await tts.synthesize(request)
 	_check("failure reported, no crash", not result.ok and result.error == TtsResult.ErrorKind.UNAVAILABLE)
 
+	# WAV lesen, auch mit falscher Länge im Kopf (streamender Server)
+	var samples := PackedInt32Array()
+	samples.resize(2400)
+	var wav := WavEncoder.encode(samples, 24000)
+	wav.encode_u32(4, 2000000036)
+	wav.encode_u32(40, 2000000000)
+	var stream := WavStream.from_bytes(wav)
+	_check("wav with wrong length is readable", stream != null and stream.mix_rate == 24000 and stream.data.size() == 4800)
+	_check("garbage is rejected", WavStream.from_bytes("not a wav".to_utf8_buffer()) == null)
+
+	# Stimmen: nur erlaubte
+	var pocket := PocketTts.new()
+	pocket.voices = {"default": "alba", "elda": "caro_davy", "bad": "cosette"}
+	_check("logical voice is mapped", pocket.resolve_voice("elda") == "caro_davy")
+	_check("unknown voice uses default", pocket.resolve_voice("nobody") == "alba")
+	_check("non-commercial voice is blocked", pocket.resolve_voice("bad") == "alba")
+	pocket.free()
+
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

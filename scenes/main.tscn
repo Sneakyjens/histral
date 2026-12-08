@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="4"]
 [ext_resource type="Script" path="res://scripts/speech/voice_input.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/voice/speech_player.gd" id="6"]
 
 [sub_resource type="RectangleShape2D" id="rock"]
 size = Vector2(80, 80)
@@ -86,6 +87,9 @@ data_path = "res://data/npcs/elda.json"
 
 [node name="VoiceInput" type="Node" parent="."]
 script = ExtResource("5")
+
+[node name="SpeechPlayer" type="Node" parent="."]
+script = ExtResource("6")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

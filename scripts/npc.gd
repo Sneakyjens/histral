@@ -7,6 +7,7 @@ extends StaticBody2D
 const GREETING := "Hello."  # erste Zeile des Spielers, wenn er den NPC anspricht
 
 var _display_name := "???"
+var _voice := "default"  # logische Stimme, Zuordnung steht in config/ai.cfg
 var _lines: Array[String] = []
 var _brain: NpcBrain = null
 var _player_in_range := false
@@ -59,8 +60,12 @@ func _on_player_message(conversation_id: int, text: String) -> void:
 func _reply_to(conversation_id: int, player_text: String) -> void:
 	var reply: Dictionary = await _brain.ask(AI.text, player_text)
 	var box := _get_box()
-	if box != null:
-		box.show_reply(conversation_id, str(reply["say"]), true)
+	if box == null or not box.is_open or box.conversation_id() != conversation_id:
+		return
+	box.show_reply(conversation_id, str(reply["say"]), true)
+	var speaker := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
+	if speaker != null:
+		speaker.say(str(reply["say"]), _voice)
 
 
 func _load_data() -> void:
@@ -74,6 +79,7 @@ func _load_data() -> void:
 	if not parsed is Dictionary:
 		return
 	_display_name = str(parsed.get("name", "???"))
+	_voice = str(parsed.get("voice", "default"))
 	for line in parsed.get("lines", []):
 		_lines.append(str(line))
 	var persona := str(parsed.get("persona", ""))
