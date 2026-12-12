@@ -8,7 +8,6 @@ const CORE := 22.0  # bis hier flach (Chebyshev-artig, passt zum Dorf)
 const HILLS_END := 50.0  # hier haben die Hügel ihre erste Höhe erreicht
 const SIZE := 360.0  # Kantenlänge des Geländes
 const CELL := 2.0
-const GROUND_TEXTURE := "res://assets/polyhaven/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg"
 
 static var _noise_a: FastNoiseLite
 static var _noise_b: FastNoiseLite
@@ -104,11 +103,28 @@ static func _tint(x: float, z: float, y: float) -> Color:
 static func _material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true  # Farben sind als sRGB gedacht, sonst wirkt der Boden ausgewaschen
 	material.roughness = 1.0
-	if ResourceLoader.exists(GROUND_TEXTURE):
-		material.albedo_texture = load(GROUND_TEXTURE)
-		material.uv1_triplanar = true
-		material.uv1_world_triplanar = true
-		material.uv1_scale = Vector3(0.25, 0.25, 0.25)
-		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# gemalter Look: weiche Rausch-Textur statt Foto-Boden (Art-Bible), große Kachel gegen sichtbare Wiederholung
+	material.albedo_texture = _ground_noise()
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3(0.07, 0.07, 0.07)
 	return material
+
+
+static func _ground_noise() -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.seed = 9
+	noise.frequency = 0.03
+	noise.fractal_octaves = 4
+	var texture := NoiseTexture2D.new()
+	texture.noise = noise
+	texture.seamless = true
+	texture.width = 512
+	texture.height = 512
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.74, 0.76, 0.7))
+	ramp.set_color(1, Color(1.0, 1.0, 1.0))
+	texture.color_ramp = ramp
+	return texture

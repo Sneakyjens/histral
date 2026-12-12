@@ -43,6 +43,8 @@ func _ground(point: Vector2) -> Vector3:
 
 
 var _sun := DirectionalLight3D.new()
+var _sky_material: ProceduralSkyMaterial
+var _curve: Array = []
 var _env := Environment.new()
 var _night_lights: Array[OmniLight3D] = []
 
@@ -59,16 +61,12 @@ func _build_light() -> void:
 	_sun.light_volumetric_fog_energy = 1.0
 	add_child(_sun)
 	var sky := Sky.new()
-	if ResourceLoader.exists(SKY_PATH):
-		var panorama := PanoramaSkyMaterial.new()
-		panorama.panorama = load(SKY_PATH)
-		sky.sky_material = panorama
-	else:
-		var sky_material := ProceduralSkyMaterial.new()
-		sky_material.sky_top_color = Color(0.25, 0.45, 0.8)
-		sky_material.sky_horizon_color = Color(0.7, 0.8, 0.9)
-		sky_material.ground_horizon_color = Color(0.6, 0.65, 0.6)
-		sky.sky_material = sky_material
+	_sky_material = ProceduralSkyMaterial.new()  # Farben kommen aus data/art/light_curve.json (apply_hour)
+	_sky_material.sky_curve = 0.18
+	_sky_material.ground_curve = 0.1
+	_sky_material.sun_angle_max = 25.0
+	_sky_material.sun_curve = 0.08
+	sky.sky_material = _sky_material
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -78,8 +76,7 @@ func _build_light() -> void:
 	_env.ssao_radius = 1.6
 	_env.ssao_intensity = 1.4
 	_env.ssil_enabled = false
-	_env.sdfgi_enabled = true
-	_env.sdfgi_use_occlusion = false
+	_env.sdfgi_enabled = false  # Art-Bible: kostet Leistung, macht Lecks und Rauschen; Himmel-Ambient plus SSAO reicht
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.08
@@ -108,16 +105,23 @@ func apply_hour(hour: float) -> void:
 	if elevation > -2.0:
 		_sun.rotation_degrees = Vector3(-clampf(elevation, 3.0, 52.0), 55.0 + (hour - 12.0) * 4.0, 0)
 		_sun.light_energy = lerpf(0.05, 1.5, day)
-		_sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.55, 0.3), low)
 	else:
 		_sun.rotation_degrees = Vector3(-35.0, 140.0, 0)  # Mond aus der Gegenrichtung
 		_sun.light_energy = 0.18
 		_sun.light_color = Color(0.55, 0.65, 1.0)
 	_env.background_energy_multiplier = lerpf(0.04, 1.0, day)
-	_env.ambient_light_energy = lerpf(0.35, 1.7, day)
-	_env.fog_light_color = Color(0.1, 0.13, 0.22).lerp(Color(0.72, 0.8, 0.9), day).lerp(Color(0.95, 0.65, 0.45), low * 0.5)
+	_env.ambient_light_energy = lerpf(0.3, 0.85, day)
 	_env.volumetric_fog_albedo = Color(0.3, 0.35, 0.5).lerp(Color(0.9, 0.93, 1.0), day)
-	_env.tonemap_exposure = lerpf(1.1, 0.8, day)
+	_env.tonemap_exposure = lerpf(1.0, 0.72, day)
+	var look := _look(hour)
+	if elevation > -2.0:
+		_sun.light_color = look["sun"]
+	_env.fog_light_color = look["fog"]
+	_sky_material.sky_top_color = look["sky_top"]
+	_sky_material.sky_horizon_color = look["sky_horizon"]
+	_sky_material.ground_horizon_color = (look["sky_horizon"] as Color).darkened(0.25)
+	_sky_material.ground_bottom_color = (look["sky_top"] as Color).darkened(0.3)
+	_env.adjustment_saturation = look["saturation"]
 	var glow := 1.0 - day
 	for lamp in _night_lights:
 		lamp.light_energy = lerpf(0.0, 2.2, smoothstep(0.1, 0.8, glow))
@@ -269,19 +273,18 @@ func _mesh_at(mesh: Mesh, at: Vector3, color: Color, texture := "") -> void:
 	add_child(instance)
 
 
-## Einfarbig, oder mit Poly-Haven-Textur (Farbe, Normalen, Rauheit), falls vorhanden.
-## Triplanar: Die Textur braucht keine UV-Koordinaten und passt auf jede Form.
+## Gemalter Look (Art-Bible): Grundfarbe plus eine weiche Rausch-Textur gegen flache Flächen, keine Foto-Texturen.
+## Triplanar: braucht keine UV-Koordinaten. Der Textur-Name steuert nur die Kachelgröße (Meter pro Wiederholung).
+static var _paint_texture: NoiseTexture2D
+
+
 func _material(albedo: Color, texture := "") -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = albedo
 	material.roughness = 1.0
-	var diffuse := "%s%s/%s_diff_1k.jpg" % [TEXTURE_DIR, texture, texture]
-	if texture.is_empty() or not ResourceLoader.exists(diffuse):
+	if texture.is_empty():
 		return material
-	material.albedo_texture = load(diffuse)
-	material.normal_enabled = true
-	material.normal_texture = load("%s%s/%s_nor_1k.jpg" % [TEXTURE_DIR, texture, texture])
-	material.roughness_texture = load("%s%s/%s_rough_1k.jpg" % [TEXTURE_DIR, texture, texture])
+	material.albedo_texture = _paint()
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	var repeat := 1.0 / float(TEXTURE_METERS.get(texture, 2.0))
@@ -289,29 +292,48 @@ func _material(albedo: Color, texture := "") -> StandardMaterial3D:
 	return material
 
 
-## Poly-Haven-Modelle (CC0) aus assets/polyhaven/models: [Name, x, z, Drehung in Grad, Radius für Kollision (0 = keine)]
-const MODEL_DIR := "res://assets/polyhaven/models/%s/%s.gltf"
+static func _paint() -> NoiseTexture2D:
+	if _paint_texture == null:
+		var noise := FastNoiseLite.new()
+		noise.seed = 5
+		noise.frequency = 0.04
+		noise.fractal_octaves = 3
+		_paint_texture = NoiseTexture2D.new()
+		_paint_texture.noise = noise
+		_paint_texture.seamless = true
+		_paint_texture.width = 256
+		_paint_texture.height = 256
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(0.72, 0.72, 0.72))
+		ramp.set_color(1, Color(1.0, 1.0, 1.0))
+		_paint_texture.color_ramp = ramp
+	return _paint_texture
+
+
+## Requisiten aus dem Quaternius-Baukasten (CC0), gleicher Stil wie Dorf und Natur: [Pfad, x, z, Drehung in Grad, Kollisionsradius (0 = keine), Größe]
 const PROPS := [
-	["wooden_barrels_01", -2.9, -2.9, 20, 0.5], ["wooden_crate_01", -5.9, -2.8, 8, 0.35], ["wooden_bucket_01", -5.3, -2.5, 0, 0.0],
-	["wooden_crate_02", 6.0, 2.1, -15, 0.35], ["wooden_crate_01", 6.5, 1.9, 40, 0.35], ["wooden_bucket_01", 4.1, 2.2, 0, 0.0],
-	["wine_barrel_01", 8.6, -6.6, 0, 0.45], ["wooden_crate_02", 5.8, -6.7, 25, 0.35],
-	["painted_wooden_bench", 1.2, -1.9, 0, 0.0], ["wooden_lantern_01", -1.0, 1.3, 0, 0.0],
-	["tree_stump_01", -2.4, 4.0, 0, 0.4], ["tree_stump_02", 3.5, 5.5, 70, 0.4], ["dead_tree_trunk_02", -6.5, 5.0, 30, 0.0],
-	["boulder_01", -8.0, -6.5, 0, 1.0], ["rock_07", 9.0, 2.0, 120, 0.6], ["rock_09", -9.5, 2.5, 200, 0.6],
-	["rock_moss_set_01", 2.0, -9.0, 0, 0.0], ["stone_01", -2.0, 7.0, 0, 0.4],
-	["fern_02", -9.0, -4.8, 0, 0.0], ["fern_02", -8.6, -2.4, 90, 0.0], ["fern_02", -7.6, 1.2, 180, 0.0],
-	["fern_02", 11.0, 2.2, 30, 0.0], ["fern_02", 10.8, 8.2, 250, 0.0], ["fern_02", 6.6, 3.6, 0, 0.0],
+	["res://assets/village/Prop_Crate.gltf", -5.9, -2.8, 8, 0.4, 1.0], ["res://assets/village/Prop_Crate.gltf", 6.0, 2.1, -15, 0.4, 1.0],
+	["res://assets/village/Prop_Crate.gltf", 6.6, 2.0, 40, 0.4, 0.8], ["res://assets/village/Prop_Crate.gltf", -2.9, -2.9, 20, 0.4, 0.9],
+	["res://assets/village/Prop_Wagon.gltf", 5.5, -7.8, 30, 1.2, 1.0],
+	["res://assets/nature/DeadTree_1.gltf", -6.5, 5.0, 30, 0.0, 0.7],
+	["res://assets/nature/Rock_Medium_1.gltf", -8.0, -6.5, 0, 1.0, 1.8], ["res://assets/nature/Rock_Medium_2.gltf", 9.0, 2.0, 120, 0.6, 1.2],
+	["res://assets/nature/Rock_Medium_3.gltf", -9.5, 2.5, 200, 0.6, 1.2], ["res://assets/nature/Rock_Medium_1.gltf", 2.0, -9.0, 75, 0.0, 1.0],
+	["res://assets/nature/Pebble_Round_1.gltf", -2.0, 7.0, 0, 0.0, 1.5],
+	["res://assets/nature/Fern_1.gltf", -9.0, -4.8, 0, 0.0, 1.0], ["res://assets/nature/Fern_1.gltf", -8.6, -2.4, 90, 0.0, 1.0],
+	["res://assets/nature/Fern_1.gltf", -7.6, 1.2, 180, 0.0, 1.0], ["res://assets/nature/Fern_1.gltf", 11.0, 2.2, 30, 0.0, 1.0],
+	["res://assets/nature/Fern_1.gltf", 10.8, 8.2, 250, 0.0, 1.0], ["res://assets/nature/Fern_1.gltf", 6.6, 3.6, 0, 0.0, 1.0],
 ]
 
 
 func _build_props() -> void:
 	for entry: Array in PROPS:
-		var path := MODEL_DIR % [entry[0], entry[0]]
+		var path: String = entry[0]
 		if not ResourceLoader.exists(path):
 			continue
 		var model := (load(path) as PackedScene).instantiate() as Node3D
 		model.position = Vector3(entry[1], 0.0, entry[2])
 		model.rotation_degrees.y = entry[3]
+		model.scale = Vector3.ONE * float(entry[5])
 		add_child(model)
 		if entry[4] > 0.0:
 			var body := StaticBody3D.new()
@@ -346,7 +368,7 @@ func _house_details(center: Vector3, size: Vector2, wall: Color) -> void:
 	_box(center + Vector3(size.x * 0.3, WALL_HEIGHT + 0.7, -size.y * 0.15), Vector3(0.3, 1.1, 0.3), Color(0.5, 0.45, 0.4), false, "cobblestone_floor_01")
 
 
-const NATURE_TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "CommonTree_4", "TwistedTree_1"]
+const NATURE_TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "CommonTree_4", "CommonTree_5"]
 const NATURE_SMALL := ["Bush_Common", "Bush_Common_Flowers", "Fern_1", "Grass_Common_Tall", "Flower_3_Group", "Flower_4_Group", "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Mushroom_Common"]
 
 
@@ -508,5 +530,34 @@ func _soften_foliage(root: Node) -> void:
 				continue
 			var copy := material.duplicate() as StandardMaterial3D
 			copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if "Leaves" in str(material.resource_name):
+				copy.vertex_color_use_as_albedo = false  # Art-Bible: einheitlich gruenes Laub, kein Herbstrot aus den Vertexfarben
 			copy.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 			(node as MeshInstance3D).set_surface_override_material(surface, copy)
+
+
+## Farben der Tageszeit aus der Licht-Palette (data/art/light_curve.json), weich zwischen den Stützstellen
+func _look(hour: float) -> Dictionary:
+	if _curve.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art/light_curve.json"))
+		_curve = (parsed as Dictionary)["keys"]
+	var h := fposmod(hour, 24.0)
+	var before: Dictionary = _curve[_curve.size() - 1]
+	var after: Dictionary = _curve[0]
+	var before_hour := float(before["hour"]) - 24.0
+	var after_hour := float(after["hour"]) + 24.0
+	for i in _curve.size():
+		if float(_curve[i]["hour"]) <= h:
+			before = _curve[i]
+			before_hour = float(before["hour"])
+			after = _curve[(i + 1) % _curve.size()]
+			after_hour = float(after["hour"]) + (24.0 if (i + 1) % _curve.size() == 0 else 0.0)
+	var t := clampf((h - before_hour) / maxf(after_hour - before_hour, 0.001), 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	var result := {}
+	for key: String in ["sky_top", "sky_horizon", "fog", "sun"]:
+		var a: Array = before[key]
+		var b: Array = after[key]
+		result[key] = Color(a[0], a[1], a[2]).lerp(Color(b[0], b[1], b[2]), t)
+	result["saturation"] = lerpf(float(before["saturation"]), float(after["saturation"]), t)
+	return result

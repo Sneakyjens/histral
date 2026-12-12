@@ -4,7 +4,7 @@ extends Node3D
 ## Nur Darstellung; Stämme werden fest (Kollision, Wolfs-Hindernis), sobald der Baum jung ist (Stufe 2).
 
 const NATURE_DIR := "res://assets/nature/%s.gltf"
-const MODELS := [["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"], ["Pine_1", "Pine_2", "Pine_3", "Pine_4"], ["TwistedTree_1", "TwistedTree_2"]]
+const MODELS := [["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"], ["Pine_1", "Pine_2", "Pine_3", "Pine_4"], ["CommonTree_5", "CommonTree_2"]]  # TwistedTree hat rote Laubtextur, passt nicht zur Palette
 const STAGE_SCALE := [0.10, 0.28, 0.55, 0.85, 1.0, 1.1]  # Größe je Stufe (letzter Wert = Obergrenze für Stufe 4)
 
 static var _soft_cache: Dictionary = {}
@@ -109,6 +109,8 @@ func _soften(root: Node) -> void:
 			if not _soft_cache.has(material):
 				var copy := material.duplicate() as StandardMaterial3D
 				copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+				if "Leaves" in str(material.resource_name):
+					copy.vertex_color_use_as_albedo = false  # Art-Bible: einheitlich gruenes Laub, kein Herbstrot aus den Vertexfarben
 				copy.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 				_soft_cache[material] = copy
 			(node as MeshInstance3D).set_surface_override_material(surface, _soft_cache[material])
