@@ -24,6 +24,9 @@ const S_PACK := 230
 const S_BREED := 240
 const S_MOVE := 250
 const S_IMMI := 260
+const FARM := Vector2i(72, -50)  # Bram's Hof in Dezimetern (wie seine Figur in main3d.tscn)
+const FARM_RADIUS_DM := 450
+const HUNGRY := 60
 
 
 static func wolf_name(id: int) -> String:
@@ -199,9 +202,12 @@ static func _take_prey(state: WorldState, x: int, z: int) -> int:
 
 static func _wander(state: WorldState, wolf: Dictionary) -> void:
 	var id := int(wolf["id"])
+	var hungry_drift := int(wolf["hunger"]) >= HUNGRY and _prey_score(state, int(wolf["x"]), int(wolf["z"])) < 3
 	for attempt in 4:
-		var angle := Dice.below(3600, state.seed, state.tick, S_MOVE + attempt, id) / 3600.0 * TAU
+		var angle: float = Dice.below(3600, state.seed, state.tick, S_MOVE + attempt, id) / 3600.0 * TAU
 		var step := 200 + Dice.below(300, state.seed, state.tick, S_MOVE + 10 + attempt, id)
+		if hungry_drift:  # Hunger und kein Wild: Richtung Hof ziehen (Schafe)
+			angle = atan2(float(FARM.y - int(wolf["z"])), float(FARM.x - int(wolf["x"]))) + (Dice.below(100, state.seed, state.tick, S_MOVE + 30 + attempt, id) - 50) / 100.0
 		var nx := clampi(int(wolf["x"]) + int(cos(angle) * step), -EDGE_DM, EDGE_DM)
 		var nz := clampi(int(wolf["z"]) + int(sin(angle) * step), -EDGE_DM, EDGE_DM)
 		if Terrain3D.ring_distance(nx / 10.0, nz / 10.0) >= Ecology.VILLAGE_FREE + 5.0:
@@ -212,6 +218,7 @@ static func _wander(state: WorldState, wolf: Dictionary) -> void:
 
 static func _move_pack(state: WorldState, pack: Dictionary) -> void:
 	var id := int(pack["id"])
+	_drift_den(state, pack)
 	pack["x"] = int(pack["dx"]) + Dice.below(800, state.seed, state.tick, S_MOVE + 20, id) - 400
 	pack["z"] = int(pack["dz"]) + Dice.below(800, state.seed, state.tick, S_MOVE + 21, id) - 400
 
@@ -451,3 +458,54 @@ static func spawn_wolf_for_test(state: WorldState, sex: int, age: int, at: Vecto
 
 static func fauna_seq_bump(state: WorldState) -> void:
 	state.fauna_seq = maxi(state.fauna_seq, 1)
+
+
+## Rudel mit Hunger und ohne Beute verlegen den Bau Richtung Hof; satte Rudel ziehen sich wieder zurück
+static func _drift_den(state: WorldState, pack: Dictionary) -> void:
+	var members := _members(state, int(pack["id"]))
+	if members.is_empty():
+		return
+	var hunger := 0
+	for m: Dictionary in members:
+		hunger += int(m["hunger"])
+	hunger /= members.size()
+	var direction := 0
+	if hunger >= HUNGRY and _prey_score(state, int(pack["dx"]), int(pack["dz"])) < 3:
+		direction = 1
+	elif hunger < 30:
+		direction = -1
+	if direction == 0:
+		return
+	var vx := float(FARM.x - int(pack["dx"]))
+	var vz := float(FARM.y - int(pack["dz"]))
+	var length := maxf(sqrt(vx * vx + vz * vz), 1.0)
+	var nx := int(pack["dx"]) + int(vx / length * 300.0 * direction)
+	var nz := int(pack["dz"]) + int(vz / length * 300.0 * direction)
+	if absi(nx) <= EDGE_DM and absi(nz) <= EDGE_DM and Terrain3D.ring_distance(nx / 10.0, nz / 10.0) >= Ecology.VILLAGE_FREE + 5.0:
+		pack["dx"] = nx
+		pack["dz"] = nz
+
+
+## Bedrohung für den Hof: Wölfe im Umkreis, hungrige zählen doppelt (Jungtiere nicht)
+static func farm_threat(state: WorldState) -> int:
+	var threat := 0
+	for wolf: Dictionary in state.wolves:
+		if int(wolf["age"]) >= ADULT_DAYS and _near(int(wolf["x"]), int(wolf["z"]), FARM.x, FARM.y, FARM_RADIUS_DM):
+			threat += 2 if int(wolf["hunger"]) >= HUNGRY else 1
+	return threat
+
+
+## Natur-Fakten als Sätze für das Sprachmodell (nur Text, keine Zahlen). Jeder NPC hört nur, was er mitbekäme.
+static func facts_text(state: WorldState, npc: String) -> String:
+	var parts := PackedStringArray()
+	if npc in ["bram", "mira"] and farm_threat(state) > 0:
+		parts.append("Wolves have been seen near the farm lately.")
+	if not state.packs.is_empty() and npc != "elda":
+		var pack: Dictionary = state.packs[0]
+		parts.append("Hunters say a wolf pack led by %s ranges %s." % [wolf_name(int(pack["leader"])), _where(pack)])
+	var deer := 0
+	for herd: Dictionary in state.deer:
+		deer += int(herd["count"])
+	if deer < 6 and npc == "bram":
+		parts.append("There is little game in the woods this season.")
+	return " ".join(parts)

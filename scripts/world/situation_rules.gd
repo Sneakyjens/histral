@@ -166,7 +166,16 @@ static func _rise_pressure(state: WorldState, content: WorldContent) -> void:
 		var rules: Dictionary = zones[zone]
 		var current := int(state.pressure.get(zone, rules.get("start", 0)))
 		var extra := maxi(0, state.players.size() - 1) * int(rules.get("rise_per_player", 0))
-		state.pressure[zone] = clampi(current + int(rules.get("rise", 0)) + extra, 0, int(rules.get("max", 100)))
+		var rise := int(rules.get("rise", 0))
+		if str(rules.get("source", "")) == "wolves_near_farm":
+			# Druck kommt aus der Natur: Wölfe nahe dem Hof (hungrige zählen doppelt); ohne sie klingt er ab
+			var threat := Fauna.farm_threat(state)
+			if threat > 0:
+				rise = mini(threat, 6) + extra
+			else:
+				rise = -int(rules.get("fall", 1))
+			extra = 0
+		state.pressure[zone] = clampi(current + rise + extra, 0, int(rules.get("max", 100)))
 
 
 static func _new_events(state: WorldState) -> Array:

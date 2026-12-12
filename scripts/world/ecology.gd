@@ -68,7 +68,7 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 
 ## Ein Takt: pro Tag wird jeder Baum einmal ausgewertet (verteilt nach Kennung): wachsen, sterben, Samen streuen.
 ## Tote Stämme stehen noch DEAD_STAND_DAYS Tage, dann verschwinden sie. Danach wächst die Bodendecke nach.
-static func tick(state: WorldState, day_ticks: int) -> void:
+static func tick(state: WorldState, day_ticks: int, content: WorldContent = null) -> void:
 	var slot := state.tick % day_ticks
 	var seeds: Array = []
 	var gone: Dictionary = {}
@@ -88,6 +88,8 @@ static func tick(state: WorldState, day_ticks: int) -> void:
 		if stage >= 3 and Dice.chance(SEED_CHANCE, state.seed, state.tick, STREAM_SEED, id):
 			seeds.append(tree)
 	if not gone.is_empty():
+		if content != null:
+			_wood_from(state, content, gone)
 		state.flora = state.flora.filter(func(t: Dictionary) -> bool: return not gone.has(int(t["id"])))
 	for parent: Dictionary in seeds:
 		if state.flora.size() >= MAX_TREES:
@@ -218,3 +220,10 @@ static func _wind_seed(state: WorldState) -> void:
 		if _can_grow(state, x_dm, z_dm):
 			_add(state, _pick_species(Dice.below(100, state.seed, state.tick, STREAM_WIND, attempt * 3 + 2)), x_dm, z_dm, 0)
 			return
+
+
+## Tote Stämme in Dorfnähe (45 m) werden zu Brennholz für Bram (Vorrat, bis zur Obergrenze)
+static func _wood_from(state: WorldState, content: WorldContent, gone: Dictionary) -> void:
+	for tree: Dictionary in state.flora:
+		if gone.has(int(tree["id"])) and Terrain3D.ring_distance(int(tree["x"]) / 10.0, int(tree["z"]) / 10.0) <= 45.0:
+			Economy.put(state, content, "bram", "wood", 1)

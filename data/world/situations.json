@@ -2,7 +2,7 @@
 	"cap_points": 5,
 	"zones": {
 		"farm": {
-			"start": 20, "rise": 2, "rise_per_player": 1, "max": 100,
+			"start": 20, "rise": 0, "source": "wolves_near_farm", "fall": 1, "rise_per_player": 1, "max": 100,
 			"effects": [
 				{"on": "kill", "amount": -10},
 				{"on": "gift", "npc": "bram", "item": "fish", "amount": -6}

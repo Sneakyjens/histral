@@ -46,7 +46,7 @@ func reply_to(player_text: String) -> Dictionary:
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id)
 	_trade_note = _handle_trade(player_text)
 	_trade_note = " ".join([_trade_note, _handle_promise(player_text), Interrogation.note(World.state, World.content, npc_id, player_id, player_text)]).strip_edges()
-	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), _quest_text, TradeRules.shop_text(World.content, npc_id, World.state), SituationRules.prompt_text(World.state, World.content, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
+	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), _quest_text, TradeRules.shop_text(World.content, npc_id, World.state), SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if not brain.player_name.is_empty():
 		World.apply(player_id, {"cmd": "learn_name", "npc": npc_id, "name": brain.player_name})

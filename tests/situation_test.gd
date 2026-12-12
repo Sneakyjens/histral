@@ -16,6 +16,10 @@ func _fresh(seed_value := 1) -> WorldState:
 	var s := WorldState.new()
 	s.seed = seed_value
 	s.set_initial_relations(c.rules.get("relations", {}))
+	# drei Wölfe in Hofnähe (Druck kommt aus der Natur)
+	for i in 3:
+		s.wolves.append({"id": i + 1, "sex": i % 2, "age": 40, "hunger": 0, "temper": 50, "pack": 0, "x": 100 - i * 10, "z": -50 + i * 10, "bonds": {}})
+	s.fauna_seq = 3
 	return s
 
 
