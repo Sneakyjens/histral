@@ -28,3 +28,7 @@ Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Datei
 - Dateien: `assets/village/` (Wände, Dächer, Türen, Fenster, Zaun, Kisten), `assets/nature/` (Bäume, Büsche, Gras, Steine)
 - Quelle: https://quaternius.itch.io/medieval-village-megakit und https://quaternius.itch.io/stylized-nature-megakit
 - Lizenz: CC0 1.0 (Public Domain), Lizenztexte liegen in den Ordnern (`License.txt`)
+
+## Musik (OpenGameArt, RandomMind, CC0) und Umgebungsgeräusche (itch.io, Polar_34, CC0)
+- `assets/audio/music/village_inn.mp3` = "Medieval: The Old Tower Inn" (https://opengameart.org/content/medieval-the-old-tower-inn), `valley_harvest.mp3` = "Medieval: Harvest Season" (https://opengameart.org/content/medieval-harvest-season), `combat_feast.mp3` = "Medieval: Kings Feast" (https://opengameart.org/content/medieval-kings-feast); Lizenz laut Seite: CC0
+- `assets/audio/ambient/*.wav` = "Ambient SFX" (https://polar-34.itch.io/ambient-sfx); Asset-Lizenz laut Seite: CC0 1.0 (Code MIT)

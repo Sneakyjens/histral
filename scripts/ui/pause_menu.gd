@@ -38,6 +38,7 @@ func _ready() -> void:
 	box.add_child(_status)
 	_button(box, "Resume", close)
 	box.add_child(_slider("Volume", "volume", 0.0, 1.0, 0.05))
+	box.add_child(_slider("Music and ambience", "music", 0.0, 1.0, 0.05))
 	box.add_child(_slider("Mouse sensitivity", "mouse", 0.3, 3.0, 0.1))
 	box.add_child(_slider("Field of view", "fov", 50.0, 90.0, 1.0))
 	box.add_child(_mic_row())

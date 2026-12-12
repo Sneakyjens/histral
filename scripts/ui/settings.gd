@@ -3,7 +3,7 @@ extends RefCounted
 ## Spieler-Einstellungen in user://settings.cfg (Lautstärke, Maus, Sichtfeld, Mikrofon).
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"volume": 1.0, "mouse": 1.0, "fov": 60.0, "mic": ""}
+const DEFAULTS := {"volume": 1.0, "music": 0.6, "mouse": 1.0, "fov": 60.0, "mic": ""}
 
 static var _values := {}
 
@@ -27,6 +27,10 @@ static func look_speed() -> float:
 static func apply() -> void:
 	_ensure_loaded()
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(_values["volume"]), 0.0001)))
+	for bus_name: String in ["Music", "Ambient"]:
+		var bus := AudioServer.get_bus_index(bus_name)
+		if bus != -1:
+			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(float(_values["music"]), 0.0001)))
 	var mic := str(_values["mic"])
 	if not mic.is_empty() and mic in AudioServer.get_input_device_list():
 		AudioServer.input_device = mic

@@ -24,6 +24,7 @@ var _current := ""
 
 
 func setup(kind_name: String, max_hp: int) -> void:
+	add_to_group("enemies")
 	_name = kind_name
 	_max_hp = max_hp
 
@@ -64,6 +65,10 @@ func _add_box(size: Vector3, at: Vector3) -> void:
 	mesh.material_override = _fur
 	mesh.position = at
 	_body.add_child(mesh)
+
+
+func is_alive() -> bool:
+	return not _dead
 
 
 func show_state(pos: Vector3, hp: int, dead: bool) -> void:
