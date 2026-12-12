@@ -9,6 +9,8 @@ const SEND_INTERVAL := 0.1
 const CONFIG_PATH := "res://data/world/combat.json"
 
 var sim: CombatSim = null
+var bridge: WolfBridge = null
+var _bridge_wait := 0.0
 var _config: Dictionary
 var _views := {}  # enemy id -> EnemyView3D
 var _since_send := 0.0
@@ -196,10 +198,15 @@ func _physics_process(delta: float) -> void:
 	if Net.role == Net.Role.CLIENT:
 		return
 	if sim == null:
-		sim = CombatSim.new(_config)
+		var sim_config := _config.duplicate(true)
+		sim_config["spawns"] = []  # Wölfe kommen aus dem Natur-Bestand (WolfBridge)
+		sim = CombatSim.new(sim_config)
+		bridge = WolfBridge.new(sim, World.state)
+		World.game_reset.connect(func() -> void: bridge.rebind(World.state))
 		World.item_used.connect(func(who: String, amount: int) -> void: sim.heal(who, amount))
 		World.can_heal = func(who: String) -> bool: return sim.hp_of(who) < sim.max_hp_of(who)
 		sim.enemy_died.connect(_on_enemy_died)
+		sim.enemy_died.connect(func(id: int, _k: String, _l: int) -> void: bridge.on_enemy_died(id))
 		sim.player_died.connect(_on_player_died)
 		sim.player_hit.connect(_on_player_hit)
 		sim.player_swung.connect(func(who: String, hit: int) -> void: _emit_fx("swing", who, hit, 0))
@@ -208,6 +215,12 @@ func _physics_process(delta: float) -> void:
 		sim.player_rolled.connect(func(who: String) -> void: _emit_fx("roll", who, -1, 0))
 	_feed_positions()
 	sim.step(delta)
+	_bridge_wait -= delta
+	if _bridge_wait <= 0.0:
+		_bridge_wait = 1.0
+		if bridge.state != World.state:
+			bridge.rebind(World.state)
+		bridge.update()
 	_apply_respawn()
 	_show_enemies(sim.enemy_snapshot())
 	_max_hp = sim.max_hp_of(Net.local_player_id())
@@ -299,10 +312,17 @@ func _set_my_hp(value: int) -> void:
 func _show_enemies(list: Array) -> void:
 	for entry: Dictionary in list:
 		var id: int = entry["id"]
+		if entry.get("gone", false):
+			if _views.has(id):
+				_views[id].queue_free()
+				_views.erase(id)
+			continue
+		var ground := Terrain3D.height(entry["pos"].x, entry["pos"].z)
+		entry["pos"] = Vector3(entry["pos"].x, ground, entry["pos"].z)
 		if not _views.has(id):
 			var kind: Dictionary = _config["enemies"][entry["kind"]]
 			var view := EnemyView3D.new()
-			view.setup(str(kind["name"]), int(kind["max_hp"]))
+			view.setup(str(entry.get("name", "")) if str(entry.get("name", "")) != "" else str(kind["name"]), int(kind["max_hp"]))
 			view.target_position = entry["pos"]
 			get_parent().add_child(view)
 			view.position = entry["pos"]

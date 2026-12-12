@@ -129,13 +129,16 @@ static func _wolves(state: WorldState, day: int) -> void:
 		var pack := _pack_of(state, int(wolf["pack"]))
 		if pack.is_empty():
 			wolf["pack"] = 0
-			_wander(state, wolf)
+			if not _is_live(wolf):
+				_wander(state, wolf)
 		else:
 			if not hunted.has(int(pack["id"])):
 				hunted[int(pack["id"])] = true
-				_move_pack(state, pack)
-			wolf["x"] = int(pack["x"]) + (id * 37 % 120) - 60
-			wolf["z"] = int(pack["z"]) + (id * 53 % 120) - 60
+				if not _pack_has_live(state, int(pack["id"])):
+					_move_pack(state, pack)
+			if not _is_live(wolf):
+				wolf["x"] = int(pack["x"]) + (id * 37 % 120) - 60
+				wolf["z"] = int(pack["z"]) + (id * 53 % 120) - 60
 		var relief := _hunt(state, wolf, pack) if int(wolf["age"]) >= ADULT_DAYS else 0
 		if relief > 0:
 			wolf["hunger"] = maxi(0, int(wolf["hunger"]) - relief)
@@ -418,3 +421,33 @@ static func _where(pack: Dictionary) -> String:
 
 static func _log(state: WorldState, text: String) -> void:
 	state.nature_log.append({"tick": state.tick, "text": text})
+
+
+## "live" = der Wolf läuft gerade im Kampfsystem (Spielernähe); dann bestimmt dieses seinen Ort, nicht der Tageslauf
+static func _is_live(wolf: Dictionary) -> bool:
+	return int(wolf.get("live", 0)) == 1
+
+
+static func _pack_has_live(state: WorldState, pack_id: int) -> bool:
+	for w: Dictionary in state.wolves:
+		if int(w["pack"]) == pack_id and _is_live(w):
+			return true
+	return false
+
+
+## Ein Spieler hat einen Wolf getötet: er verschwindet endgültig aus dem Bestand
+static func killed(state: WorldState, id: int) -> void:
+	for wolf: Dictionary in state.wolves:
+		if int(wolf["id"]) == id:
+			_log(state, "%s was killed by a traveller." % wolf_name(id))
+			_remove_wolf(state, id)
+			return
+
+
+## Nur für Tests: Wolf ohne Rudel an einen Ort setzen
+static func spawn_wolf_for_test(state: WorldState, sex: int, age: int, at: Vector2i) -> Dictionary:
+	return _add_wolf(state, sex, age, at, 50)
+
+
+static func fauna_seq_bump(state: WorldState) -> void:
+	state.fauna_seq = maxi(state.fauna_seq, 1)

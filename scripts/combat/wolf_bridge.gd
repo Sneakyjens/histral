@@ -1,0 +1,100 @@
+class_name WolfBridge
+extends RefCounted
+## Brücke zwischen Natur-Bestand (WorldState.wolves) und Kampfsystem (CombatSim), nur Host/Solo.
+## Erwachsene Wölfe in Spielernähe (NEAR) werden zu echten Gegnern, mit Name, Leben und Aggression nach Hunger.
+## Außer Reichweite (FAR) werden Ort und Leben zurückgeschrieben. Ein getöteter Wolf ist endgültig tot (kein Respawn).
+
+const NEAR := 60.0
+const FAR := 90.0
+const CORPSE_SECONDS := 20.0
+
+var sim: CombatSim
+var state: WorldState
+var _slots: Dictionary = {}  # Wolf-Kennung -> Gegner-Kennung im CombatSim
+
+
+func _init(p_sim: CombatSim, p_state: WorldState) -> void:
+	sim = p_sim
+	state = p_state
+	for wolf: Dictionary in state.wolves:
+		wolf["live"] = 0  # nach dem Laden läuft noch keiner im Kampfsystem
+
+
+## Zustand austauschen (neues Spiel, Schnappschuss): alle lebenden Gegner verschwinden
+func rebind(p_state: WorldState) -> void:
+	for slot: int in _slots.values():
+		sim.enemies[slot]["gone"] = true
+	_slots.clear()
+	state = p_state
+	for wolf: Dictionary in state.wolves:
+		wolf["live"] = 0
+
+
+## Etwa einmal pro Sekunde aufrufen
+func update() -> void:
+	var points: Array[Vector3] = []
+	for id: String in sim.players:
+		points.append(sim.players[id]["pos"])
+	var present := {}
+	for wolf: Dictionary in state.wolves:
+		present[int(wolf["id"])] = true
+	# Plätze ohne Wolf im Bestand (gestorben oder ersetzt): Leiche liegen lassen, dann weg
+	for id: int in _slots.keys():
+		var gone_enemy: Dictionary = sim.enemies[_slots[id]]
+		if not present.has(id) and (float(gone_enemy["dead_for"]) < 0.0 or float(gone_enemy["dead_for"]) >= CORPSE_SECONDS):
+			gone_enemy["gone"] = true
+			_slots.erase(id)
+	for wolf: Dictionary in state.wolves:
+		var id := int(wolf["id"])
+		if int(wolf["age"]) < Fauna.ADULT_DAYS:
+			continue
+		var pos := Vector3(int(wolf["x"]) / 10.0, 0.0, int(wolf["z"]) / 10.0)
+		if _slots.has(id):
+			var enemy: Dictionary = sim.enemies[_slots[id]]
+			if _nearest(points, Vector3(enemy["pos"].x, 0.0, enemy["pos"].z)) > FAR and float(enemy["windup"]) <= 0.0:
+				_write_back(wolf, enemy)
+				enemy["gone"] = true
+				wolf["live"] = 0
+				_slots.erase(id)
+			else:
+				_write_back(wolf, enemy)
+		elif _nearest(points, pos) <= NEAR:
+			_materialize(wolf, pos)
+
+
+## Das Kampfsystem meldet einen Tod: im Bestand entfernen
+func on_enemy_died(enemy_id: int) -> void:
+	for id: int in _slots:
+		if _slots[id] == enemy_id:
+			Fauna.killed(state, id)
+			return
+
+
+func live_count() -> int:
+	return _slots.size()
+
+
+func _materialize(wolf: Dictionary, pos: Vector3) -> void:
+	var kind: Dictionary = sim.config["enemies"]["wolf"]
+	var hunger := int(wolf["hunger"])
+	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))
+	var enemy_id := sim.add_enemy("wolf", pos, {"permanent": true, "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
+	if wolf.has("hp"):
+		sim.enemies[enemy_id]["hp"] = clampi(int(wolf["hp"]), 1, int(kind["max_hp"]))
+	wolf["live"] = 1
+	_slots[int(wolf["id"])] = enemy_id
+
+
+func _write_back(wolf: Dictionary, enemy: Dictionary) -> void:
+	if float(enemy["dead_for"]) >= 0.0:
+		return
+	wolf["x"] = int(roundf(enemy["pos"].x * 10.0))
+	wolf["z"] = int(roundf(enemy["pos"].z * 10.0))
+	wolf["hp"] = int(enemy["hp"])
+
+
+static func _nearest(points: Array[Vector3], pos: Vector3) -> float:
+	var best := INF
+	for p in points:
+		best = minf(best, Vector2(p.x - pos.x, p.z - pos.z).length())
+	return best

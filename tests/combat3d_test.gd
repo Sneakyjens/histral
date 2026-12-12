@@ -23,6 +23,14 @@ func _ready() -> void:
 	await _frames(5)
 	var combat := scene.get_node("Combat") as CombatController
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	# Natur-Wölfe an feste Orte setzen; die Brücke macht sie zu Gegnern
+	World.state.wolves = []
+	World.state.packs = []
+	Fauna.fauna_seq_bump(World.state)
+	Fauna.spawn_wolf_for_test(World.state, 0, 40, Vector2i(110, 90))
+	Fauna.spawn_wolf_for_test(World.state, 1, 40, Vector2i(-110, 80))
+	combat._bridge_wait = 0.0
+	await _frames(4)
 	var wolf: Dictionary = combat.sim.enemies[0]
 	var coins := TradeRules.coins(World.state, World.content, "p1")
 	player.global_position = wolf["pos"] + Vector3(-1.4, 0, 0)

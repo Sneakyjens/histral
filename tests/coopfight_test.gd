@@ -27,6 +27,13 @@ func _ready() -> void:
 			_role = arg.trim_prefix("role=")
 	await get_tree().process_frame
 	World.reset()
+	if _role == "host":  # feste Wölfe wie früher die Spawn-Punkte
+		World.state.wolves = []
+		World.state.packs = []
+		Fauna.fauna_seq_bump(World.state)
+		Fauna.spawn_wolf_for_test(World.state, 0, 40, Vector2i(110, 90))
+		Fauna.spawn_wolf_for_test(World.state, 1, 40, Vector2i(-110, 80))
+		Fauna.spawn_wolf_for_test(World.state, 0, 40, Vector2i(100, -90))
 	var scene := (load("res://scenes/main3d.tscn") as PackedScene).instantiate()
 	add_child(scene)
 	await get_tree().create_timer(0.5).timeout

@@ -22,7 +22,22 @@ func _init(p_config: Dictionary) -> void:
 	for spawn: Dictionary in config["spawns"]:
 		var pos := _v(spawn["pos"])
 		var kind: Dictionary = config["enemies"][spawn["kind"]]
-		enemies.append({"id": enemies.size(), "kind": spawn["kind"], "pos": pos, "home": pos, "hp": int(kind["max_hp"]), "cooldown": 0.0, "dead_for": -1.0, "windup": -1.0, "stagger": 0.0, "target": ""})
+		enemies.append({"id": enemies.size(), "kind": spawn["kind"], "pos": pos, "home": pos, "hp": int(kind["max_hp"]), "cooldown": 0.0, "dead_for": -1.0, "windup": -1.0, "stagger": 0.0, "target": "", "gone": false})
+
+
+## Gegner zur Laufzeit einfügen (aus dem Weltzustand). Gibt die Gegner-Kennung (Index) zurück; "gone"-Plätze werden wiederverwendet.
+func add_enemy(kind: String, pos: Vector3, extra: Dictionary) -> int:
+	var max_hp := int(config["enemies"][kind]["max_hp"])
+	var entry := {"kind": kind, "pos": pos, "home": pos, "hp": max_hp, "cooldown": 0.0, "dead_for": -1.0, "windup": -1.0, "stagger": 0.0, "target": "", "gone": false}
+	entry.merge(extra, true)
+	for slot in enemies:
+		if slot["gone"]:
+			entry["id"] = slot["id"]
+			enemies[slot["id"]] = entry
+			return entry["id"]
+	entry["id"] = enemies.size()
+	enemies.append(entry)
+	return entry["id"]
 
 
 func set_player(player_id: String, pos: Vector3, facing_yaw: float) -> void:
@@ -51,7 +66,7 @@ func player_attack(player_id: String) -> int:
 	var best := -1
 	var best_distance := INF
 	for enemy in enemies:
-		if float(enemy["dead_for"]) >= 0.0:
+		if enemy["gone"] or float(enemy["dead_for"]) >= 0.0:
 			continue
 		var offset: Vector3 = (enemy["pos"] as Vector3) - (me["pos"] as Vector3)
 		offset.y = 0.0
@@ -98,9 +113,11 @@ func step(delta: float) -> void:
 
 func _step_enemy(enemy: Dictionary, delta: float) -> void:
 	var kind: Dictionary = config["enemies"][enemy["kind"]]
+	if enemy["gone"]:
+		return
 	if float(enemy["dead_for"]) >= 0.0:
 		enemy["dead_for"] = float(enemy["dead_for"]) + delta
-		if float(enemy["dead_for"]) >= float(kind["respawn_seconds"]):
+		if not enemy.get("permanent", false) and float(enemy["dead_for"]) >= float(kind["respawn_seconds"]):
 			enemy["hp"] = int(kind["max_hp"])
 			enemy["pos"] = enemy["home"]
 			enemy["dead_for"] = -1.0
@@ -114,7 +131,7 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 		if float(enemy["windup"]) <= 0.0:
 			_resolve_bite(enemy, kind)
 		return
-	var target_id := _nearest_target(enemy, float(kind["aggro"]))
+	var target_id := _nearest_target(enemy, float(enemy.get("aggro", kind["aggro"])))
 	var goal: Vector3 = enemy["home"]
 	if not target_id.is_empty():
 		goal = players[target_id]["pos"]
@@ -169,7 +186,7 @@ func _hurt_player(player_id: String, damage: int) -> void:
 func enemy_snapshot() -> Array:
 	var list := []
 	for enemy in enemies:
-		list.append({"id": enemy["id"], "kind": enemy["kind"], "pos": enemy["pos"], "hp": enemy["hp"], "dead": float(enemy["dead_for"]) >= 0.0})
+		list.append({"id": enemy["id"], "kind": enemy["kind"], "pos": enemy["pos"], "hp": enemy["hp"], "dead": float(enemy["dead_for"]) >= 0.0, "gone": enemy["gone"], "name": enemy.get("name", "")})
 	return list
 
 
