@@ -5,6 +5,7 @@ extends RefCounted
 ## Das Sprachmodell handelt nie selbst: Der Handel kommt aus TradeParser oder aus Befehlen.
 
 const COINS := "coins"
+const MAX_HAGGLE := 20  # höchster Rabatt durch Feilschen (Prozent)
 
 
 static func wallet(state: WorldState, content: WorldContent, player_id: String) -> Dictionary:
@@ -62,11 +63,11 @@ static func use(state: WorldState, content: WorldContent, player_id: String, ite
 	return {"ok": true, "reason": "", "heal": int(info["heal"])}
 
 ## Spieler kauft von einem NPC. Gibt {"ok", "reason", "cost"} zurück.
-static func buy(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> Dictionary:
+static func buy(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int, discount_percent := 0) -> Dictionary:
 	var problem := _check_shop(state, content, player_id, npc, item, quantity, "sells")
 	if not problem.is_empty():
 		return {"ok": false, "reason": problem}
-	var cost := shop_price(state, content, npc, item) * quantity
+	var cost := maxi(1, shop_price(state, content, npc, item) * (100 - clampi(discount_percent, 0, MAX_HAGGLE)) / 100) * quantity
 	var mine := wallet(state, content, player_id)
 	if int(mine[COINS]) < cost:
 		return {"ok": false, "reason": "no_coins"}
@@ -148,3 +149,29 @@ static func shop_text(content: WorldContent, npc: String, state: WorldState = nu
 		buys.append("%s for %d coins" % [content.items["items"][item]["name"], sell_price(content, item)])
 	var note: String = "" if state == null or reputation_discount(state, content, npc) == 0 else " Business is slow because villagers whisper that you are dishonest, so your prices are lower than usual."
 	return "You trade goods. You sell: %s. You buy: %s. Prices are fixed and the village rules handle every sale, so never invent other prices." % [", ".join(sells), ", ".join(buys)] + note
+
+
+## Rabatt durch Feilschen: nur wer dem NPC wohlgesinnt ist (regard >= warm_regard) bekommt 10 %, ab 60 sogar 20 %.
+static func haggle_discount(state: WorldState, content: WorldContent, npc: String, player_id: String) -> int:
+	var regard := state.relation(npc, player_id, "regard")
+	if regard >= 60:
+		return 20
+	if regard >= int(content.rules.get("warm_regard", 30)):
+		return 10
+	return 0
+
+
+## Spieler schenkt einem NPC etwas. Das hebt dessen Wertschätzung (Versöhnung): Warenwert x 2, höchstens +30 je Geschenk.
+static func gift(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> Dictionary:
+	if quantity < 1 or quantity > int(content.items["max_quantity"]) or not content.items["items"].has(item) or not content.npcs.has(npc):
+		return {"ok": false, "reason": "invalid"}
+	var mine := wallet(state, content, player_id)
+	if int(mine["items"].get(item, 0)) < quantity:
+		return {"ok": false, "reason": "no_items"}
+	mine["items"][item] = int(mine["items"][item]) - quantity
+	if int(mine["items"][item]) == 0:
+		mine["items"].erase(item)
+	var gain := mini(buy_price(content, item) * quantity * 2, 30)
+	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
+	state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})
+	return {"ok": true, "reason": "", "regard": gain}

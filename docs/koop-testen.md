@@ -33,3 +33,8 @@
 - Figuren und Gegner sind noch nicht fertig poliert (Wolf animiert, Figuren teils starr).
 - Es gibt ein Paket (`tools/build_package.ps1`, ohne KI-Modelle); der Host braucht Ollama, whisper und TTS (siehe Anleitung).
 - Tailscale-Free: Nutzungsbedingungen (nicht-kommerziell) vor einem Verkauf prüfen.
+
+## Neu in Etappe 3 (Aufträge, Geschenke, Lügen)
+- 7 Aufträge (Elda, Mira, Bram), Liste mit **J**. Waren bringst du den NPCs als Geschenk: „I give you two loaves of bread.“ (das hebt auch deren Wertschätzung und beruhigt wütende NPCs).
+- Feilschen: „Can I buy bread cheaper?“ – nur wer dem NPC wohlgesinnt ist, bekommt 10 % (ab sehr guter Beziehung 20 %).
+- Lügen können auffliegen: falsche Behauptungen (z. B. „Mira steals“) bemerkt Elda (skeptisch) sofort; das kostet Vertrauen.

@@ -38,6 +38,8 @@ static func tell(state: WorldState, content: WorldContent, listener: String, sou
 	var seq := state.add_event("claim_told" if from_player else "claim_spread", source, listener, claim, cause, {"belief": belief})
 	known[claim] = {"belief": belief, "heard_from": source, "origin": origin, "event": seq, "told_to": [], "mentioned": false}
 	_pass_on_name(state, source, listener, origin)
+	if from_player and _lie_exposed(state, content, listener, source, claim, info, seq):
+		return seq
 	if info["subject"] == listener:
 		_react_as_subject(state, content, listener, origin, claim, seq)
 	elif belief >= BELIEVED:
@@ -127,3 +129,21 @@ static func _react_as_listener(state: WorldState, content: WorldContent, listene
 		return
 	var change := severity * 5 if info["negated"] else -severity * 8
 	state.set_relation(listener, subject, "regard", state.relation(listener, subject, "regard") + change)
+
+
+## Steht die Wahrheit in rules.json ("truths": "subject:predicate" -> gilt es?) und widerspricht der Spieler ihr,
+## fliegt die Lüge auf, sobald der Betroffene selbst oder ein skeptischer NPC (skepticism >= 60) sie hört.
+## Folge: Ereignis "lie_exposed", der Hörer glaubt es nicht, Vertrauen und Wertschätzung zum Spieler sinken.
+static func _lie_exposed(state: WorldState, content: WorldContent, listener: String, player_id: String, claim: String, info: Dictionary, cause: int) -> bool:
+	var truths: Dictionary = content.rules.get("truths", {})
+	var key := "%s:%s" % [info["subject"], info["predicate"]]
+	if not truths.has(key) or bool(truths[key]) == (not info["negated"]):
+		return false
+	var knows_better: bool = info["subject"] == listener or int(content.npcs.get(listener, {}).get("skepticism", 50)) >= 60
+	if not knows_better:
+		return false
+	state.knowledge[listener][claim]["belief"] = 0
+	state.set_relation(listener, player_id, "trust", state.relation(listener, player_id, "trust") - 15)
+	state.set_relation(listener, player_id, "regard", state.relation(listener, player_id, "regard") - 10)
+	state.add_event("lie_exposed", player_id, listener, claim, cause, {})
+	return true

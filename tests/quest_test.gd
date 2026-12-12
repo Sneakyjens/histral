@@ -46,6 +46,93 @@ func _ready() -> void:
 	_check("chronicle lists done tasks", lines.contains("[x] Know the valley") and lines.contains("[x] Set it right"))
 	var back := WorldState.from_dict(JSON.parse_string(JSON.stringify(World.state.to_dict())))
 	_check("quests survive save and load", QuestRules.status(back, "p1", "set_it_right") == "done" and JSON.stringify(back.to_dict()) == JSON.stringify(World.state.to_dict()))
+	_test_more_quests()
 	World.reset()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _gift(item: String, npc: String, quantity: int) -> Dictionary:
+	return World.apply("p1", {"cmd": "gift", "npc": npc, "item": item, "quantity": quantity})
+
+
+## Neue Zielarten (gave, kills, quest_done), Geschenke, Feilschen, aufgeflogene Lügen
+func _test_more_quests() -> void:
+	var c := World.content
+	World.reset()
+	_check("seven tasks in the data", c.quests.size() >= 7)
+	for npc in ["elda", "mira", "bram"]:
+		var givers := 0
+		for quest_id: String in c.quests:
+			if c.quests[quest_id]["giver"] == npc:
+				givers += 1
+		_check("every NPC gives a task: " + npc, givers >= 2)
+	for npc in ["elda", "mira", "bram"]:
+		World.apply("p1", {"cmd": "begin_encounter", "npc": npc})
+		World.quest_text("p1", npc)
+	_check("Elda's wool task waits for the first task", QuestRules.status(World.state, "p1", "wool_for_elda").is_empty())
+	_check("Bram's wolf task waits for the bread task", QuestRules.status(World.state, "p1", "wolves_near_mill").is_empty())
+	# Brot für Bram (gave)
+	World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 2})
+	_check("gift: Bram gets one bread, task not done yet", _gift("bread", "bram", 1)["ok"] and QuestRules.status(World.state, "p1", "bread_for_bram") == "active")
+	var coins := TradeRules.coins(World.state, c, "p1")
+	_gift("bread", "bram", 1)
+	_check("gift: second bread completes it and pays", QuestRules.status(World.state, "p1", "bread_for_bram") == "done" and TradeRules.coins(World.state, c, "p1") == coins + 9)
+	_check("gift: cannot give what you do not have", not _gift("bread", "bram", 1)["ok"])
+	World.quest_text("p1", "bram")
+	_check("wolf task is offered after the bread task", QuestRules.status(World.state, "p1", "wolves_near_mill") == "active")
+	for i in 2:
+		World.reward_coins("p1", 3, "kill")
+	_check("kills: two wolves are not enough", QuestRules.status(World.state, "p1", "wolves_near_mill") == "active")
+	World.reward_coins("p1", 3, "kill")
+	_check("kills: three wolves complete the task", QuestRules.status(World.state, "p1", "wolves_near_mill") == "done")
+	# Erste Aufgabe + Wolle
+	World.apply("p1", {"cmd": "begin_encounter", "npc": "mira"})
+	World.apply("p1", {"cmd": "begin_encounter", "npc": "bram"})
+	World.quest_text("p1", "elda")
+	_check("wool task appears once the first one is done", QuestRules.status(World.state, "p1", "wool_for_elda") == "active")
+	World.apply("p1", {"cmd": "trade", "npc": "mira", "deal": "buy", "item": "wool", "quantity": 2})
+	_gift("wool", "elda", 2)
+	_check("wool task done", QuestRules.status(World.state, "p1", "wool_for_elda") == "done")
+	# Versöhnung
+	World.reset()
+	World.state.set_relation("bram", "p1", "regard", -45)
+	_check("reconcile: Bram is hostile", NpcView.mood(World.state, c, "bram", "p1") == "hostile")
+	World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 3})
+	_gift("bread", "bram", 3)
+	_check("reconcile: three loaves of bread soothe Bram", World.state.relation("bram", "p1", "regard") == -27 and NpcView.mood(World.state, c, "bram", "p1") != "hostile")
+	# Parser
+	_check("parser: 'give me bread' is no gift", TradeParser.parse(c, "Please give me bread").get("deal", "") != "gift")
+	_check("parser: gift with quantity", TradeParser.parse(c, "I want to give you two loaves of bread").get("deal", "") == "gift" and TradeParser.parse(c, "I want to give you two loaves of bread")["quantity"] == 2)
+	_check("parser: haggle flag", TradeParser.parse(c, "Can I buy bread cheaper?").get("haggle", false) and not TradeParser.parse(c, "I buy bread").get("haggle", true))
+	# Feilschen
+	World.reset()
+	_check("haggle: strangers get no discount", TradeRules.haggle_discount(World.state, c, "elda", "p1") == 0)
+	World.state.set_relation("elda", "p1", "regard", 35)
+	_check("haggle: warm gets 10 percent", TradeRules.haggle_discount(World.state, c, "elda", "p1") == 10)
+	World.state.set_relation("elda", "p1", "regard", 80)
+	_check("haggle: close friends get 20 percent at most", TradeRules.haggle_discount(World.state, c, "elda", "p1") == 20)
+	var cheap := TradeRules.buy(World.state, c, "p1", "mira", "wool", 1, 90)
+	_check("haggle: the discount is capped at 20 percent", cheap["ok"] and cheap["cost"] == 3)
+	# Lügen
+	World.reset()
+	var steals := {"subject": "mira", "predicate": "steals", "negated": false}
+	World.apply("p1", {"cmd": "tell", "npc": "elda", "claim": steals})
+	var exposed := false
+	for e: Dictionary in World.state.events:
+		exposed = exposed or e["type"] == "lie_exposed"
+	_check("lie: skeptical Elda catches the false tale", exposed)
+	_check("lie: Elda trusts the liar less", World.state.relation("elda", "p1", "trust") == -15 and World.state.relation("elda", "p1", "regard") == -10)
+	_check("lie: Elda does not believe it and will not spread it", int(World.state.knowledge["elda"][World.state.claims.keys()[0]]["belief"]) == 0)
+	_check("lie: the chronicle says so", "\n".join(Chronicle.render(World.state, c, "p1")).contains("caught as a lie"))
+	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": {"subject": "bram", "predicate": "steals", "negated": false}})
+	var exposed_count := 0
+	for e: Dictionary in World.state.events:
+		exposed_count += 1 if e["type"] == "lie_exposed" else 0
+	_check("lie: trusting Mira is fooled", exposed_count == 1)
+	World.apply("p1", {"cmd": "tell", "npc": "elda", "claim": {"subject": "mira", "predicate": "is_ill", "negated": false}})
+	exposed_count = 0
+	for e: Dictionary in World.state.events:
+		exposed_count += 1 if e["type"] == "lie_exposed" else 0
+	_check("lie: the truth is never exposed", exposed_count == 1)
+	World.reset()

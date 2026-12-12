@@ -6,12 +6,19 @@ extends RefCounted
 const NUMBER_WORDS := {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
 
-## Gibt {"deal": "buy"|"sell", "item", "quantity"} oder {} zurück.
+## Gibt {"deal": "buy"|"sell"|"gift", "item", "quantity", "haggle"} oder {} zurück ("give me ..." ist kein Geschenk).
 static func parse(content: WorldContent, message: String) -> Dictionary:
 	var words := _words(message)
 	var deal := ""
 	var at := -1
+	var haggle := false
+	for word in words:
+		if word in ["cheaper", "discount", "haggle", "bargain", "reduce", "lower"]:
+			haggle = true
 	for i in words.size():
+		if words[i] in ["give", "gift", "present"] and deal.is_empty() and not (i + 1 < words.size() and words[i + 1] in ["me", "us"]):
+			deal = "gift"
+			at = i
 		if words[i] in ["buy", "purchase"] and deal.is_empty():
 			deal = "buy"
 			at = i
@@ -23,7 +30,7 @@ static func parse(content: WorldContent, message: String) -> Dictionary:
 	for i in range(at + 1, words.size()):
 		for item: String in content.items["items"]:
 			if words[i] in content.items["items"][item]["words"]:
-				return {"deal": deal, "item": item, "quantity": _quantity(words, at + 1, i)}
+				return {"deal": deal, "item": item, "quantity": _quantity(words, at + 1, i), "haggle": haggle and deal == "buy"}
 	return {}
 
 

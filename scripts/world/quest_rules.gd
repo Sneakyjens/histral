@@ -2,7 +2,7 @@ class_name QuestRules
 extends RefCounted
 ## Aufträge: Daten in data/world/quests.json, Fortschritt je Spieler in WorldState.quests.
 ## Das Sprachmodell kennt Aufträge nur als Text im Prompt; ob einer gilt, entscheiden
-## allein diese Regeln (Bedingungen "met" und "told_claim", ohne Zufall).
+## allein diese Regeln (Bedingungen "met", "told_claim", "quest_done", "gave", "kills", ohne Zufall).
 
 const ACTIVE := "active"
 const DONE := "done"
@@ -94,6 +94,20 @@ static func _holds(state: WorldState, condition: Dictionary, player_id: String) 
 	match str(condition["type"]):
 		"met":
 			return int(state.encounters.get(condition["npc"], {}).get(player_id, {}).get("count", 0)) >= int(condition.get("times", 1))
+		"quest_done":
+			return status(state, player_id, str(condition["quest"])) == DONE
+		"gave":
+			var total := 0
+			for event: Dictionary in state.events:
+				if event["type"] == "gift" and event["actor"] == player_id and event["target"] == condition["npc"] and event["data"]["item"] == condition["item"]:
+					total += int(event["data"]["quantity"])
+			return total >= int(condition.get("quantity", 1))
+		"kills":
+			var killed := 0
+			for event: Dictionary in state.events:
+				if event["type"] == "loot" and event["actor"] == player_id and event["data"].get("reason", "") == "kill":
+					killed += 1
+			return killed >= int(condition["count"])
 		"told_claim":
 			for claim_id: String in state.claims:
 				var claim: Dictionary = state.claims[claim_id]

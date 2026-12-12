@@ -34,6 +34,8 @@ static func _line(content: WorldContent, claim: Dictionary, event: Dictionary) -
 			key = "chronicle_angry" if int(event["data"]["regard"]) <= int(content.rules["hostile_regard"]) else "chronicle_hurt"
 		return content.text(key, {"subject": content.npc_name(event["actor"])})
 	var listener: String = event["target"]
+	if event["type"] == "lie_exposed":
+		return content.text("chronicle_exposed", {"listener": content.npc_name(listener)})
 	var verdict := "chronicle_believes" if int(event["data"]["belief"]) >= WorldRules.BELIEVED else "chronicle_doubts"
 	if claim["subject"] == listener:
 		verdict = "chronicle_is_subject"

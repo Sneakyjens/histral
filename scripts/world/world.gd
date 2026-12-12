@@ -83,9 +83,11 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 		"note_said":
 			note_said(player_id, str(cmd["npc"]), str(cmd["said"]))
 		"trade":
-			return trade(player_id, str(cmd["npc"]), str(cmd["deal"]), str(cmd["item"]), int(cmd["quantity"]))
+			return trade(player_id, str(cmd["npc"]), str(cmd["deal"]), str(cmd["item"]), int(cmd["quantity"]), int(cmd.get("discount", 0)))
 		"give":
 			return give(player_id, str(cmd["to"]), str(cmd["item"]), int(cmd["quantity"]))
+		"gift":
+			return gift(player_id, str(cmd["npc"]), str(cmd["item"]), int(cmd["quantity"]))
 		"use":
 			return use(player_id, str(cmd["item"]))
 		"bark":
@@ -220,12 +222,12 @@ func _check_quests() -> void:
 
 
 ## Kauf/Verkauf mit einem NPC ("buy" oder "sell"). Gibt das Ergebnis von TradeRules zurück.
-func trade(player_id: String, npc: String, deal: String, item: String, quantity: int) -> Dictionary:
+func trade(player_id: String, npc: String, deal: String, item: String, quantity: int, discount := 0) -> Dictionary:
 	var before := state.events.size()
 	var result: Dictionary
 	match deal:
 		"buy":
-			result = TradeRules.buy(state, content, player_id, npc, item, quantity)
+			result = TradeRules.buy(state, content, player_id, npc, item, quantity, discount)
 		"sell":
 			result = TradeRules.sell(state, content, player_id, npc, item, quantity)
 		_:
@@ -238,6 +240,14 @@ func trade(player_id: String, npc: String, deal: String, item: String, quantity:
 func give(from_id: String, to_id: String, item: String, quantity: int) -> Dictionary:
 	var before := state.events.size()
 	var result := TradeRules.give(state, content, from_id, to_id, item, quantity)
+	_report(before)
+	return result
+
+
+## Geschenk an einen NPC (hebt seine Wertschätzung).
+func gift(player_id: String, npc: String, item: String, quantity: int) -> Dictionary:
+	var before := state.events.size()
+	var result := TradeRules.gift(state, content, player_id, npc, item, quantity)
 	_report(before)
 	return result
 

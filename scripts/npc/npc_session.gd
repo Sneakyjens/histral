@@ -83,11 +83,14 @@ func _handle_trade(player_text: String) -> String:
 	if wish.is_empty():
 		return ""
 	var item_name: String = World.content.items["items"][wish["item"]]["name"]
-	var result: Dictionary = World.apply(player_id, {"cmd": "trade", "npc": profile.id, "deal": wish["deal"], "item": wish["item"], "quantity": wish["quantity"]})
+	if wish["deal"] == "gift":
+		return _handle_gift(wish, item_name)
+	var discount := TradeRules.haggle_discount(World.state, World.content, profile.id, player_id) if wish.get("haggle", false) else 0
+	var result: Dictionary = World.apply(player_id, {"cmd": "trade", "npc": profile.id, "deal": wish["deal"], "item": wish["item"], "quantity": wish["quantity"], "discount": discount})
 	World.play_log.write("trade %s %s x%d -> %s" % [wish["deal"], wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
 	if result["ok"]:
 		var verb := "sold the player" if wish["deal"] == "buy" else "bought from the player"
-		return "You just %s %d x %s for %d coins. The deal is done." % [verb, wish["quantity"], item_name, result["cost"]]
+		return "You just %s %d x %s for %d coins. The deal is done." % [verb, wish["quantity"], item_name, result["cost"]] + _haggle_note(wish, discount)
 	match str(result["reason"]):
 		"no_coins":
 			return "The player wanted to buy %s but cannot afford it. Refuse politely; nothing was sold." % item_name
@@ -98,3 +101,19 @@ func _handle_trade(player_text: String) -> String:
 		"not_traded":
 			return "You do not trade %s. Nothing was exchanged." % item_name
 	return "The deal did not happen. Nothing was exchanged."
+
+
+func _haggle_note(wish: Dictionary, discount: int) -> String:
+	if not wish.get("haggle", false):
+		return ""
+	if discount > 0:
+		return " You were fond enough of the player to give %d percent off." % discount
+	return " The player asked for a lower price, but you do not know them well enough, so you kept the usual price."
+
+
+func _handle_gift(wish: Dictionary, item_name: String) -> String:
+	var result: Dictionary = World.apply(player_id, {"cmd": "gift", "npc": profile.id, "item": wish["item"], "quantity": wish["quantity"]})
+	World.play_log.write("gift %s x%d -> %s" % [wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
+	if result["ok"]:
+		return "The player just gave you %d x %s as a gift. You are touched and feel warmer towards them." % [wish["quantity"], item_name]
+	return "The player wanted to give you %s but does not have it. Nothing was given." % item_name

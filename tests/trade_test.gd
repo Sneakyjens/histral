@@ -61,9 +61,9 @@ func _ready() -> void:
 	_check("angry NPC refuses trade", not r["ok"] and r["reason"] == "hostile")
 	# Parser
 	var p := TradeParser.parse(c, "I'd like to buy two loaves of bread, please")
-	_check("parser: buy two bread", p == {"deal": "buy", "item": "bread", "quantity": 2})
+	_check("parser: buy two bread", p == {"deal": "buy", "item": "bread", "quantity": 2, "haggle": false})
 	p = TradeParser.parse(c, "Can I sell 3 fish?")
-	_check("parser: sell 3 fish", p == {"deal": "sell", "item": "fish", "quantity": 3})
+	_check("parser: sell 3 fish", p == {"deal": "sell", "item": "fish", "quantity": 3, "haggle": false})
 	_check("parser: plain chat is no trade", TradeParser.parse(c, "How is the weather?").is_empty() and TradeParser.parse(c, "I bought some bread yesterday").is_empty())
 	_check("parser: no item, no deal", TradeParser.parse(c, "I want to buy something").is_empty())
 	# Gespräch: Handel im Chat
