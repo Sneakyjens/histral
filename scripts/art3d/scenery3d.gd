@@ -109,7 +109,8 @@ func _build_house(house: Array) -> void:
 	roof.position = center + Vector3(0, WALL_HEIGHT + 0.5, 0)
 	roof.rotation.y = PI / 2.0
 	add_child(roof)
-	_box(center + Vector3(0, 0.3, size.y / 2.0 + 0.02), Vector3(0.44, 0.6, 0.05), wall.darkened(0.55), false)
+	_box(center + Vector3(0, 0.3, size.y / 2.0 + 0.05), Vector3(0.44, 0.6, 0.03), wall.darkened(0.55), false)
+	_house_details(center, size, wall)
 	var sign_label := Label3D.new()
 	sign_label.text = house[4]
 	sign_label.position = center + Vector3(0, WALL_HEIGHT * 0.78, size.y / 2.0 + 0.04)
@@ -234,3 +235,24 @@ func _build_props() -> void:
 			shape.shape = cylinder
 			body.add_child(shape)
 			add_child(body)
+
+
+## Details am Haus: Türrahmen, Fenster mit Rahmen, Eckbalken, Schornstein (alles aus Boxen, Holztextur)
+func _house_details(center: Vector3, size: Vector2, wall: Color) -> void:
+	var wood := Color(0.55, 0.42, 0.3)
+	var front := center.z + size.y / 2.0
+	# Türrahmen
+	_box(Vector3(center.x, 0.34, front + 0.03), Vector3(0.56, 0.68, 0.03), wood.darkened(0.2), false, "weathered_planks")
+	# Fenster rechts und links der Tür (dunkles Glas, Rahmen davor)
+	for side in [-1.0, 1.0]:
+		var x: float = center.x + side * size.x * 0.3
+		_box(Vector3(x, WALL_HEIGHT * 0.58, front + 0.02), Vector3(0.5, 0.5, 0.03), wood, false, "weathered_planks")
+		_box(Vector3(x, WALL_HEIGHT * 0.58, front + 0.04), Vector3(0.4, 0.4, 0.02), Color(0.12, 0.16, 0.2), false)
+		_box(Vector3(x, WALL_HEIGHT * 0.58, front + 0.05), Vector3(0.04, 0.4, 0.02), wood, false, "weathered_planks")
+	# Eckbalken
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		_box(center + Vector3(corner.x * size.x / 2.0, WALL_HEIGHT / 2.0, corner.y * size.y / 2.0), Vector3(0.14, WALL_HEIGHT, 0.14), wood.darkened(0.15), false, "weathered_planks")
+	# Sockel aus Stein
+	_box(center + Vector3(0, 0.12, 0), Vector3(size.x + 0.06, 0.24, size.y + 0.06), Color(0.55, 0.53, 0.5), false, "cobblestone_floor_01")
+	# Schornstein
+	_box(center + Vector3(size.x * 0.3, WALL_HEIGHT + 0.7, -size.y * 0.15), Vector3(0.3, 1.1, 0.3), Color(0.5, 0.45, 0.4), false, "cobblestone_floor_01")
