@@ -23,3 +23,11 @@ static func add_box(center: Vector3, size: Vector2, yaw: float, step := 1.2) -> 
 			var local := Vector2(-size.x / 2.0 + size.x * i / cols, -size.y / 2.0 + size.y * j / rows)
 			var rotated := local.rotated(-yaw)
 			add_circle(center.x + rotated.x, center.z + rotated.y, step * 0.75)
+
+
+## Kreis an dieser Stelle wieder entfernen (z. B. gefällter Baum)
+static func remove_circle(x: float, z: float) -> void:
+	for i in list.size():
+		if absf(list[i].x - x) < 0.01 and absf(list[i].y - z) < 0.01:
+			list.remove_at(i)
+			return

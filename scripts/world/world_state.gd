@@ -26,6 +26,7 @@ var sit_seq := 0  # bis hierher wurden Ereignisse für Lagen ausgewertet
 var promises: Array = []  # [{player, npc, item, quantity, made, due, since_seq, status}]
 var flora: Array = []  # Bäume: [{id, sp, x, z, age}] (Ecology)
 var flora_seq := 0  # letzte vergebene Baum-Kennung
+var forage: Array = []  # Bodendecke je 8x8-m-Kachel, 0..100 (Ecology)
 var flora_rev := 0  # zählt Änderungen (nur für die Darstellung, nicht gespeichert)
 
 
@@ -59,7 +60,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
-		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "flora": flora, "flora_seq": flora_seq,
+		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "flora": flora, "flora_seq": flora_seq, "forage": forage,
 	}.duplicate(true)
 
 
@@ -88,6 +89,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.promises = clean.get("promises", [])
 	state.flora = clean.get("flora", [])
 	state.flora_seq = int(clean.get("flora_seq", 0))
+	state.forage = clean.get("forage", [])
 	state.flora_rev = 1
 	return state
 

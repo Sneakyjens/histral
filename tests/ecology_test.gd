@@ -103,5 +103,31 @@ func _ready() -> void:
 		print("      seed %d after 100 days: %d trees" % [sd, s.flora.size()])
 	_check("long run: tree count stays within bounds", banded)
 
+	# Tod und Kahlschlag
+	var d := _forest(21)
+	_run(d, 130)
+	var dead := 0
+	for t: Dictionary in d.flora:
+		if t.has("dead"):
+			dead += 1
+	_check("death: trees die and the forest does not explode (%d alive, %d standing dead)" % [Ecology.alive(d), dead], Ecology.alive(d) > 100 and d.flora.size() <= Ecology.MAX_TREES)
+	_check("death: old trees were removed (ids below start gone or dead)", d.flora.size() < 700)
+	_check("forage: %d tiles within 0..100" % d.forage.size(), d.forage.size() == Ecology.TILES * Ecology.TILES and d.forage.all(func(v: int) -> bool: return v >= 0 and v <= 100))
+	var cut := _forest(22)
+	_run(cut, 5)
+	var start_alive := Ecology.alive(cut)
+	var keep: Array = []
+	for i in cut.flora.size():
+		if i % 5 == 0:
+			keep.append(cut.flora[i])
+	cut.flora = keep
+	var after_cut := Ecology.alive(cut)
+	_run(cut, 200)
+	_check("clear-cut: %d -> %d -> recovers to %d after 200 days" % [start_alive, after_cut, Ecology.alive(cut)], Ecology.alive(cut) > after_cut * 2)
+	var felled := _forest(23)
+	var first_id: int = int(felled.flora[0]["id"])
+	var count_before := felled.flora.size()
+	_check("fell: removes exactly that tree", Ecology.fell(felled, first_id, DAY) > 0 and felled.flora.size() == count_before - 1 and Ecology.fell(felled, first_id, DAY) == 0)
+
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(_failures)

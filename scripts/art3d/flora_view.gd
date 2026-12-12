@@ -11,6 +11,8 @@ static var _soft_cache: Dictionary = {}
 
 var _nodes: Dictionary = {}  # id -> Node3D
 var _solid: Dictionary = {}  # id -> true, wenn Stamm schon fest
+var _parts: Dictionary = {}  # id -> [Kollisionskörper], zum Entfernen
+var _dead: Dictionary = {}  # id -> true, wenn schon als toter Stamm gezeigt
 var _day_ticks := 36
 
 
@@ -21,7 +23,9 @@ func _ready() -> void:
 
 
 func _sync() -> void:
+	var present := {}
 	for tree: Dictionary in World.state.flora:
+		present[int(tree["id"])] = true
 		var id := int(tree["id"])
 		var node: Node3D = _nodes.get(id)
 		if node == null:
@@ -30,6 +34,9 @@ func _sync() -> void:
 				continue
 			_nodes[id] = node
 		_apply(node, tree, id)
+	for id: int in _nodes.keys():
+		if not present.has(id):
+			_remove(id)
 
 
 func _spawn(tree: Dictionary) -> Node3D:
@@ -50,6 +57,11 @@ func _spawn(tree: Dictionary) -> Node3D:
 
 
 func _apply(node: Node3D, tree: Dictionary, id: int) -> void:
+	if tree.has("dead"):
+		if not _dead.has(id):
+			_dead[id] = true
+			_become_dead(node)
+		return
 	var age := int(tree["age"])
 	var stage := Ecology.stage_of(age, _day_ticks)
 	var size: float = lerpf(STAGE_SCALE[stage], STAGE_SCALE[stage + 1], Ecology.stage_fraction(age, _day_ticks))
@@ -57,10 +69,10 @@ func _apply(node: Node3D, tree: Dictionary, id: int) -> void:
 	node.scale = Vector3.ONE * size * variation * 0.8
 	if stage >= 2 and not _solid.has(id):
 		_solid[id] = true
-		_make_solid(node)
+		_parts[id] = _make_solid(node)
 
 
-func _make_solid(node: Node3D) -> void:
+func _make_solid(node: Node3D) -> Array:
 	CombatObstacles.add_circle(node.position.x, node.position.z, 0.4)
 	var body := StaticBody3D.new()
 	body.position = node.position + Vector3(0, 1.0, 0)
@@ -81,6 +93,7 @@ func _make_solid(node: Node3D) -> void:
 	crown_shape.shape = sphere
 	crown.add_child(crown_shape)
 	add_child(crown)
+	return [body, crown]
 
 
 ## Laub von beiden Seiten und weich beleuchtet; je Original-Material nur eine Kopie
@@ -99,3 +112,25 @@ func _soften(root: Node) -> void:
 				copy.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 				_soft_cache[material] = copy
 			(node as MeshInstance3D).set_surface_override_material(surface, _soft_cache[material])
+
+
+## Toter Stamm: Laubmodell durch kahlen Stamm ersetzen, Krone nicht mehr als Kamerahindernis
+func _become_dead(node: Node3D) -> void:
+	for child in node.get_children():
+		child.queue_free()
+	var path := NATURE_DIR % "DeadTree_1"
+	if ResourceLoader.exists(path):
+		node.add_child((load(path) as PackedScene).instantiate())
+
+
+func _remove(id: int) -> void:
+	var node: Node3D = _nodes[id]
+	if _solid.has(id):
+		CombatObstacles.remove_circle(node.position.x, node.position.z)
+	for part: Node in _parts.get(id, []):
+		part.queue_free()
+	node.queue_free()
+	_nodes.erase(id)
+	_solid.erase(id)
+	_parts.erase(id)
+	_dead.erase(id)
