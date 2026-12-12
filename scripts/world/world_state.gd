@@ -16,6 +16,8 @@ var player_names: Dictionary = {}  # npc -> {player_id -> name}
 var encounters: Dictionary = {}  # npc -> {player_id -> {count, last_tick, last_said}}
 var quests: Dictionary = {}  # player_id -> {quest_id -> {status, since, thanked, done_tick}}
 var inventory: Dictionary = {}  # player_id -> {coins, items: {item -> Anzahl}}
+var players: Dictionary = {}  # player_id -> {hp, pos} (Leben und Ort, nur lokaler Spielstand)
+var facts: Dictionary = {}  # "subject:predicate" -> Wahrheit, die Ereignisse verändert haben (sonst gilt rules.json "truths")
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
@@ -47,7 +49,7 @@ func to_dict() -> Dictionary:
 	return {
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
-		"encounters": encounters, "quests": quests, "inventory": inventory,
+		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
 	}.duplicate(true)
 
 
@@ -66,6 +68,8 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.encounters = clean.get("encounters", {})
 	state.quests = clean.get("quests", {})
 	state.inventory = clean.get("inventory", {})
+	state.players = clean.get("players", {})
+	state.facts = clean.get("facts", {})
 	return state
 
 

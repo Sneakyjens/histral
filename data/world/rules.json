@@ -5,6 +5,8 @@
 	"hostile_regard": -30,
 	"warm_regard": 30,
 	"hostile_replies": 2,
+	"event_chance_percent": 12,
+	"illness_ticks": 12,
 	"truths": {"elda:steals": false, "mira:steals": false, "bram:steals": false, "elda:lies": false, "mira:lies": false, "bram:lies": false, "mira:is_ill": true, "elda:is_ill": false, "bram:is_ill": false},
 	"bark_cooldown_seconds": 45,
 	"relations": {

@@ -27,7 +27,7 @@ func _init(p_config: Dictionary) -> void:
 
 func set_player(player_id: String, pos: Vector3, facing_yaw: float) -> void:
 	if not players.has(player_id):
-		players[player_id] = {"pos": pos, "facing": facing_yaw, "hp": int(config["player"]["max_hp"]), "cooldown": 0.0, "invulnerable": 0.0, "roll_cooldown": 0.0}
+		players[player_id] = {"pos": pos, "facing": facing_yaw, "hp": int(config["player"]["max_hp"]), "max_hp": int(config["player"]["max_hp"]), "damage_bonus": 0, "cooldown": 0.0, "invulnerable": 0.0, "roll_cooldown": 0.0}
 	players[player_id]["pos"] = pos
 	players[player_id]["facing"] = facing_yaw
 
@@ -67,8 +67,9 @@ func player_attack(player_id: String) -> int:
 	if best < 0:
 		return -1
 	var target := enemies[best]
-	target["hp"] = int(target["hp"]) - int(rules["damage"])
-	enemy_hit.emit(best, int(rules["damage"]), player_id)
+	var damage := int(rules["damage"]) + int(me["damage_bonus"])
+	target["hp"] = int(target["hp"]) - damage
+	enemy_hit.emit(best, damage, player_id)
 	# Rückstoß und kurze Benommenheit; ein Angriff in Vorbereitung wird unterbrochen
 	var push: Vector3 = (target["pos"] as Vector3) - (me["pos"] as Vector3)
 	push.y = 0.0
@@ -157,7 +158,7 @@ func _hurt_player(player_id: String, damage: int) -> void:
 	me["hp"] = maxi(0, int(me["hp"]) - damage)
 	player_hit.emit(player_id, damage)
 	if int(me["hp"]) == 0:
-		me["hp"] = int(config["player"]["max_hp"])
+		me["hp"] = max_hp_of(player_id)
 		me["invulnerable"] = float(config["player"]["invulnerable_seconds"])
 		me["pos"] = _v(config["player"]["respawn"])
 		me["respawned"] = true
@@ -201,7 +202,7 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 
 ## In der sicheren Zone erholt sich das Leben langsam (Bruchteile werden gesammelt).
 func _regenerate(me: Dictionary, delta: float) -> void:
-	var max_hp := int(config["player"]["max_hp"])
+	var max_hp := int(me["max_hp"])
 	var pos: Vector3 = me["pos"]
 	if int(me["hp"]) >= max_hp or Vector2(pos.x, pos.z).length() >= float(config["safe_radius"]):
 		me["regen"] = 0.0
@@ -216,8 +217,10 @@ func _regenerate(me: Dictionary, delta: float) -> void:
 ## Heilung durch Essen. Gibt false zurück, wenn das Leben schon voll ist.
 func heal(player_id: String, amount: int) -> bool:
 	var me: Dictionary = players.get(player_id, {})
-	var max_hp := int(config["player"]["max_hp"])
-	if me.is_empty() or int(me["hp"]) >= max_hp:
+	if me.is_empty():
+		return false
+	var max_hp := int(me["max_hp"])
+	if int(me["hp"]) >= max_hp:
 		return false
 	me["hp"] = mini(max_hp, int(me["hp"]) + amount)
 	return true
@@ -235,3 +238,19 @@ static func push_out(pos: Vector3, body_radius: float) -> Vector3:
 			pos.x = obstacle.x + direction.x * min_distance
 			pos.z = obstacle.y + direction.y * min_distance
 	return pos
+
+
+func max_hp_of(player_id: String) -> int:
+	return int(players.get(player_id, {}).get("max_hp", config["player"]["max_hp"]))
+
+
+## Ausrüstung des Spielers (aus dem Inventar): mehr Schaden, mehr Maximal-Leben (zusätzliches Leben wird geschenkt).
+func set_gear(player_id: String, damage_bonus: int, hp_bonus: int) -> void:
+	var me: Dictionary = players.get(player_id, {})
+	if me.is_empty():
+		return
+	me["damage_bonus"] = damage_bonus
+	var new_max := int(config["player"]["max_hp"]) + hp_bonus
+	var diff := new_max - int(me["max_hp"])
+	me["max_hp"] = new_max
+	me["hp"] = clampi(int(me["hp"]) + maxi(diff, 0), 0, new_max)

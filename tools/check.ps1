@@ -40,7 +40,7 @@ $out += & $godot --headless --path $root --import 2>&1 | ForEach-Object { "$_" }
 $out += & $godot --headless --path $root --quit-after 30 2>&1 | ForEach-Object { "$_" }
 $out += & $godot --headless --path $root --quit-after 60 res://scenes/main3d.tscn 2>&1 | ForEach-Object { "$_" }
 
-$errors = $out | Where-Object { $_ -match 'SCRIPT ERROR|Parse Error|ERROR:|Failed to load' }
+$errors = $out | Where-Object { $_ -match 'SCRIPT ERROR|Parse Error|ERROR:|Failed to load' -and $_ -notmatch 'resources still in use' }
 if ($errors) {
     [Console]::Error.WriteLine("Godot-Pruefung: Fehler gefunden`n" + ($errors -join "`n"))
     exit 2

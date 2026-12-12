@@ -3,6 +3,8 @@ extends Node
 ## Alle Änderungen laufen über WorldRules / RumorSpread.
 
 signal changed
+## Neues Spiel: Kampf setzt Spieler zurück
+signal game_reset
 ## Auftrag des lokalen Spielers hat sich geändert: status "started" oder "done"
 signal quest_event(quest_id: String, status: String)
 ## Gegenstand gegessen: der Kampf (Host) heilt entsprechend
@@ -57,6 +59,7 @@ func new_game() -> void:
 		SaveGame.delete()
 	reset()
 	play_log.write("new game")
+	game_reset.emit()
 	changed.emit()
 
 

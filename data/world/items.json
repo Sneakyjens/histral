@@ -5,11 +5,13 @@
 	"items": {
 		"bread": {"name": "loaf of bread", "words": ["bread", "loaf", "loaves"], "price": 3, "heal": 12},
 		"fish": {"name": "smoked fish", "words": ["fish"], "price": 5, "heal": 25},
-		"wool": {"name": "ball of wool", "words": ["wool", "yarn"], "price": 4}
+		"wool": {"name": "ball of wool", "words": ["wool", "yarn"], "price": 4},
+		"iron_sword": {"name": "iron sword", "words": ["sword", "blade"], "price": 30, "slot": "weapon", "bonus": {"damage": 5}},
+		"leather_vest": {"name": "leather vest", "words": ["vest", "armor", "armour"], "price": 24, "slot": "armor", "bonus": {"max_hp": 15}}
 	},
 	"shops": {
-		"elda": {"sells": ["bread"], "buys": ["wool"]},
-		"bram": {"sells": ["fish"], "buys": ["bread"]},
+		"elda": {"sells": ["bread", "leather_vest"], "buys": ["wool"]},
+		"bram": {"sells": ["fish", "iron_sword"], "buys": ["bread"]},
 		"mira": {"sells": ["wool"], "buys": ["fish"]}
 	}
 }

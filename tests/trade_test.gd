@@ -86,6 +86,7 @@ func _ready() -> void:
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "bram"})
 	_check("quest pays coins", TradeRules.coins(World.state, c, "p1") == coins_start + 5)
 	_test_use_and_reputation()
+	_test_gear_items()
 	World.reset()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -114,4 +115,18 @@ func _test_use_and_reputation() -> void:
 	_check("rep: Mira's regard for Bram drops after believing it", World.state.relation("mira", "bram", "regard") < regard_before)
 	_check("rep: Bram's prices fall by 10 percent steps", TradeRules.reputation_discount(World.state, c, "bram") == 10 and TradeRules.shop_price(World.state, c, "bram", "fish") == 4)
 	_check("rep: the shop text tells the NPC", TradeRules.shop_text(c, "bram", World.state).contains("Business is slow"))
+	World.reset()
+
+
+func _test_gear_items() -> void:
+	var c := World.content
+	World.reset()
+	World.state.inventory["p1"] = {"coins": 100, "items": {}}
+	_check("gear: no items, no bonus", TradeRules.bonus(World.state, c, "p1", "damage") == 0 and TradeRules.bonus(World.state, c, "p1", "max_hp") == 0)
+	_check("gear: Bram sells the iron sword", TradeRules.buy(World.state, c, "p1", "bram", "iron_sword", 1)["ok"])
+	_check("gear: Elda sells the leather vest", TradeRules.buy(World.state, c, "p1", "elda", "leather_vest", 1)["ok"])
+	_check("gear: bonuses count", TradeRules.bonus(World.state, c, "p1", "damage") == 5 and TradeRules.bonus(World.state, c, "p1", "max_hp") == 15)
+	TradeRules.buy(World.state, c, "p1", "bram", "iron_sword", 1)
+	_check("gear: a second sword does not stack", TradeRules.bonus(World.state, c, "p1", "damage") == 5)
+	_check("parser: 'buy a sword' finds the item", TradeParser.parse(c, "I want to buy a sword")["item"] == "iron_sword")
 	World.reset()

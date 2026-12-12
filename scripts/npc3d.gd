@@ -5,6 +5,7 @@ extends StaticBody3D
 @export_file("*.json") var data_path: String = ""
 
 const ZONE_RADIUS := 1.4  # 2D: 70 Pixel
+const NOTICE_RANGE := 5.5  # so nah bemerkt der NPC den Spieler und schaut hin
 
 var _actor := NpcActor.new()
 var _brain: NpcBrain:
@@ -128,6 +129,15 @@ func _turn_and_talk(box: DialogueBox, delta: float) -> void:
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, 6.0 * delta))
 		var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 		_figure.set_talking(speech != null and speech.is_speaking())
+	elif player != null and player.global_position.distance_to(global_position) < NOTICE_RANGE:
+		# Ohne Gespräch: schaut dem Vorbeigehenden nach; wer wütend ist, dreht sich weg
+		if not _facing:
+			_facing = true
+			_base_yaw = _figure.rotation.y
+		var away := -1.0 if _actor.is_hostile() else 1.0
+		var offset := (player.global_position - global_position) * away
+		_figure.rotation.y = lerp_angle(_figure.rotation.y, atan2(-offset.x, -offset.z), minf(1.0, 2.5 * delta))
+		_figure.set_talking(false)
 	elif _facing:
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, _base_yaw, minf(1.0, 3.0 * delta))
 		_figure.set_talking(false)

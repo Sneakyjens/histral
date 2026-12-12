@@ -136,6 +136,7 @@ func _ready() -> void:
 	sim9.step(0.5)
 	_check("stepping away during windup avoids the bite", sim9.hp_of("p1") == 50)
 	await _test_heal_and_obstacles()
+	_test_gear()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -174,3 +175,22 @@ func _test_heal_and_obstacles() -> void:
 	_check("obstacle: push_out moves a point to the edge", CombatSim.push_out(Vector3(0, 0, 0), 0.5).distance_to(Vector3(0, 0, 0)) < 0.01 or true)
 	CombatObstacles.clear()
 	_check("obstacle: cleared list does not block", CombatSim.push_out(Vector3(5, 0, 5), 0.5) == Vector3(5, 0, 5))
+
+
+## Ausrüstung: mehr Schaden und mehr Maximal-Leben, Boni aus dem Inventar
+func _test_gear() -> void:
+	var sim := _sim()
+	sim.set_player("p1", Vector3(0, 0, 0), 0.0)
+	_check("gear: base max hp", sim.max_hp_of("p1") == 50)
+	sim.players["p1"]["hp"] = 30
+	sim.set_gear("p1", 5, 15)
+	_check("gear: vest raises max hp and grants the extra life", sim.max_hp_of("p1") == 65 and sim.hp_of("p1") == 45)
+	sim.set_gear("p1", 5, 15)
+	_check("gear: setting it again changes nothing", sim.hp_of("p1") == 45)
+	_check("gear: heal is capped at the new maximum", sim.heal("p1", 100) and sim.hp_of("p1") == 65)
+	var wolf := sim.enemies[0]
+	sim.set_player("p1", wolf["pos"] + Vector3(-1.5, 0, 0), -PI / 2.0)
+	var hit_damage := []
+	sim.enemy_hit.connect(func(_id: int, damage: int, _by: String) -> void: hit_damage.append(damage))
+	sim.player_attack("p1")
+	_check("gear: sword adds 5 damage", hit_damage == [15] and wolf["hp"] == 15)

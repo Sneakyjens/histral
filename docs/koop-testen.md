@@ -38,3 +38,10 @@
 - 7 Aufträge (Elda, Mira, Bram), Liste mit **J**. Waren bringst du den NPCs als Geschenk: „I give you two loaves of bread.“ (das hebt auch deren Wertschätzung und beruhigt wütende NPCs).
 - Feilschen: „Can I buy bread cheaper?“ – nur wer dem NPC wohlgesinnt ist, bekommt 10 % (ab sehr guter Beziehung 20 %).
 - Lügen können auffliegen: falsche Behauptungen (z. B. „Mira steals“) bemerkt Elda (skeptisch) sofort; das kostet Vertrauen.
+
+## Neu in Etappe 5
+- Weiches Zielen: ein Angriff dreht dich zum nächsten Wolf in Reichweite (ca. 3,4 m).
+- Ausrüstung kaufen: Eisenschwert bei Bram (+5 Schaden), Lederweste bei Elda (+15 Leben). Das beste Stück je Platz zählt automatisch.
+- Leben und Ort werden gespeichert (Solo/Host). „New game“ im Pausemenü setzt alles zurück.
+- Die Welt macht selbst Ereignisse: ab und zu wird ein NPC krank und die Neuigkeit macht die Runde (Chronik: J).
+- NPCs schauen dir nach, wenn du in der Nähe bist; wer wütend ist, dreht sich weg.

@@ -135,7 +135,8 @@ static func _react_as_listener(state: WorldState, content: WorldContent, listene
 ## fliegt die Lüge auf, sobald der Betroffene selbst oder ein skeptischer NPC (skepticism >= 60) sie hört.
 ## Folge: Ereignis "lie_exposed", der Hörer glaubt es nicht, Vertrauen und Wertschätzung zum Spieler sinken.
 static func _lie_exposed(state: WorldState, content: WorldContent, listener: String, player_id: String, claim: String, info: Dictionary, cause: int) -> bool:
-	var truths: Dictionary = content.rules.get("truths", {})
+	var truths: Dictionary = content.rules.get("truths", {}).duplicate()
+	truths.merge(state.facts, true)  # Ereignisse haben Vorrang
 	var key := "%s:%s" % [info["subject"], info["predicate"]]
 	if not truths.has(key) or bool(truths[key]) == (not info["negated"]):
 		return false

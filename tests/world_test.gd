@@ -30,6 +30,7 @@ func _ready() -> void:
 	_test_playtest_analysis()
 	_test_two_players()
 	_test_seed()
+	_test_world_events()
 	await _test_extractor()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -231,4 +232,46 @@ func _test_seed() -> void:
 		seen[_spread_signature(s)] = true
 	_check("seed: same seed gives the same course", _spread_signature(7) == _spread_signature(7))
 	_check("seed: different seeds give different courses", seen.size() >= 3)
+	World.reset()
+
+
+## Ereignisse aus Vorlagen: Krankheit entsteht von selbst, wird weitererzählt, heilt wieder; reproduzierbar
+func _illness_run(seed_value: int) -> Dictionary:
+	World.reset()
+	World.state.seed = seed_value
+	var first_ill := -1
+	var recovered := -1
+	for i in 120:
+		World.advance()
+		var ill: bool = false
+		for key: String in World.state.facts:
+			if key.ends_with(":is_ill") and World.state.facts[key]:
+				ill = true
+		if ill and first_ill < 0:
+			first_ill = World.state.tick
+		if first_ill >= 0 and not ill and recovered < 0:
+			recovered = World.state.tick
+	return {"first": first_ill, "recovered": recovered, "events": World.state.events.size()}
+
+
+func _test_world_events() -> void:
+	var run_a := _illness_run(5)
+	var run_b := _illness_run(5)
+	_check("events: an illness starts by itself", run_a["first"] > 0)
+	_check("events: it heals after the set time", run_a["recovered"] - run_a["first"] >= 12)
+	_check("events: same seed, same course", run_a == run_b)
+	var starts := {}
+	for s in range(1, 15):
+		starts[_illness_run(s)["first"]] = true
+	_check("events: different seeds start at different times", starts.size() >= 3)
+	World.reset()
+	World.state.seed = 5
+	for i in 40:
+		World.advance()
+	var told := false
+	for e: Dictionary in World.state.events:
+		told = told or e["type"] == "claim_spread" and World.state.claims[e["claim"]]["predicate"] == "is_ill"
+	_check("events: the illness is passed on as a rumor", told or run_a["first"] < 0)
+	var chronicle := "\n".join(Chronicle.render(World.state, World.content, "p1"))
+	_check("events: the chronicle tells of the illness", chronicle.contains("fell ill"))
 	World.reset()

@@ -28,6 +28,8 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 
 
 static func _line(content: WorldContent, claim: Dictionary, event: Dictionary) -> String:
+	if event["type"] == "world_event":
+		return content.text("chronicle_illness" if event["data"]["kind"] == "illness" else "chronicle_recovery", {"subject": content.npc_name(event["actor"])})
 	if event["type"] == "relation_changed":
 		var key := "chronicle_grateful"
 		if int(event["data"]["change"]) < 0:

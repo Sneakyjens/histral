@@ -19,6 +19,8 @@
 	"chronicle_hurt": "{subject} thinks less of you.",
 	"chronicle_grateful": "{subject} is grateful that you stood up for them.",
 	"chronicle_exposed": "{listener} knows better. Your tale was caught as a lie, and {listener} trusts you less.",
+	"chronicle_illness": "{subject} fell ill.",
+	"chronicle_recovery": "{subject} is well again.",
 	"chronicle_empty": "Nothing has happened yet that the valley remembers.",
 	"past_talked_once": "You have talked with this player once before.",
 	"past_talked_often": "You have talked with this player {count} times before.",

@@ -175,3 +175,18 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
 	state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})
 	return {"ok": true, "reason": "", "regard": gain}
+
+
+## Summe der Ausrüstungs-Boni ("damage", "max_hp"): je Platz (slot) zählt nur das beste Stück im Inventar.
+static func bonus(state: WorldState, content: WorldContent, player_id: String, key: String) -> int:
+	var best := {}  # slot -> bester Wert
+	for item: String in wallet(state, content, player_id)["items"]:
+		var info: Dictionary = content.items["items"].get(item, {})
+		if not info.has("slot"):
+			continue
+		var value := int(info.get("bonus", {}).get(key, 0))
+		best[info["slot"]] = maxi(int(best.get(info["slot"], 0)), value)
+	var total := 0
+	for slot: String in best:
+		total += int(best[slot])
+	return total

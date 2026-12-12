@@ -13,6 +13,8 @@ var _config: Dictionary
 var _views := {}  # enemy id -> EnemyView3D
 var _since_send := 0.0
 var _my_hp := 50
+const AIM_RANGE := 3.4  # so weit zieht der Schlag zum Gegner
+const AIM_COS := -0.2  # etwa 100 Grad um die Blickrichtung
 var _max_hp := 50
 var _bar := ProgressBar.new()
 var _hud := Label.new()
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_my_hp = _max_hp
 	_setup_hud.call_deferred()
 	Net.player_left.connect(_on_peer_left)
+	World.game_reset.connect(_on_game_reset)
 	for kind in ["swing", "hit", "hurt", "roll", "die", "coin"]:
 		_sounds[kind] = Sfx.variants(kind)
 	for i in 6:
@@ -138,12 +141,14 @@ func attack_local() -> void:
 		return
 	_attack_ready_msec = Time.get_ticks_msec() + int(float(_config["player"]["cooldown"]) * 1000.0)
 	var player := _local_player()
+	var yaw := _soft_aim(player)
 	if player != null and player.has_method("note_swing"):
 		player.note_swing()  # sofort zeigen, der Host entscheidet über den Treffer
 	_sound("swing")
 	if Net.role == Net.Role.CLIENT:
-		_rpc_attack.rpc_id(1)
+		_rpc_attack.rpc_id(1, yaw)
 	elif sim != null:
+		sim.set_player(Net.local_player_id(), player.global_position, yaw)
 		sim.player_attack(Net.local_player_id())
 
 
@@ -166,12 +171,15 @@ func _rpc_roll() -> void:
 
 
 @rpc("any_peer", "reliable")
-func _rpc_attack() -> void:
-	if Net.role != Net.Role.HOST or sim == null:
+func _rpc_attack(yaw: float) -> void:
+	if Net.role != Net.Role.HOST or sim == null or not is_finite(yaw):
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	if Net.players.has(peer_id):
-		sim.player_attack(Net.player_id_of(peer_id))
+		var who := Net.player_id_of(peer_id)
+		if sim.players.has(who):
+			sim.players[who]["facing"] = yaw
+		sim.player_attack(who)
 
 
 func _physics_process(delta: float) -> void:
@@ -183,7 +191,7 @@ func _physics_process(delta: float) -> void:
 	if sim == null:
 		sim = CombatSim.new(_config)
 		World.item_used.connect(func(who: String, amount: int) -> void: sim.heal(who, amount))
-		World.can_heal = func(who: String) -> bool: return sim.hp_of(who) < _max_hp
+		World.can_heal = func(who: String) -> bool: return sim.hp_of(who) < sim.max_hp_of(who)
 		sim.enemy_died.connect(_on_enemy_died)
 		sim.player_died.connect(_on_player_died)
 		sim.player_hit.connect(_on_player_hit)
@@ -195,15 +203,19 @@ func _physics_process(delta: float) -> void:
 	sim.step(delta)
 	_apply_respawn()
 	_show_enemies(sim.enemy_snapshot())
+	_max_hp = sim.max_hp_of(Net.local_player_id())
 	_set_my_hp(sim.hp_of(Net.local_player_id()))
+	_record_local(delta)
 	if Net.role == Net.Role.HOST:
 		_since_send += delta
 		if _since_send >= SEND_INTERVAL:
 			_since_send = 0.0
 			var hp := {}
+			var maxes := {}
 			for id: String in sim.players:
 				hp[id] = sim.hp_of(id)
-			_rpc_state.rpc(sim.enemy_snapshot(), hp)
+				maxes[id] = sim.max_hp_of(id)
+			_rpc_state.rpc(sim.enemy_snapshot(), hp, maxes)
 
 
 func _feed_positions() -> void:
@@ -211,7 +223,11 @@ func _feed_positions() -> void:
 	var player := _local_player()
 	if player != null:
 		sim.set_player(me, player.global_position, float(player.network_pose()["yaw"]))
+		if not _restored:
+			_restore_local()
 	var present := {me: true}
+	for id: String in sim.players:
+		sim.set_gear(id, TradeRules.bonus(World.state, World.content, id, "damage"), TradeRules.bonus(World.state, World.content, id, "max_hp"))
 	var sync := get_parent().get_node_or_null("PlayerSync") as PlayerSync
 	if sync != null:
 		for id: String in sync.remote_poses():
@@ -255,8 +271,9 @@ func _rpc_teleport(pos: Vector3) -> void:
 
 
 @rpc("authority", "unreliable")
-func _rpc_state(enemies: Array, hp: Dictionary) -> void:
+func _rpc_state(enemies: Array, hp: Dictionary, maxes: Dictionary) -> void:
 	_show_enemies(enemies)
+	_max_hp = int(maxes.get(Net.local_player_id(), _max_hp))
 	_set_my_hp(int(hp.get(Net.local_player_id(), _my_hp)))
 
 
@@ -406,3 +423,72 @@ func _sound(kind: String) -> void:
 			speaker.volume_db = -6.0
 			speaker.play()
 			return
+
+
+var _restored := false
+var _record_timer := 0.0
+
+
+## Beim Start: Leben und Ort aus dem Spielstand wiederherstellen (nur der lokale Spieler)
+func _restore_local() -> void:
+	_restored = true
+	var me := Net.local_player_id()
+	var record: Dictionary = World.state.players.get(me, {})
+	var player := _local_player()
+	if record.is_empty() or player == null or not sim.players.has(me):
+		return
+	var at: Array = record["pos"]
+	var pos := Vector3(float(at[0]), float(at[1]), float(at[2]))
+	if pos.is_finite():
+		player.global_position = pos
+		sim.set_player(me, pos, float(player.network_pose()["yaw"]))
+	sim.set_gear(me, TradeRules.bonus(World.state, World.content, me, "damage"), TradeRules.bonus(World.state, World.content, me, "max_hp"))
+	sim.players[me]["hp"] = clampi(int(record["hp"]), 1, sim.max_hp_of(me))
+
+
+## Alle paar Sekunden Leben und Ort der Spieler in den Spielstand schreiben (Host/Solo)
+func _record_local(delta: float) -> void:
+	_record_timer += delta
+	if _record_timer < 3.0:
+		return
+	_record_timer = 0.0
+	for id: String in sim.players:
+		var pos: Vector3 = sim.players[id]["pos"]
+		World.state.players[id] = {"hp": sim.hp_of(id), "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
+	World.save()
+
+
+func _on_game_reset() -> void:
+	_restored = true
+	var me := Net.local_player_id()
+	if sim != null:
+		sim.remove_player(me)
+	var player := _local_player()
+	if player != null:
+		var spawn: Array = _config["player"]["respawn"]
+		player.global_position = Vector3(float(spawn[0]), float(spawn[1]), float(spawn[2]))
+
+
+## Weiches Zielen: zeigt der nächste lebende Gegner in Reichweite ungefähr in Blickrichtung, dreht sich die Figur zu ihm.
+## Gibt die Blickrichtung (Drehung um y) zurück, die der Host für den Treffer bekommt.
+func _soft_aim(player: Node3D) -> float:
+	if player == null or not player.has_method("network_pose"):
+		return 0.0
+	var yaw := float(player.network_pose()["yaw"])
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var best: Node3D = null
+	var best_distance := AIM_RANGE
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not enemy.has_method("is_alive") or not enemy.is_alive():
+			continue
+		var offset: Vector3 = (enemy as Node3D).global_position - player.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < best_distance and distance > 0.01 and forward.dot(offset / distance) > AIM_COS:
+			best = enemy
+			best_distance = distance
+	if best == null:
+		return yaw
+	if player.has_method("face_point"):
+		player.face_point(best.global_position)
+	return float(player.network_pose()["yaw"])

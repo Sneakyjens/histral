@@ -163,3 +163,9 @@ func _process(delta: float) -> void:
 	elif _camera.h_offset != 0.0 or _camera.v_offset != 0.0:
 		_camera.h_offset = 0.0
 		_camera.v_offset = 0.0
+
+
+## Figur sofort zu einem Punkt drehen (weiches Zielen beim Angriff)
+func face_point(point: Vector3) -> void:
+	var offset := point - global_position
+	_figure.rotation.y = atan2(-offset.x, -offset.z)
