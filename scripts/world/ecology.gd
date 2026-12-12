@@ -47,6 +47,7 @@ static func stage_fraction(age: int, day_ticks: int) -> float:
 ## Wald beim ersten Start erzeugen (aus dem Seed der Partie). Ändert nichts, wenn schon Bäume da sind.
 static func ensure(state: WorldState, day_ticks: int) -> void:
 	ensure_forage(state)
+	Fauna.ensure(state, day_ticks)
 	if not state.flora.is_empty():
 		return
 	var tries := 0
@@ -102,6 +103,8 @@ static func tick(state: WorldState, day_ticks: int) -> void:
 		_wind_seed(state)
 	if slot == 0:
 		grow_forage(state)
+	if slot == 1:
+		Fauna.daily(state, day_ticks)
 	state.flora_rev += 1
 
 

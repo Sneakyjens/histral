@@ -27,6 +27,12 @@ var promises: Array = []  # [{player, npc, item, quantity, made, due, since_seq,
 var flora: Array = []  # Bäume: [{id, sp, x, z, age}] (Ecology)
 var flora_seq := 0  # letzte vergebene Baum-Kennung
 var forage: Array = []  # Bodendecke je 8x8-m-Kachel, 0..100 (Ecology)
+var hares: Array = []  # Hasen je Bodenkachel (Fauna)
+var deer: Array = []  # Rehherden [{id, count, x, z}]
+var wolves: Array = []  # Wölfe [{id, sex, age (Tage), hunger, temper, pack, x, z, bonds}]
+var packs: Array = []  # Rudel [{id, leader, x, z, dx, dz, lit}]
+var fauna_seq := 0  # letzte vergebene Tier-Kennung
+var nature_log: Array = []  # letzte Natur-Ereignisse [{tick, text}]
 var flora_rev := 0  # zählt Änderungen (nur für die Darstellung, nicht gespeichert)
 
 
@@ -60,7 +66,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
-		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "flora": flora, "flora_seq": flora_seq, "forage": forage,
+		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "flora": flora, "flora_seq": flora_seq, "forage": forage, "hares": hares, "deer": deer, "wolves": wolves, "packs": packs, "fauna_seq": fauna_seq, "nature_log": nature_log,
 	}.duplicate(true)
 
 
@@ -90,6 +96,12 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.flora = clean.get("flora", [])
 	state.flora_seq = int(clean.get("flora_seq", 0))
 	state.forage = clean.get("forage", [])
+	state.hares = clean.get("hares", [])
+	state.deer = clean.get("deer", [])
+	state.wolves = clean.get("wolves", [])
+	state.packs = clean.get("packs", [])
+	state.fauna_seq = int(clean.get("fauna_seq", 0))
+	state.nature_log = clean.get("nature_log", [])
 	state.flora_rev = 1
 	return state
 
