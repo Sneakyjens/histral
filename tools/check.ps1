@@ -38,6 +38,7 @@ if (-not $godot) {
 $out = @()
 $out += & $godot --headless --path $root --import 2>&1 | ForEach-Object { "$_" }
 $out += & $godot --headless --path $root --quit-after 30 2>&1 | ForEach-Object { "$_" }
+$out += & $godot --headless --path $root --quit-after 60 res://scenes/main3d.tscn 2>&1 | ForEach-Object { "$_" }
 
 $errors = $out | Where-Object { $_ -match 'SCRIPT ERROR|Parse Error|ERROR:|Failed to load' }
 if ($errors) {

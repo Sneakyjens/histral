@@ -76,3 +76,8 @@ func play_wav(wav: PackedByteArray) -> void:
 	_queue.append(stream)
 	if not _player.playing:
 		_play_next()
+
+
+## Läuft gerade Sprache (oder wartet ein Satz)?
+func is_speaking() -> bool:
+	return _player.playing or not _queue.is_empty()

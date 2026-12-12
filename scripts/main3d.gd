@@ -15,6 +15,7 @@ func _ready() -> void:
 	_setup_toast()
 	_setup_bag()
 	add_child(PauseMenu.new())
+	$HUD.add_child(Guide.new())
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
 			Net.host(_net_port)

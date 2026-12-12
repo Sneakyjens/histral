@@ -112,7 +112,7 @@ func _build_house(house: Array) -> void:
 		var spec: Dictionary = KIT_HOUSES[house[4]]
 		KitHouse.build(self, _ground(house[0]) + spec["shift"], spec["cells"], spec["yaw"], spec["style"])
 		var cells: Vector2i = spec["cells"]
-		var at := _ground(house[0]) + spec["shift"]
+		var at: Vector3 = _ground(house[0]) + spec["shift"]
 		CombatObstacles.add_box(at, Vector2(cells.x * 2.0, cells.y * 2.0) + Vector2(0.6, 0.6), spec["yaw"])
 		return
 	var center := _ground(house[0])

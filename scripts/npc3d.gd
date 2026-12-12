@@ -19,6 +19,7 @@ var _bark := _label("", 3.7, 36)
 
 
 func _ready() -> void:
+	add_to_group("npcs")
 	add_child(_actor)
 	_actor.load_profile(data_path)
 	_figure.color = _actor.color
@@ -49,8 +50,17 @@ func _ready() -> void:
 	_show_mood()
 
 
-func _process(_delta: float) -> void:
+var _base_yaw := 0.0
+var _facing := false
+
+
+func npc_id() -> String:
+	return _actor.id
+
+
+func _process(delta: float) -> void:
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	_turn_and_talk(box, delta)
 	_prompt.visible = _actor.in_range and box != null and not box.is_open
 	if box != null and box.is_open:
 		_bark.hide()
@@ -103,3 +113,23 @@ static func _label(text: String, height: float, size: int) -> Label3D:
 	label.no_depth_test = true
 	label.render_priority = 1
 	return label
+
+
+## Im Gespräch dreht sich der NPC zum Spieler und bewegt sich beim Sprechen; danach zurück.
+func _turn_and_talk(box: DialogueBox, delta: float) -> void:
+	var talking_with_me: bool = box != null and box.is_open and _actor.in_range
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if talking_with_me and player != null:
+		if not _facing:
+			_facing = true
+			_base_yaw = _figure.rotation.y
+		var offset := player.global_position - global_position
+		var target := atan2(-offset.x, -offset.z)
+		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, 6.0 * delta))
+		var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
+		_figure.set_talking(speech != null and speech.is_speaking())
+	elif _facing:
+		_figure.rotation.y = lerp_angle(_figure.rotation.y, _base_yaw, minf(1.0, 3.0 * delta))
+		_figure.set_talking(false)
+		if absf(angle_difference(_figure.rotation.y, _base_yaw)) < 0.02:
+			_facing = false

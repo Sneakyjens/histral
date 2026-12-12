@@ -14,6 +14,7 @@ var _views := {}  # enemy id -> EnemyView3D
 var _since_send := 0.0
 var _my_hp := 50
 var _max_hp := 50
+var _bar := ProgressBar.new()
 var _hud := Label.new()
 var _message := Label.new()
 var _clean_up_msec := 0
@@ -42,10 +43,18 @@ func _setup_hud() -> void:
 	if layer == null:
 		return
 	_hud.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hud.position = Vector2(16, -78)
+	_hud.position = Vector2(16, -88)
 	_hud.add_theme_color_override("font_outline_color", Color.BLACK)
 	_hud.add_theme_constant_override("outline_size", 5)
 	layer.add_child(_hud)
+	_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_bar.position = Vector2(16, -112)
+	_bar.custom_minimum_size = Vector2(260, 18)
+	_bar.show_percentage = false
+	_bar.max_value = 100.0
+	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.78, 0.15, 0.15)))
+	_bar.add_theme_stylebox_override("background", _box_style(Color(0, 0, 0, 0.55)))
+	layer.add_child(_bar)
 	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_message.position.y = 100.0
 	_message.add_theme_font_size_override("font_size", 24)
@@ -60,7 +69,16 @@ func _setup_hud() -> void:
 
 
 func _refresh_hud() -> void:
-	_hud.text = "Health: %d/%d   (F / click = attack, Space = roll, Q = eat)" % [_my_hp, _max_hp]
+	_bar.max_value = _max_hp
+	_bar.value = _my_hp
+	_hud.text = "Health %d/%d   (F / click = attack, Space = roll, Q = eat)" % [_my_hp, _max_hp]
+
+
+func _box_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(4)
+	return style
 
 
 func _say(text: String, color: Color) -> void:

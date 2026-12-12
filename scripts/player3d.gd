@@ -87,6 +87,9 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	# Im Gespräch bleibt die Figur stehen
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	# Im Gespräch fährt die Kamera näher heran, danach zurück
+	var wanted := minf(_distance, 3.2) if box != null and box.is_open else _distance
+	_arm.spring_length = lerpf(_arm.spring_length, wanted, minf(1.0, 4.0 * delta))
 	if box != null and box.is_open:
 		_figure.set_moving(false)
 		return

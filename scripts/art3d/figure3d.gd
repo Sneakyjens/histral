@@ -26,6 +26,7 @@ var _animations: AnimationPlayer
 var _moving := false
 var _busy := false  # Einmal-Animation läuft
 var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
+var _talking := false
 
 
 func _ready() -> void:
@@ -44,7 +45,24 @@ func set_moving(moving: bool) -> void:
 		return
 	_moving = moving
 	if not _busy:
-		_animations.play("Walk" if moving else "Idle", 0.2)
+		_animations.play(_rest_animation(), 0.2)
+
+
+## Beim Sprechen "Idle_Talking" statt "Idle" (falls vorhanden)
+func set_talking(talking: bool) -> void:
+	if talking == _talking:
+		return
+	_talking = talking
+	if _animations != null and not _busy and not _moving:
+		_animations.play(_rest_animation(), 0.25)
+
+
+func _rest_animation() -> String:
+	if _moving:
+		return "Walk"
+	if _talking and _animations != null and _animations.has_animation("Idle_Talking"):
+		return "Idle_Talking"
+	return "Idle"
 
 
 ## Einmal-Animation (Angriff, Treffer, Rolle); danach zurück zu Laufen/Stehen.
@@ -71,7 +89,7 @@ func play_roll() -> void:
 func _on_animation_finished(_name: StringName) -> void:
 	_busy = false
 	if _animations != null:
-		_animations.play("Walk" if _moving else "Idle", 0.15)
+		_animations.play(_rest_animation(), 0.15)
 
 
 func _build_human() -> void:
