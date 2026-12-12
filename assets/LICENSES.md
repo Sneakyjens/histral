@@ -5,6 +5,7 @@ Alle Dateien hier sind CC0 (Public Domain). Neu laden: `powershell -File tools/f
 | Ordner | Quelle | Lizenz |
 |---|---|---|
 | `polyhaven/textures/` (1k: forrest_ground_01, rough_plaster_broken, weathered_planks, cobblestone_floor_01, aerial_grass_rock) | https://polyhaven.com | CC0, https://polyhaven.com/license |
+| `polyhaven/models/` (1k glTF: tree_stump_01/02, dead_tree_trunk_02, boulder_01, rock_07, rock_09, rock_moss_set_01, stone_01, fern_02, wooden_barrels_01, wine_barrel_01, wooden_crate_01/02, wooden_bucket_01, wooden_lantern_01, painted_wooden_bench) | https://polyhaven.com | CC0 |
 | `polyhaven/hdri/` (kloofendal_48d_partly_cloudy_puresky, 2k) | https://polyhaven.com | CC0 |
 | `quaternius/ual1_standard/` (Universal Animation Library, Standard: Puppe und 46 Animationen) | https://quaternius.com/packs/universalanimationlibrary.html | CC0, siehe `License.txt` im Ordner |
 

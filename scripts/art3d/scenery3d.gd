@@ -19,6 +19,7 @@ func _ready() -> void:
 		_build_house(house)
 	for tree: Vector2 in SCENERY_2D.TREES:
 		_build_tree(_ground(tree))
+	_build_props()
 	_build_borders()
 
 
@@ -197,3 +198,39 @@ func _material(albedo: Color, texture := "") -> StandardMaterial3D:
 	var repeat := 1.0 / float(TEXTURE_METERS.get(texture, 2.0))
 	material.uv1_scale = Vector3(repeat, repeat, repeat)
 	return material
+
+
+## Poly-Haven-Modelle (CC0) aus assets/polyhaven/models: [Name, x, z, Drehung in Grad, Radius für Kollision (0 = keine)]
+const MODEL_DIR := "res://assets/polyhaven/models/%s/%s.gltf"
+const PROPS := [
+	["wooden_barrels_01", -2.9, -2.9, 20, 0.5], ["wooden_crate_01", -5.9, -2.8, 8, 0.35], ["wooden_bucket_01", -5.3, -2.5, 0, 0.0],
+	["wooden_crate_02", 6.0, 2.1, -15, 0.35], ["wooden_crate_01", 6.5, 1.9, 40, 0.35], ["wooden_bucket_01", 4.1, 2.2, 0, 0.0],
+	["wine_barrel_01", 8.6, -6.6, 0, 0.45], ["wooden_crate_02", 5.8, -6.7, 25, 0.35],
+	["painted_wooden_bench", 1.2, -1.9, 0, 0.0], ["wooden_lantern_01", -1.0, 1.3, 0, 0.0],
+	["tree_stump_01", -2.4, 4.0, 0, 0.4], ["tree_stump_02", 3.5, 5.5, 70, 0.4], ["dead_tree_trunk_02", -6.5, 5.0, 30, 0.0],
+	["boulder_01", -8.0, -6.5, 0, 1.0], ["rock_07", 9.0, 2.0, 120, 0.6], ["rock_09", -9.5, 2.5, 200, 0.6],
+	["rock_moss_set_01", 2.0, -9.0, 0, 0.0], ["stone_01", -2.0, 7.0, 0, 0.4],
+	["fern_02", -9.0, -4.8, 0, 0.0], ["fern_02", -8.6, -2.4, 90, 0.0], ["fern_02", -7.6, 1.2, 180, 0.0],
+	["fern_02", 11.0, 2.2, 30, 0.0], ["fern_02", 10.8, 8.2, 250, 0.0], ["fern_02", 6.6, 3.6, 0, 0.0],
+]
+
+
+func _build_props() -> void:
+	for entry: Array in PROPS:
+		var path := MODEL_DIR % [entry[0], entry[0]]
+		if not ResourceLoader.exists(path):
+			continue
+		var model := (load(path) as PackedScene).instantiate() as Node3D
+		model.position = Vector3(entry[1], 0.0, entry[2])
+		model.rotation_degrees.y = entry[3]
+		add_child(model)
+		if entry[4] > 0.0:
+			var body := StaticBody3D.new()
+			body.position = model.position + Vector3(0, 0.5, 0)
+			var shape := CollisionShape3D.new()
+			var cylinder := CylinderShape3D.new()
+			cylinder.radius = entry[4]
+			cylinder.height = 1.0
+			shape.shape = cylinder
+			body.add_child(shape)
+			add_child(body)

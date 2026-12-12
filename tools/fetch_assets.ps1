@@ -46,4 +46,18 @@ function Get-Pack($name, $url) {
     Get-ChildItem -LiteralPath $final -Recurse -File | Where-Object { $_.Extension -in ".blend", ".fbx" } | Remove-Item -Force
 }
 Get-Pack "ual1_standard" "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
+# Modelle (1k, glTF mit Texturen). Bewusst keine Baeume: die Poly-Haven-Baeume sind hunderte MB gross.
+$models = "tree_stump_01", "tree_stump_02", "dead_tree_trunk_02", "boulder_01", "rock_07", "rock_09", "rock_moss_set_01",
+    "stone_01", "fern_02", "wooden_barrels_01", "wine_barrel_01", "wooden_crate_01", "wooden_crate_02",
+    "wooden_bucket_01", "wooden_lantern_01", "painted_wooden_bench"
+foreach ($id in $models) {
+    "Modell $id"
+    $files = Invoke-RestMethod -Uri "$api/$id" -UserAgent $ua
+    $gltf = $files.gltf.'1k'.gltf
+    $dir = "$root\assets\polyhaven\models\$id"
+    Get-File $gltf.url "$dir\$id.gltf"
+    foreach ($inc in $gltf.include.PSObject.Properties) {
+        Get-File $inc.Value.url "$dir\$($inc.Name)"
+    }
+}
 "fertig"
