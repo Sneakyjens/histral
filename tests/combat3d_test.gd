@@ -25,16 +25,20 @@ func _ready() -> void:
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	var wolf: Dictionary = combat.sim.enemies[0]
 	var coins := TradeRules.coins(World.state, World.content, "p1")
-	player.global_position = wolf["home"] + Vector3(-1.4, 0, 0)
+	player.global_position = wolf["pos"] + Vector3(-1.4, 0, 0)
 	player._figure.rotation.y = -PI / 2.0
 	await _frames(2)
 	for i in 3:
+		combat._attack_ready_msec = 0
+		player.global_position = wolf["pos"] + Vector3(-1.4, 0, 0)
 		combat.attack_local()
 		await get_tree().create_timer(0.7).timeout
-		player.global_position = wolf["home"] + Vector3(-1.4, 0, 0)
+		player.global_position = wolf["pos"] + Vector3(-1.4, 0, 0)
 		combat.sim.players["p1"]["invulnerable"] = 100.0
 	_check("wolf is dead after three hits", wolf["hp"] == 0)
 	_check("loot reached the wallet", TradeRules.coins(World.state, World.content, "p1") == coins + 3)
+	_check("dead wolf lies there for a moment", combat._views[0].visible)
+	await get_tree().create_timer(2.6).timeout
 	_check("wolf is hidden in the scene", not combat._views[0].visible)
 	# Tod: Spieler lässt sich beißen
 	combat.sim.players["p1"]["invulnerable"] = 0.0

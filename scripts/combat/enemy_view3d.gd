@@ -1,12 +1,20 @@
 class_name EnemyView3D
 extends Node3D
-## Darstellung eines Gegners (Wolf aus Grundformen) mit Namen und Leben. Position wird geglättet.
+## Darstellung eines Gegners (Wolf aus Grundformen) mit Namen und Leben.
+## Zeigt Treffer (Blitz), Ausholen (Ducken, dann Sprung) und Tod (Umfallen).
+
+const DEATH_VISIBLE_SECONDS := 2.0
 
 var target_position := Vector3.ZERO
 var _label := Label3D.new()
 var _body := Node3D.new()
+var _fur := StandardMaterial3D.new()
 var _name := "Wolf"
 var _max_hp := 30
+var _dead := false
+var _walk_phase := 0.0
+var _flash_tween: Tween
+var _pose_tween: Tween
 
 
 func setup(kind_name: String, max_hp: int) -> void:
@@ -16,16 +24,15 @@ func setup(kind_name: String, max_hp: int) -> void:
 
 func _ready() -> void:
 	add_child(_body)
-	var fur := StandardMaterial3D.new()
-	fur.albedo_color = Color(0.32, 0.31, 0.3)
-	fur.roughness = 1.0
-	_add_box(Vector3(0.45, 0.45, 1.0), Vector3(0, 0.62, 0), fur)  # Rumpf
-	_add_box(Vector3(0.32, 0.3, 0.38), Vector3(0, 0.78, -0.62), fur)  # Kopf
-	_add_box(Vector3(0.14, 0.12, 0.2), Vector3(0, 0.72, -0.9), fur)  # Schnauze
-	_add_box(Vector3(0.1, 0.1, 0.55), Vector3(0, 0.7, 0.72), fur)  # Schwanz
+	_fur.albedo_color = Color(0.32, 0.31, 0.3)
+	_fur.roughness = 1.0
+	_add_box(Vector3(0.45, 0.45, 1.0), Vector3(0, 0.62, 0))  # Rumpf
+	_add_box(Vector3(0.32, 0.3, 0.38), Vector3(0, 0.78, -0.62))  # Kopf
+	_add_box(Vector3(0.14, 0.12, 0.2), Vector3(0, 0.72, -0.9))  # Schnauze
+	_add_box(Vector3(0.1, 0.1, 0.55), Vector3(0, 0.7, 0.72))  # Schwanz
 	for x in [-0.15, 0.15]:
 		for z in [-0.35, 0.35]:
-			_add_box(Vector3(0.12, 0.42, 0.12), Vector3(x, 0.21, z), fur)
+			_add_box(Vector3(0.12, 0.42, 0.12), Vector3(x, 0.21, z))
 	_label.pixel_size = 0.004
 	_label.font_size = 48
 	_label.outline_size = 8
@@ -36,26 +43,79 @@ func _ready() -> void:
 	position = target_position
 
 
-func _add_box(size: Vector3, at: Vector3, material: Material) -> void:
+func _add_box(size: Vector3, at: Vector3) -> void:
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
 	mesh.mesh = box
-	mesh.material_override = material
+	mesh.material_override = _fur
 	mesh.position = at
 	_body.add_child(mesh)
 
 
 func show_state(pos: Vector3, hp: int, dead: bool) -> void:
-	visible = not dead
 	_label.text = "%s  %d/%d" % [_name, hp, _max_hp]
-	if pos.distance_to(target_position) > 0.01:
+	if dead and not _dead:
+		_die()
+	elif not dead and _dead:
+		_revive()
+	if not dead:
 		var flat := pos - target_position
 		flat.y = 0.0
-		if flat.length() > 0.02:
+		if flat.length() > 0.02 and (_pose_tween == null or not _pose_tween.is_running()):
 			_body.rotation.y = atan2(-flat.x, -flat.z)
 	target_position = pos
 
 
+func flash() -> void:
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_fur.albedo_color = Color(1.0, 0.25, 0.2)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_fur, "albedo_color", Color(0.32, 0.31, 0.3), 0.25)
+
+
+## Ausholen: duckt sich zurück und springt dann nach vorn (Zeit = Dauer des Ausholens)
+func windup(seconds: float) -> void:
+	if _dead:
+		return
+	if _pose_tween != null:
+		_pose_tween.kill()
+	_pose_tween = create_tween()
+	_pose_tween.tween_property(_body, "position:z", 0.3, seconds * 0.9)
+	_pose_tween.parallel().tween_property(_body, "rotation:x", -0.25, seconds * 0.9)
+	_pose_tween.tween_property(_body, "position:z", -0.45, 0.07)
+	_pose_tween.parallel().tween_property(_body, "rotation:x", 0.12, 0.07)
+	_pose_tween.tween_property(_body, "position:z", 0.0, 0.2)
+	_pose_tween.parallel().tween_property(_body, "rotation:x", 0.0, 0.2)
+
+
+func _die() -> void:
+	_dead = true
+	if _pose_tween != null:
+		_pose_tween.kill()
+	_label.visible = false
+	_pose_tween = create_tween()
+	_pose_tween.tween_property(_body, "rotation:z", PI / 2.0, 0.35)
+	_pose_tween.parallel().tween_property(_body, "position:y", -0.15, 0.35)
+	_pose_tween.tween_interval(DEATH_VISIBLE_SECONDS)
+	_pose_tween.tween_callback(func() -> void: visible = false)
+
+
+func _revive() -> void:
+	_dead = false
+	if _pose_tween != null:
+		_pose_tween.kill()
+	_body.rotation = Vector3.ZERO
+	_body.position = Vector3.ZERO
+	_label.visible = true
+	visible = true
+
+
 func _process(delta: float) -> void:
+	var before := position
 	position = position.lerp(target_position, minf(1.0, 12.0 * delta))
+	if not _dead and (_pose_tween == null or not _pose_tween.is_running()):
+		var speed := (position - before).length() / maxf(delta, 0.0001)
+		_walk_phase += delta * 11.0 * clampf(speed / 3.0, 0.0, 1.5)
+		_body.position.y = absf(sin(_walk_phase)) * 0.06 * clampf(speed, 0.0, 1.0)

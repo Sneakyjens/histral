@@ -12,6 +12,7 @@ var _label := Label3D.new()
 
 func _ready() -> void:
 	_figure.character = "player"
+	_figure.armed = true
 	add_child(_figure)
 	_label.pixel_size = 0.0045
 	_label.font_size = 56
@@ -37,3 +38,7 @@ func _process(delta: float) -> void:
 	var weight := minf(1.0, SMOOTHING * delta)
 	position = position.lerp(target_position, weight)
 	_figure.rotation.y = lerp_angle(_figure.rotation.y, target_yaw, weight)
+
+
+func figure() -> Figure3D:
+	return _figure

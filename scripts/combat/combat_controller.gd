@@ -17,6 +17,10 @@ var _max_hp := 50
 var _hud := Label.new()
 var _message := Label.new()
 var _clean_up_msec := 0
+var _attack_ready_msec := 0
+var _flash := ColorRect.new()  # roter Treffer-Schleier
+var _sounds := {}  # Name -> AudioStreamWAV
+var _speakers: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -25,6 +29,12 @@ func _ready() -> void:
 	_my_hp = _max_hp
 	_setup_hud.call_deferred()
 	Net.player_left.connect(_on_peer_left)
+	for kind in ["swing", "hit", "hurt", "roll", "die", "coin"]:
+		_sounds[kind] = Sfx.make(kind)
+	for i in 6:
+		var speaker := AudioStreamPlayer.new()
+		add_child(speaker)
+		_speakers.append(speaker)
 
 
 func _setup_hud() -> void:
@@ -42,14 +52,18 @@ func _setup_hud() -> void:
 	_message.add_theme_color_override("font_outline_color", Color.BLACK)
 	_message.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_message)
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.color = Color(0.8, 0.05, 0.05, 0.0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_flash)
 	_refresh_hud()
 
 
 func _refresh_hud() -> void:
-	_hud.text = "Health: %d/%d   (F or left click = attack)" % [_my_hp, _max_hp]
+	_hud.text = "Health: %d/%d   (F / left click = attack, Space = roll)" % [_my_hp, _max_hp]
 
 
-func _flash(text: String, color: Color) -> void:
+func _say(text: String, color: Color) -> void:
 	_message.text = text
 	_message.add_theme_color_override("font_color", color)
 	_clean_up_msec = Time.get_ticks_msec() + 2500
@@ -66,6 +80,8 @@ func _in_dialogue() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var attack := false
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE and not _in_dialogue():
+		roll_local()
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F:
 		attack = true
@@ -78,10 +94,35 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Angriff des lokalen Spielers
 func attack_local() -> void:
+	if Time.get_ticks_msec() < _attack_ready_msec:
+		return
+	_attack_ready_msec = Time.get_ticks_msec() + int(float(_config["player"]["cooldown"]) * 1000.0)
+	var player := _local_player()
+	if player != null and player.has_method("note_swing"):
+		player.note_swing()  # sofort zeigen, der Host entscheidet über den Treffer
+	_sound("swing")
 	if Net.role == Net.Role.CLIENT:
 		_rpc_attack.rpc_id(1)
 	elif sim != null:
 		sim.player_attack(Net.local_player_id())
+
+
+## Ausweichrolle des lokalen Spielers
+func roll_local() -> void:
+	var player := _local_player()
+	if player == null or not player.has_method("try_roll") or not player.try_roll():
+		return
+	_sound("roll")
+	if Net.role == Net.Role.CLIENT:
+		_rpc_roll.rpc_id(1)
+	elif sim != null:
+		sim.player_roll(Net.local_player_id())
+
+
+@rpc("any_peer", "reliable")
+func _rpc_roll() -> void:
+	if Net.role == Net.Role.HOST and sim != null and Net.players.has(multiplayer.get_remote_sender_id()):
+		sim.player_roll(Net.player_id_of(multiplayer.get_remote_sender_id()))
 
 
 @rpc("any_peer", "reliable")
@@ -104,6 +145,10 @@ func _physics_process(delta: float) -> void:
 		sim.enemy_died.connect(_on_enemy_died)
 		sim.player_died.connect(_on_player_died)
 		sim.player_hit.connect(_on_player_hit)
+		sim.player_swung.connect(func(who: String, hit: int) -> void: _emit_fx("swing", who, hit, 0))
+		sim.enemy_hit.connect(func(id: int, damage: int, by: String) -> void: _emit_fx("hit", by, id, damage))
+		sim.enemy_windup.connect(func(id: int) -> void: _emit_fx("windup", "", id, 0))
+		sim.player_rolled.connect(func(who: String) -> void: _emit_fx("roll", who, -1, 0))
 	_feed_positions()
 	sim.step(delta)
 	_apply_respawn()
@@ -164,7 +209,7 @@ func _rpc_teleport(pos: Vector3) -> void:
 	var player := _local_player()
 	if player != null and pos.is_finite():
 		player.global_position = pos
-	_flash("You were knocked out and wake up in the village.", Color(1, 0.6, 0.5))
+	_say("You were knocked out and wake up in the village.", Color(1, 0.6, 0.5))
 
 
 @rpc("authority", "unreliable")
@@ -175,7 +220,7 @@ func _rpc_state(enemies: Array, hp: Dictionary) -> void:
 
 @rpc("authority", "reliable")
 func _rpc_note(text: String) -> void:
-	_flash(text, Color(1, 0.9, 0.5))
+	_say(text, Color(1, 0.9, 0.5))
 
 
 func _set_my_hp(value: int) -> void:
@@ -199,12 +244,14 @@ func _show_enemies(list: Array) -> void:
 		_views[id].show_state(entry["pos"], int(entry["hp"]), entry["dead"])
 
 
-func _on_enemy_died(_enemy_id: int, killer: String, loot: int) -> void:
+func _on_enemy_died(enemy_id: int, killer: String, loot: int) -> void:
+	_emit_fx("died", killer, enemy_id, loot)
 	World.reward_coins(killer, loot, "kill")
 	_notify(killer, "The wolf is dead. You find %d coins." % loot)
 
 
 func _on_player_hit(player_id: String, damage: int) -> void:
+	_emit_fx("hurt", player_id, -1, damage)
 	_notify(player_id, "You are bitten (-%d)." % damage)
 
 
@@ -214,7 +261,7 @@ func _on_player_died(player_id: String) -> void:
 
 func _notify(player_id: String, text: String) -> void:
 	if player_id == Net.local_player_id():
-		_flash(text, Color(1, 0.9, 0.5))
+		_say(text, Color(1, 0.9, 0.5))
 	else:
 		var peer_id := _peer_of(player_id)
 		if peer_id > 0:
@@ -224,3 +271,95 @@ func _notify(player_id: String, text: String) -> void:
 func _on_peer_left(peer_id: int) -> void:
 	if sim != null:
 		sim.remove_player(Net.player_id_of(peer_id))
+
+
+# --- Effekte: Host löst aus, alle zeigen (Animation, Blitz, Zahl, Ton) ---
+
+func _emit_fx(kind: String, who: String, id: int, amount: int) -> void:
+	_play_fx(kind, who, id, amount)
+	if Net.role == Net.Role.HOST:
+		_rpc_fx.rpc(kind, who, id, amount)
+
+
+@rpc("authority", "reliable")
+func _rpc_fx(kind: String, who: String, id: int, amount: int) -> void:
+	_play_fx(kind, who, id, amount)
+
+
+func _figure_of(player_id: String) -> Figure3D:
+	if player_id == Net.local_player_id():
+		var player := _local_player()
+		return player.figure() if player != null and player.has_method("figure") else null
+	var sync := get_parent().get_node_or_null("PlayerSync") as PlayerSync
+	return sync.figure_of(player_id) if sync != null else null
+
+
+func _play_fx(kind: String, who: String, id: int, amount: int) -> void:
+	var me := who == Net.local_player_id()
+	var player := _local_player()
+	match kind:
+		"swing":
+			if not me:
+				var figure := _figure_of(who)
+				if figure != null:
+					figure.play_attack()
+		"hit":
+			var view: EnemyView3D = _views.get(id)
+			if view != null:
+				view.flash()
+				_damage_number(view.position, amount)
+			_sound("hit")
+			if me and player != null and player.has_method("shake"):
+				player.shake(0.05)
+		"windup":
+			var view: EnemyView3D = _views.get(id)
+			if view != null:
+				view.windup(float(_config["enemies"]["wolf"]["windup"]))
+		"roll":
+			if not me:
+				var figure := _figure_of(who)
+				if figure != null:
+					figure.play_roll()
+		"hurt":
+			var figure := _figure_of(who)
+			if figure != null:
+				figure.play_hit()
+			if me:
+				_sound("hurt")
+				var tween := create_tween()
+				_flash.color.a = 0.35
+				tween.tween_property(_flash, "color:a", 0.0, 0.35)
+				if player != null and player.has_method("shake"):
+					player.shake(0.12)
+		"died":
+			_sound("die")
+			if me:
+				_sound("coin")
+
+
+func _damage_number(at: Vector3, amount: int) -> void:
+	var label := Label3D.new()
+	label.text = str(amount)
+	label.font_size = 64
+	label.outline_size = 12
+	label.modulate = Color(1.0, 0.9, 0.3)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.006
+	get_parent().add_child(label)
+	label.global_position = at + Vector3(randf_range(-0.2, 0.2), 1.3, 0.0)
+	var tween := label.create_tween()
+	tween.tween_property(label, "global_position:y", label.global_position.y + 0.9, 0.7)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.7)
+	tween.tween_callback(label.queue_free)
+
+
+func _sound(kind: String) -> void:
+	if DisplayServer.get_name() == "headless" or not _sounds.has(kind):
+		return
+	for speaker in _speakers:
+		if not speaker.playing:
+			speaker.stream = _sounds[kind]
+			speaker.volume_db = -6.0
+			speaker.play()
+			return

@@ -40,10 +40,10 @@ func _ready() -> void:
 	_check("cooldown blocks a second hit", sim2.player_attack("p1") == -1 and w["hp"] == 20)
 	sim2.players["p1"]["invulnerable"] = 1000.0  # Wolf soll nicht stören
 	sim2.step(0.7)
-	sim2.set_player("p1", at, -PI / 2.0)
+	sim2.set_player("p1", w["pos"] + Vector3(-1.5, 0, 0), -PI / 2.0)
 	sim2.player_attack("p1")
 	sim2.step(0.7)
-	sim2.set_player("p1", at, -PI / 2.0)
+	sim2.set_player("p1", w["pos"] + Vector3(-1.5, 0, 0), -PI / 2.0)
 	sim2.player_attack("p1")
 	_check("third hit kills, loot goes to the killer", killed.size() == 1 and killed[0] == [0, "p1", 3])
 	_check("dead wolf cannot be hit again", w["hp"] == 0)
@@ -82,5 +82,58 @@ func _ready() -> void:
 		sim5.set_player("near", sim5.players["near"]["pos"], 0.0)
 		sim5.set_player("far", sim5.players["far"]["pos"], 0.0)
 	_check("wolf attacks the nearer player", sim5.hp_of("near") < 50 and sim5.hp_of("far") == 50)
+	# Rückstoß, Ausholen und Ausweichen
+	var sim6 := _sim()
+	var y := sim6.enemies[0]
+	var start: Vector3 = y["home"] + Vector3(-1.5, 0, 0)
+	sim6.set_player("p1", start, -PI / 2.0)
+	var swings := []
+	sim6.player_swung.connect(func(_p: String, hit: int) -> void: swings.append(hit))
+	var windups := []
+	sim6.enemy_windup.connect(func(id: int) -> void: windups.append(id))
+	sim6.player_attack("p1")
+	_check("swing is reported with the hit enemy", swings == [0])
+	_check("hit pushes the wolf back", (y["pos"] as Vector3).distance_to(y["home"]) > 0.6 and y["stagger"] > 0.0)
+	sim6.step(0.1)
+	sim6.set_player("p1", sim6.players["p1"]["pos"], PI / 2.0)  # wegdrehen: Fehlschlag
+	sim6.step(0.7)
+	sim6.player_attack("p1")
+	_check("a miss is reported as -1", swings.back() == -1)
+	# Wolf holt aus; Spieler rollt rechtzeitig weg
+	var sim7 := _sim()
+	var z := sim7.enemies[0]
+	sim7.set_player("p1", z["home"] + Vector3(-1.2, 0, 0), 0.0)
+	var rolled := []
+	sim7.player_rolled.connect(func(_p: String) -> void: rolled.append(true))
+	var waited := 0.0
+	while sim7.enemies[0]["windup"] <= 0.0 and waited < 5.0:
+		sim7.step(0.05)
+		sim7.set_player("p1", sim7.players["p1"]["pos"], 0.0)
+		waited += 0.05
+	_check("wolf winds up before it bites", sim7.enemies[0]["windup"] > 0.0 and sim7.hp_of("p1") == 50)
+	_check("roll works once, then waits", sim7.player_roll("p1") and not sim7.player_roll("p1") and rolled.size() == 1)
+	for i in 12:
+		sim7.step(0.05)
+	_check("rolled through the bite: no damage", sim7.hp_of("p1") == 50 and sim7.enemies[0]["windup"] < 0.0)
+	sim7.step(1.2)
+	_check("roll is ready again", sim7.player_roll("p1"))
+	# ohne Rolle beißt er
+	var sim8 := _sim()
+	var q := sim8.enemies[0]
+	sim8.set_player("p1", q["home"] + Vector3(-1.2, 0, 0), 0.0)
+	for i in 40:
+		sim8.step(0.05)
+		sim8.set_player("p1", sim8.players["p1"]["pos"], 0.0)
+	_check("without rolling the bite lands", sim8.hp_of("p1") == 44)
+	# Spieler hinter dem Rücken weg: Biss geht ins Leere
+	var sim9 := _sim()
+	var r := sim9.enemies[0]
+	sim9.set_player("p1", r["home"] + Vector3(-1.2, 0, 0), 0.0)
+	while sim9.enemies[0]["windup"] <= 0.0:
+		sim9.step(0.05)
+		sim9.set_player("p1", sim9.players["p1"]["pos"], 0.0)
+	sim9.set_player("p1", r["pos"] + Vector3(-4.0, 0, 0), 0.0)  # springt weit weg
+	sim9.step(0.5)
+	_check("stepping away during windup avoids the bite", sim9.hp_of("p1") == 50)
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

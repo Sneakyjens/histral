@@ -55,11 +55,11 @@ func _ready() -> void:
 		player.global_position = home + Vector3(-1.4, 0, 0)
 		player._figure.rotation.y = -PI / 2.0
 		await get_tree().create_timer(1.0).timeout
-		for i in 4:
+		for i in 6:
 			combat.attack_local()
 			await get_tree().create_timer(0.7).timeout
-			player.global_position = home + Vector3(-1.4, 0, 0)
-		var seen := await _wait_until(func() -> bool: return combat._views.has(1) and not combat._views[1].visible, 8.0)
+			player.global_position = combat._views[1].target_position + Vector3(-1.4, 0, 0) if combat._views.has(1) else home + Vector3(-1.4, 0, 0)
+		var seen := await _wait_until(func() -> bool: return combat._views.has(1) and combat._views[1]._dead, 8.0)
 		_check("client: sees the wolf die", seen)
 		var rich := await _wait_until(func() -> bool: return TradeRules.coins(World.state, World.content, Net.local_player_id()) == 13, 8.0)
 		_check("client: received the loot via snapshot", rich)

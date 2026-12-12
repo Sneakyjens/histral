@@ -7,6 +7,10 @@ extends RefCounted
 signal enemy_died(enemy_id: int, killer: String, loot_coins: int)
 signal player_died(player_id: String)
 signal player_hit(player_id: String, damage: int)
+signal player_swung(player_id: String, hit_enemy: int)  # hit_enemy = -1 bei Fehlschlag
+signal enemy_hit(enemy_id: int, damage: int, by: String)
+signal enemy_windup(enemy_id: int)
+signal player_rolled(player_id: String)
 
 var config: Dictionary
 var enemies: Array[Dictionary] = []  # {id, kind, pos, home, hp, cooldown, dead_for}
@@ -18,12 +22,12 @@ func _init(p_config: Dictionary) -> void:
 	for spawn: Dictionary in config["spawns"]:
 		var pos := _v(spawn["pos"])
 		var kind: Dictionary = config["enemies"][spawn["kind"]]
-		enemies.append({"id": enemies.size(), "kind": spawn["kind"], "pos": pos, "home": pos, "hp": int(kind["max_hp"]), "cooldown": 0.0, "dead_for": -1.0})
+		enemies.append({"id": enemies.size(), "kind": spawn["kind"], "pos": pos, "home": pos, "hp": int(kind["max_hp"]), "cooldown": 0.0, "dead_for": -1.0, "windup": -1.0, "stagger": 0.0, "target": ""})
 
 
 func set_player(player_id: String, pos: Vector3, facing_yaw: float) -> void:
 	if not players.has(player_id):
-		players[player_id] = {"pos": pos, "facing": facing_yaw, "hp": int(config["player"]["max_hp"]), "cooldown": 0.0, "invulnerable": 0.0}
+		players[player_id] = {"pos": pos, "facing": facing_yaw, "hp": int(config["player"]["max_hp"]), "cooldown": 0.0, "invulnerable": 0.0, "roll_cooldown": 0.0}
 	players[player_id]["pos"] = pos
 	players[player_id]["facing"] = facing_yaw
 
@@ -59,10 +63,19 @@ func player_attack(player_id: String) -> int:
 		if distance < best_distance:
 			best = enemy["id"]
 			best_distance = distance
+	player_swung.emit(player_id, best)
 	if best < 0:
 		return -1
 	var target := enemies[best]
 	target["hp"] = int(target["hp"]) - int(rules["damage"])
+	enemy_hit.emit(best, int(rules["damage"]), player_id)
+	# Rückstoß und kurze Benommenheit; ein Angriff in Vorbereitung wird unterbrochen
+	var push: Vector3 = (target["pos"] as Vector3) - (me["pos"] as Vector3)
+	push.y = 0.0
+	if push.length() > 0.001:
+		target["pos"] += push.normalized() * float(rules["knockback"])
+	target["stagger"] = float(rules["stagger"])
+	target["windup"] = -1.0
 	if int(target["hp"]) <= 0:
 		target["hp"] = 0
 		target["dead_for"] = 0.0
@@ -76,6 +89,7 @@ func step(delta: float) -> void:
 		var me: Dictionary = players[id]
 		me["cooldown"] = maxf(0.0, float(me["cooldown"]) - delta)
 		me["invulnerable"] = maxf(0.0, float(me["invulnerable"]) - delta)
+		me["roll_cooldown"] = maxf(0.0, float(me["roll_cooldown"]) - delta)
 	for enemy in enemies:
 		_step_enemy(enemy, delta)
 
@@ -90,6 +104,14 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 			enemy["dead_for"] = -1.0
 		return
 	enemy["cooldown"] = maxf(0.0, float(enemy["cooldown"]) - delta)
+	if float(enemy["stagger"]) > 0.0:
+		enemy["stagger"] = float(enemy["stagger"]) - delta
+		return
+	if float(enemy["windup"]) > 0.0:
+		enemy["windup"] = float(enemy["windup"]) - delta
+		if float(enemy["windup"]) <= 0.0:
+			_resolve_bite(enemy, kind)
+		return
 	var target_id := _nearest_target(enemy, float(kind["aggro"]))
 	var goal: Vector3 = enemy["home"]
 	if not target_id.is_empty():
@@ -104,8 +126,9 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 	if distance > float(kind["range"]) * 0.9:
 		enemy["pos"] += to_goal / distance * minf(float(kind["speed"]) * delta, distance)
 	elif float(enemy["cooldown"]) <= 0.0:
-		enemy["cooldown"] = float(kind["cooldown"])
-		_hurt_player(target_id, int(kind["damage"]))
+		enemy["windup"] = float(kind["windup"])
+		enemy["target"] = target_id
+		enemy_windup.emit(enemy["id"])
 
 
 ## Nächster Spieler im Aggro-Radius, aber nie in der sicheren Zone und nie zu weit vom Heimatplatz.
@@ -150,3 +173,26 @@ func enemy_snapshot() -> Array:
 
 static func _v(values: Array) -> Vector3:
 	return Vector3(float(values[0]), float(values[1]), float(values[2]))
+
+
+## Ausweichrolle: kurze Unverwundbarkeit, dann Wartezeit. Gibt true zurück, wenn sie gilt.
+func player_roll(player_id: String) -> bool:
+	var me: Dictionary = players.get(player_id, {})
+	if me.is_empty() or float(me["roll_cooldown"]) > 0.0:
+		return false
+	me["roll_cooldown"] = float(config["player"]["roll_cooldown"])
+	me["invulnerable"] = maxf(float(me["invulnerable"]), float(config["player"]["roll_invulnerable"]))
+	player_rolled.emit(player_id)
+	return true
+
+
+## Ende des Ausholens: trifft nur, wenn das Ziel noch nahe ist und nicht ausgewichen ist.
+func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
+	enemy["windup"] = -1.0
+	enemy["cooldown"] = float(kind["cooldown"])
+	var target_id: String = enemy["target"]
+	if not players.has(target_id):
+		return
+	var distance: float = ((players[target_id]["pos"] as Vector3) - (enemy["pos"] as Vector3)).length()
+	if distance <= float(kind["range"]) * float(kind["reach_factor"]):
+		_hurt_player(target_id, int(kind["damage"]))

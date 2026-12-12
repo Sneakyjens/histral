@@ -98,3 +98,11 @@ func remote_poses() -> Dictionary:
 		var remote: RemotePlayer3D = _remote[peer_id]
 		poses[Net.player_id_of(peer_id)] = {"pos": remote.target_position, "yaw": remote.target_yaw}
 	return poses
+
+
+## Figur eines anderen Spielers (für Angriffs- und Trefferanimationen)
+func figure_of(player_id: String) -> Figure3D:
+	for peer_id: int in _remote:
+		if Net.player_id_of(peer_id) == player_id:
+			return (_remote[peer_id] as RemotePlayer3D).figure()
+	return null

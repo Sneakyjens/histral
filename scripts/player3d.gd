@@ -7,6 +7,9 @@ const LOOK_SPEED := 0.005
 const TURN_SPEED := 10.0  # wie schnell sich die Figur zur Laufrichtung dreht
 const PITCH_LIMITS := Vector2(-1.2, -0.1)  # Blick nach unten (Radiant)
 const DISTANCE_LIMITS := Vector2(2.5, 10.0)
+const ROLL_SPEED := 8.5
+const ROLL_TIME := 0.42
+const ROLL_COOLDOWN_MSEC := 1100  # wie combat.json (roll_cooldown)
 
 var _yaw := 0.0
 var _pitch := -0.45
@@ -14,6 +17,12 @@ var _distance := 5.0
 var _figure := Figure3D.new()
 var _pivot := Node3D.new()
 var _arm := SpringArm3D.new()
+var _camera := Camera3D.new()
+var _roll_left := 0.0
+var _roll_direction := Vector3.ZERO
+var _roll_ready_msec := 0
+var _swing_until_msec := 0
+var _shake := 0.0
 
 
 func _ready() -> void:
@@ -28,6 +37,7 @@ func _ready() -> void:
 	add_child(shape)
 	_figure.color = Color(0.93, 0.75, 0.3)
 	_figure.character = "player"
+	_figure.armed = true
 	add_child(_figure)
 	# Kamera hängt an einem Arm, der vor Wänden und Bäumen zurückweicht
 	_pivot.position.y = 1.5
@@ -35,10 +45,10 @@ func _ready() -> void:
 	_arm.add_excluded_object(get_rid())
 	_arm.margin = 0.3
 	_pivot.add_child(_arm)
-	var camera := Camera3D.new()
-	camera.fov = 60.0
-	_arm.add_child(camera)
-	camera.make_current()
+
+	_camera.fov = 60.0
+	_arm.add_child(_camera)
+	_camera.make_current()
 	_apply_camera()
 
 
@@ -75,7 +85,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
-	velocity = direction * SPEED
+	if _roll_left > 0.0:
+		_roll_left -= delta
+		velocity = _roll_direction * ROLL_SPEED
+		move_and_slide()
+		_figure.rotation.y = atan2(-_roll_direction.x, -_roll_direction.z)
+		return
+	var slow := 0.45 if Time.get_ticks_msec() < _swing_until_msec else 1.0
+	velocity = direction * SPEED * slow
 	move_and_slide()
 	_figure.set_moving(direction.length() > 0.1)
 	if direction.length() > 0.1:
@@ -91,3 +108,42 @@ func _apply_camera() -> void:
 ## Pose für das Netz (PlayerSync)
 func network_pose() -> Dictionary:
 	return {"position": global_position, "yaw": _figure.rotation.y, "moving": velocity.length() > 0.1}
+
+
+func figure() -> Figure3D:
+	return _figure
+
+
+## Ausweichrolle in Laufrichtung (ohne Eingabe: Blickrichtung). Gibt false zurück, solange sie wartet.
+func try_roll() -> bool:
+	if _roll_left > 0.0 or Time.get_ticks_msec() < _roll_ready_msec:
+		return false
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
+	if direction.length() < 0.1:
+		direction = Vector3(-sin(_figure.rotation.y), 0.0, -cos(_figure.rotation.y))
+	_roll_direction = direction.normalized()
+	_roll_left = ROLL_TIME
+	_roll_ready_msec = Time.get_ticks_msec() + ROLL_COOLDOWN_MSEC
+	_figure.play_roll()
+	return true
+
+
+## Beim Schlagen kurz langsamer
+func note_swing() -> void:
+	_swing_until_msec = Time.get_ticks_msec() + 350
+	_figure.play_attack()
+
+
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
+
+func _process(delta: float) -> void:
+	if _shake > 0.001:
+		_camera.h_offset = randf_range(-_shake, _shake)
+		_camera.v_offset = randf_range(-_shake, _shake)
+		_shake = maxf(0.0, _shake - delta * 1.2)
+	elif _camera.h_offset != 0.0 or _camera.v_offset != 0.0:
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0

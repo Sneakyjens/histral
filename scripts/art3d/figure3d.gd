@@ -24,6 +24,8 @@ var _body_material: StandardMaterial3D  # nur Ersatzfigur
 var _mannequin_mesh: MeshInstance3D
 var _animations: AnimationPlayer
 var _moving := false
+var _busy := false  # Einmal-Animation läuft
+var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 
 
 func _ready() -> void:
@@ -41,7 +43,35 @@ func set_moving(moving: bool) -> void:
 	if _animations == null or moving == _moving:
 		return
 	_moving = moving
-	_animations.play("Walk" if moving else "Idle", 0.2)
+	if not _busy:
+		_animations.play("Walk" if moving else "Idle", 0.2)
+
+
+## Einmal-Animation (Angriff, Treffer, Rolle); danach zurück zu Laufen/Stehen.
+func play_once(animation_name: String, speed := 1.0) -> void:
+	if _animations == null or not _animations.has_animation(animation_name):
+		return
+	_busy = true
+	_animations.get_animation(animation_name).loop_mode = Animation.LOOP_NONE
+	_animations.play(animation_name, 0.06, speed)
+
+
+func play_attack() -> void:
+	play_once("Sword_Attack", 1.5)
+
+
+func play_hit() -> void:
+	play_once("Hit_Chest", 1.4)
+
+
+func play_roll() -> void:
+	play_once("Roll", 1.5)
+
+
+func _on_animation_finished(_name: StringName) -> void:
+	_busy = false
+	if _animations != null:
+		_animations.play("Walk" if _moving else "Idle", 0.15)
 
 
 func _build_human() -> void:
@@ -69,9 +99,12 @@ func _start_animations() -> void:
 	for animation_name: String in LOOPING:
 		if _animations.has_animation(animation_name):
 			_animations.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
+	_animations.animation_finished.connect(_on_animation_finished)
 	_animations.play("Idle")
 	# Nicht alle im Gleichschritt
 	_animations.seek(randf() * _animations.current_animation_length)
+	if armed:
+		_attach_sword()
 
 
 func _build_mannequin() -> void:
@@ -169,3 +202,37 @@ func _mute_clothes(model: Node) -> void:
 					tinted.albedo_color = CLOTHES_TINTS.get(character, Color(0.7, 0.62, 0.52))
 					mesh_instance.set_surface_override_material(0, tinted)
 				break
+
+
+## Schwert aus Grundformen an der rechten Hand (Skelett der Figur)
+func _attach_sword() -> void:
+	var skeleton := find_child("GeneralSkeleton", true, false) as Skeleton3D
+	if skeleton == null:
+		skeleton = find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton == null or skeleton.find_bone("RightHand") < 0:
+		return
+	var attachment := BoneAttachment3D.new()
+	attachment.bone_name = "RightHand"
+	skeleton.add_child(attachment)
+	var sword := Node3D.new()
+	sword.rotation_degrees = Vector3(0, 0, 0)
+	attachment.add_child(sword)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.72, 0.74, 0.78)
+	steel.metallic = 0.8
+	steel.roughness = 0.35
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.35, 0.22, 0.12)
+	_sword_part(sword, Vector3(0.05, 0.8, 0.014), Vector3(0, 0.55, 0), steel)  # Klinge
+	_sword_part(sword, Vector3(0.22, 0.035, 0.04), Vector3(0, 0.13, 0), wood)  # Parierstange
+	_sword_part(sword, Vector3(0.035, 0.16, 0.035), Vector3(0, 0.03, 0), wood)  # Griff
+
+
+func _sword_part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = material
+	mesh.position = at
+	parent.add_child(mesh)
