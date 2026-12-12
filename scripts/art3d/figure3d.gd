@@ -1,10 +1,12 @@
 class_name Figure3D
 extends Node3D
-## 3D-Figur. Mit den Quaternius-Dateien (assets/quaternius/ual1_standard, CC0) ist es
-## eine animierte Puppe mit Skelett, sonst eine einfache Figur aus Grundformen.
-## Die Spiellogik kennt nur "color" und set_moving().
+## 3D-Figur, drei Stufen: (1) MakeHuman-Mensch (assets/characters/<name>.glb) mit Quaternius-Animationen,
+## (2) Quaternius-Puppe, (3) Grundformen. Beide Skelette werden beim Import auf das Godot-Humanoid-Profil
+## umbenannt (siehe tools/blender/README), darum passen die Animationen. Spiellogik kennt nur "color", "character", set_moving().
 
+const CHARACTER_DIR := "res://assets/characters/%s.glb"
 const MANNEQUIN := "res://assets/quaternius/ual1_standard/Godot/AnimationLibrary_Godot_Standard.glb"
+const TOE_HEIGHT := 0.03  # Zehenknochen liegen etwa so hoch über dem Boden
 const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
@@ -12,6 +14,7 @@ const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 		color = value
 		_apply_color()
 
+var character := ""  # vor add_child setzen
 var _body_material: StandardMaterial3D  # nur Ersatzfigur
 var _mannequin_mesh: MeshInstance3D
 var _animations: AnimationPlayer
@@ -19,14 +22,16 @@ var _moving := false
 
 
 func _ready() -> void:
-	if ResourceLoader.exists(MANNEQUIN):
+	if character != "" and ResourceLoader.exists(CHARACTER_DIR % character) and ResourceLoader.exists(MANNEQUIN):
+		_build_human()
+	elif ResourceLoader.exists(MANNEQUIN):
 		_build_mannequin()
 	else:
 		_build_primitive()
 	_apply_color()
 
 
-## Laufen oder Stehen (nur mit Puppe sichtbar)
+## Laufen oder Stehen (nur mit Skelett sichtbar)
 func set_moving(moving: bool) -> void:
 	if _animations == null or moving == _moving:
 		return
@@ -34,18 +39,42 @@ func set_moving(moving: bool) -> void:
 	_animations.play("Walk" if moving else "Idle", 0.2)
 
 
-func _build_mannequin() -> void:
-	var model := (load(MANNEQUIN) as PackedScene).instantiate() as Node3D
+func _build_human() -> void:
+	var model := (load(CHARACTER_DIR % character) as PackedScene).instantiate() as Node3D
 	model.rotation.y = PI  # Modelle blicken nach +z, wir laufen entlang -z
 	add_child(model)
-	_mannequin_mesh = model.find_child("Mannequin", true, false) as MeshInstance3D
-	_animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	# Der Export setzt die Figur um die Huefthoehe zu tief: Sohle (Zehenknochen) auf y=0 stellen
+	var skeleton := model.find_child("GeneralSkeleton", true, false) as Skeleton3D
+	if skeleton != null:
+		var toes := skeleton.find_bone("LeftToes")
+		model.position.y = TOE_HEIGHT - skeleton.get_bone_global_rest(toes).origin.y
+	# Animationen der Puppe auf das gleichnamige Humanoid-Skelett der Figur anwenden
+	var source := (load(MANNEQUIN) as PackedScene).instantiate()
+	var source_player := source.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_animations = AnimationPlayer.new()
+	model.add_child(_animations)
+	_animations.root_node = _animations.get_path_to(model)
+	_animations.add_animation_library("", _library_for_humans(source_player.get_animation_library("")))
+	source.free()
+	_start_animations()
+
+
+func _start_animations() -> void:
 	for animation_name: String in LOOPING:
 		if _animations.has_animation(animation_name):
 			_animations.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
 	_animations.play("Idle")
 	# Nicht alle im Gleichschritt
 	_animations.seek(randf() * _animations.current_animation_length)
+
+
+func _build_mannequin() -> void:
+	var model := (load(MANNEQUIN) as PackedScene).instantiate() as Node3D
+	model.rotation.y = PI
+	add_child(model)
+	_mannequin_mesh = model.find_child("Mannequin", true, false) as MeshInstance3D
+	_animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_start_animations()
 
 
 func _apply_color() -> void:
@@ -95,3 +124,29 @@ func _material(albedo: Color) -> StandardMaterial3D:
 	material.albedo_color = albedo
 	material.roughness = 1.0
 	return material
+
+
+## Kopie der Puppen-Animationen ohne Positionsspuren: sonst übernimmt die Figur
+## die Maße der Puppe (Hüfte säße zu tief, Arme verzerren sich).
+func _library_for_humans(source: AnimationLibrary) -> AnimationLibrary:
+	var result := AnimationLibrary.new()
+	for animation_name in source.get_animation_list():
+		var animation := source.get_animation(animation_name).duplicate() as Animation
+		for track in range(animation.get_track_count() - 1, -1, -1):
+			var bone_path := str(animation.track_get_path(track))
+			if _is_finger(bone_path):
+				animation.remove_track(track)
+				continue
+			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
+				continue
+			animation.remove_track(track)
+		result.add_animation(animation_name, animation)
+	return result
+
+
+## Finger verzerren sich bei dieser Figur noch, darum bleiben sie in Ruhestellung
+func _is_finger(track_path: String) -> bool:
+	for name_part in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+		if name_part in track_path.get_slice(":", 1):
+			return true
+	return false

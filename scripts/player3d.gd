@@ -27,6 +27,7 @@ func _ready() -> void:
 	shape.position.y = 0.6
 	add_child(shape)
 	_figure.color = Color(0.93, 0.75, 0.3)
+	_figure.character = "player"
 	add_child(_figure)
 	# Kamera hängt an einem Arm, der vor Wänden und Bäumen zurückweicht
 	_pivot.position.y = 1.5

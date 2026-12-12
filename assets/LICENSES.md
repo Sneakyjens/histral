@@ -9,3 +9,11 @@ Alle Dateien hier sind CC0 (Public Domain). Neu laden: `powershell -File tools/f
 | `quaternius/ual1_standard/` (Universal Animation Library, Standard: Puppe und 46 Animationen) | https://quaternius.com/packs/universalanimationlibrary.html | CC0, siehe `License.txt` im Ordner |
 
 Blender- und FBX-Dateien wurden entfernt (stören den Godot-Import, werden nicht gebraucht).
+
+## Menschen (assets/characters/*.glb)
+
+Erzeugt mit `tools/blender/make_characters.py` (Blender 5.3 + MPFB2/MakeHuman). Verwendet wurden nur CC0-Teile des Pakets
+"MakeHuman system assets" (Körper, Haut, Augen, Augenbrauen, Haare, Kleidung, Schuhe), https://static.makehumancommunity.org/about/license.html.
+Das Paket selbst liegt nicht im Repo; es wird nach `%APPDATA%\Blender Foundation\Blender\5.3\extensions\.user\blender_org\mpfb\data` entpackt.
+Blender und MPFB2 sind nur Werkzeuge (GPL), ihre Lizenz gilt nicht für die erzeugten Figuren.
+Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Dateien (`tools/bonemap_*.tres`).

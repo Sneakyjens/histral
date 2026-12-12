@@ -22,6 +22,7 @@ func _ready() -> void:
 	add_child(_actor)
 	_actor.load_profile(data_path)
 	_figure.color = _actor.color
+	_figure.character = _actor.id
 	add_child(_figure)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
