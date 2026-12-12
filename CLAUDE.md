@@ -1,6 +1,6 @@
 # Projekt: „Das Tal, das sich erinnert“ (Arbeitstitel)
 
-KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
+KI-gestütztes 2D-Spiel (3D-Probelauf läuft) mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
 - Konzept, Architektur, Risiken: [docs/konzept.md](docs/konzept.md)
 - Fahrplan: [docs/fahrplan.md](docs/fahrplan.md)
 
@@ -64,4 +64,5 @@ KI-gestütztes 2D-Spiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langf
 - Erinnerung: NPCs wissen, wie oft man da war und was man zuletzt sagte (`world.v2`, Prompt `npc_dialogue.v3`); Zurufe beim Vorbeigehen (`NpcView.bark`); Protokoll-Auswertung `tests/playtest_report.tscn`. Offline-Tests grün, `prompt_runner` 18/18, `playthrough_live_test` bestanden
 - `tools/check.ps1` nur über PowerShell starten; aus Git Bash wartet es endlos auf Eingabe
 - **Spaß-Test bestanden** (Meldung des Entwicklers, 09.12.2026): Phase 3 abgeschlossen
-- **Nächster Schritt:** Meilenstein Grafikstil (Kachelgröße, Perspektive, Stilrichtung, Bezugsquelle der Assets), vor Phase 4 (Dorf) laut `docs/fahrplan.md`
+- **3D-Probelauf gebaut** (Entscheidung und Messwerte in `docs/konzept.md`, Abschnitt „Darstellung in 3D“): `scenes/main3d.tscn` (in Godot öffnen, F6), Grundformen, gleiche NPCs/Gerüchte/Stimme. `scripts/npc/npc_actor.gd` = Verhalten ohne Darstellung, `npc.gd` (2D) und `npc3d.gd` (3D) nur Anzeige. F3 = FPS und Grafikspeicher. Test: `tests/flow3d_test.tscn`, Bild: `tests/screenshot3d.tscn`
+- **Nächster Schritt:** Entwickler spielt `main3d.tscn` und entscheidet: 3D weiterverfolgen? Dann CC0-Modelle (KayKit/Quaternius, Download nur nach Rückfrage) statt Grundformen, Kameraperspektive festlegen

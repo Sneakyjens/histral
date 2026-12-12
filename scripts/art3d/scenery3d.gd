@@ -1,0 +1,160 @@
+extends Node3D
+## Vorläufige 3D-Landschaft aus Grundformen (Low-Poly-Platzhalter). Nimmt die
+## Orte aus der 2D-Landschaft (1 Meter = 50 Pixel), damit beide Welten gleich sind.
+
+const SCENERY_2D := preload("res://scripts/art/scenery.gd")
+const SCALE := 1.0 / 50.0
+const WALL_HEIGHT := 1.6
+const PATH_COLOR := Color(0.62, 0.52, 0.36)
+
+
+func _ready() -> void:
+	_build_light()
+	_box(Vector3(0, -0.05, 0), Vector3(40, 0.1, 40), Color(0.32, 0.55, 0.3), false)
+	_build_paths()
+	for house: Array in SCENERY_2D.HOUSES:
+		_build_house(house)
+	for tree: Vector2 in SCENERY_2D.TREES:
+		_build_tree(_ground(tree))
+	_build_borders()
+
+
+func _ground(point: Vector2) -> Vector3:
+	return Vector3(point.x * SCALE, 0.0, point.y * SCALE)
+
+
+func _build_light() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -35, 0)
+	sun.shadow_enabled = true
+	sun.light_energy = 0.8
+	add_child(sun)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.55, 0.72, 0.9)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.75, 0.8, 0.9)
+	environment.ambient_light_energy = 0.6
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+
+
+func _build_paths() -> void:
+	for end: Vector2 in SCENERY_2D.PATH_ENDS:
+		var to := _ground(end)
+		var path := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.68, 0.02, to.length())
+		path.mesh = mesh
+		path.material_override = _material(PATH_COLOR)
+		path.position = to / 2.0 + Vector3(0, 0.01, 0)
+		path.rotation.y = atan2(to.x, to.z)
+		add_child(path)
+		_disc(to, 0.44)
+	_disc(Vector3.ZERO, 1.2)  # Dorfplatz
+
+
+func _disc(at: Vector3, radius: float) -> void:
+	var disc := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = 0.02
+	mesh.radial_segments = 16
+	disc.mesh = mesh
+	disc.material_override = _material(PATH_COLOR)
+	disc.position = at + Vector3(0, 0.01, 0)
+	add_child(disc)
+
+
+func _build_house(house: Array) -> void:
+	var center := _ground(house[0])
+	var size: Vector2 = house[1] * SCALE
+	var wall: Color = house[2]
+	_box(center + Vector3(0, WALL_HEIGHT / 2.0, 0), Vector3(size.x, WALL_HEIGHT, size.y), wall, true)
+	# Dach: Prisma, Firstrichtung entlang x
+	var roof := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(size.y + 0.5, 1.0, size.x + 0.5)
+	roof.mesh = prism
+	roof.material_override = _material(house[3])
+	roof.position = center + Vector3(0, WALL_HEIGHT + 0.5, 0)
+	roof.rotation.y = PI / 2.0
+	add_child(roof)
+	_box(center + Vector3(0, 0.3, size.y / 2.0 + 0.02), Vector3(0.44, 0.6, 0.05), wall.darkened(0.55), false)
+	var sign_label := Label3D.new()
+	sign_label.text = house[4]
+	sign_label.position = center + Vector3(0, WALL_HEIGHT * 0.78, size.y / 2.0 + 0.04)
+	sign_label.pixel_size = 0.008
+	sign_label.font_size = 40
+	sign_label.outline_size = 8
+	add_child(sign_label)
+
+
+func _build_tree(at: Vector3) -> void:
+	_mesh_at(_cylinder(0.12, 0.12, 0.9), at + Vector3(0, 0.45, 0), Color(0.36, 0.25, 0.15))
+	_mesh_at(_cylinder(0.0, 0.65, 1.5), at + Vector3(0, 1.5, 0), Color(0.16, 0.36, 0.2))
+	_mesh_at(_cylinder(0.0, 0.48, 1.2), at + Vector3(0, 2.1, 0), Color(0.22, 0.45, 0.24))
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.0, 0)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.25
+	cylinder.height = 2.0
+	shape.shape = cylinder
+	body.add_child(shape)
+	add_child(body)
+
+
+## Unsichtbare Wände am Kartenrand
+func _build_borders() -> void:
+	for side in [Vector3(21, 1, 0), Vector3(-21, 1, 0), Vector3(0, 1, 21), Vector3(0, 1, -21)]:
+		var body := StaticBody3D.new()
+		body.position = side
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2, 4, 44) if side.x != 0 else Vector3(44, 4, 2)
+		shape.shape = box
+		body.add_child(shape)
+		add_child(body)
+
+
+func _box(at: Vector3, size: Vector3, color: Color, blocks: bool) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	_mesh_at(mesh, at, color)
+	if not blocks:
+		return
+	var body := StaticBody3D.new()
+	body.position = at
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+
+func _cylinder(top: float, bottom: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 7
+	return mesh
+
+
+func _mesh_at(mesh: Mesh, at: Vector3, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _material(color)
+	instance.position = at
+	add_child(instance)
+
+
+func _material(albedo: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = albedo
+	material.roughness = 1.0
+	return material

@@ -107,6 +107,15 @@ Ein Tal, ein Dorf, ~10 KI-Bewohner. Keine klassischen Quests, keine Ausrufezeich
 - Gemessen: Prompt v3 18/18 (davon „erinnert sich an die Ziege“ 3/3), Median ca. 0,5 s
 - Restrisiko: Worte des Spielers stehen jetzt im System-Prompt. Anführungs- und Klammerzeichen werden entfernt, der Prompt erklärt sie zu Zitaten; Aktionen prüft weiterhin der Validator
 
+## Darstellung in 3D, Stand 09.12.2026
+Wunsch des Entwicklers: 3D-Welt, langfristig MMO. Entscheidungsvorlage des `architect`:
+- **Engine bleibt Godot 4.** Die Ordner `scripts/world|ai|speech|voice`, `data/` und `tests/` enthalten keine 2D-Typen. Unity/Unreal wären Neubau (grob 3–6 Monate bis zum heutigen Stand, geschätzt)
+- **Stil:** Low-Poly, feste schräge Draufsicht. Assets nur CC0 (KayKit, Quaternius, Kenney). Mixamo meiden (Adobe-Bedingungen zu KI/ML unklar)
+- **Trennung:** Verhalten eines NPCs steckt in `NpcActor` (ohne Darstellung), `npc.gd` (2D) und `npc3d.gd` (3D) zeigen es nur an
+- **MMO** ist eine eigene, spätere Entscheidung: erst 3D-Dorf allein, dann Simulationskern, der nur Befehle annimmt und Ereignisse ausgibt, dann Koop mit Host (2–4 Spieler), Server erst danach. Tausende Spieler sind solo nicht realistisch
+- **3D-Probelauf** (`scenes/main3d.tscn`, Grundformen): gleiche drei NPCs, Gerüchte, Stimme, Chronik. Messung (RTX 5070, Compatibility-Renderer, F3 zeigt Werte): 60 FPS, Spiel selbst 28 MB Grafikspeicher laut Godot. Gesamte Karte mit Ollama + Whisper + TTS + Spiel: 11,6 von 12,2 GB belegt, davon ca. 4,1 GB schon vor dem Start durch andere Programme (Browser, WoW u. a.). Es passt, ist aber eng. Offen: Messung mit echtem Gespräch und mit Forward+-Renderer
+- Offene Fragen für den Entwickler: Kameraperspektive, Ziel-Hardware der Spieler (8-GB-Karten brauchen kleineres Modell oder Server-KI), ob die Solo-V1 vor dem Online-Teil bleibt
+
 ## Bekannte Risiken
 - MMO als Erstprojekt zu groß → Solo-V1
 - Zu viele Mechaniken → Kern = Sprache + Gerüchte + Chronik, Rest optional

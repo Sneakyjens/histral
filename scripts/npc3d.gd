@@ -1,0 +1,104 @@
+extends StaticBody3D
+## NPC in 3D: nur Darstellung (Figur, Schilder über dem Kopf).
+## Das Verhalten steckt im NpcActor, den 2D und 3D gemeinsam nutzen.
+
+@export_file("*.json") var data_path: String = ""
+
+const ZONE_RADIUS := 1.4  # 2D: 70 Pixel
+
+var _actor := NpcActor.new()
+var _brain: NpcBrain:
+	get:
+		return _actor.brain
+
+var _figure := Figure3D.new()
+var _prompt := _label("E: talk", 2.7, 36)
+var _name_tag := _label("", 2.15, 40)
+var _cue := _label("!", 2.7, 64)
+var _bark := _label("", 3.7, 36)
+
+
+func _ready() -> void:
+	add_child(_actor)
+	_actor.load_profile(data_path)
+	_figure.color = _actor.color
+	add_child(_figure)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.2
+	shape.shape = capsule
+	shape.position.y = 0.6
+	add_child(shape)
+	_build_zone()
+	_name_tag.text = _actor.display_name
+	_prompt.hide()
+	_cue.hide()
+	_cue.position.x = 0.5
+	_cue.modulate = Color(1, 0.85, 0.3)
+	_bark.hide()
+	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bark.width = 420.0
+	_bark.modulate = Color(1, 0.96, 0.82)
+	for label: Label3D in [_prompt, _name_tag, _cue, _bark]:
+		add_child(label)
+	_actor.mood_changed.connect(_show_mood)
+	_actor.news_heard.connect(_show_cue)
+	_actor.barked.connect(_show_bark)
+	_show_mood()
+
+
+func _process(_delta: float) -> void:
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	_prompt.visible = _actor.in_range and box != null and not box.is_open
+	if box != null and box.is_open:
+		_bark.hide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _actor.in_range and event.is_action_pressed("interact") and _actor.interact():
+		get_viewport().set_input_as_handled()
+
+
+func _build_zone() -> void:
+	var zone := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = ZONE_RADIUS
+	shape.shape = sphere
+	zone.add_child(shape)
+	add_child(zone)
+	zone.body_entered.connect(func(body: Node3D) -> void:
+		if body.is_in_group("player"):
+			_actor.player_entered())
+	zone.body_exited.connect(func(body: Node3D) -> void:
+		if body.is_in_group("player"):
+			_actor.player_exited())
+
+
+func _show_mood() -> void:
+	_name_tag.modulate = Color(1.0, 0.35, 0.3) if _actor.is_hostile() else Color.WHITE
+
+
+func _show_cue() -> void:
+	_cue.show()
+	get_tree().create_timer(3.0).timeout.connect(_cue.hide)
+
+
+func _show_bark(line: String) -> void:
+	_bark.text = line
+	_bark.show()
+	get_tree().create_timer(3.0).timeout.connect(_bark.hide)
+
+
+static func _label(text: String, height: float, size: int) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.position.y = height
+	label.pixel_size = 0.008
+	label.font_size = size
+	label.outline_size = 10
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.render_priority = 1
+	return label
