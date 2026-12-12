@@ -39,6 +39,7 @@ func _ready() -> void:
 		if saved != null:
 			state = saved
 			play_log.write("loaded save (%d events)" % state.events.size())
+	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
 	add_child(_clock)
 	_clock.timeout.connect(advance)
 	_clock.start(float(content.rules.get("tick_seconds", 20)))
@@ -50,6 +51,7 @@ func reset() -> void:
 	if DisplayServer.get_name() != "headless":
 		state.seed = randi()
 	state.set_initial_relations(content.rules.get("relations", {}))
+	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
 
 
 ## Spielstand löschen und von vorn beginnen (F10).
@@ -77,6 +79,7 @@ func advance() -> void:
 	var before := state.events.size()
 	RumorSpread.tick(state, content)
 	_report(before)
+	changed.emit()  # Natur wächst jeden Takt (Darstellung liest state.flora)
 
 
 ## Einziger Eingang für Änderungen durch Spieler (später: Befehle übers Netz).

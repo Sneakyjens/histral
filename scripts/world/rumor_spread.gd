@@ -10,6 +10,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 	Economy.tick(state, content)
 	SituationRules.tick(state, content)
 	PromiseRules.tick(state, content)
+	Ecology.tick(state, int(content.rules.get("day_ticks", 36)))
 	var plans: Array = []
 	var ids: Array = content.npcs.keys()
 	ids.sort()

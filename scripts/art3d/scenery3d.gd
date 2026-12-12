@@ -470,28 +470,7 @@ func _build_well(at: Vector3) -> void:
 func _build_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90210
-	var placed: Array[Vector2] = []
-	var tries := 0
-	while placed.size() < FOREST_TREES and tries < 6000:
-		tries += 1
-		var x := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
-		var z := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
-		var d := Terrain3D.ring_distance(x, z)
-		if d < 25.0 or d > FOREST_RADIUS or Terrain3D.slope(x, z) > 0.9:
-			continue  # Dorf bleibt frei, nicht an Steilwänden
-		var density := 0.35 + 0.65 * smoothstep(25.0, 45.0, d)
-		if rng.randf() > density:
-			continue
-		var at := Vector2(x, z)
-		var crowded := false
-		for other in placed:
-			if other.distance_squared_to(at) < 12.0:
-				crowded = true
-				break
-		if crowded:
-			continue
-		placed.append(at)
-		_nature_tree(Vector3(x, Terrain3D.height(x, z), z), rng.randf_range(0.85, 1.35))
+	add_child(FloraView.new())  # Wald kommt aus dem Weltzustand (Ecology)
 	# einige gesetzte Bäume am Dorfrand (außerhalb des Platzes)
 	for spot: Vector2 in [Vector2(-13, -9), Vector2(14, 12), Vector2(-15, 10), Vector2(16, -6), Vector2(0, -15), Vector2(-8, 16)]:
 		_nature_tree(Vector3(spot.x, 0.0, spot.y), rng.randf_range(0.8, 1.0))
