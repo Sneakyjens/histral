@@ -80,10 +80,11 @@ func _on_quest_event(quest_id: String, status: String) -> void:
 
 # --- Münzen und Gegenstände (unten links) ---
 
-var _bag := HudLabel.new(16, Color(1, 0.9, 0.55))
+var _bag := HudLabel.new(17, Color(1, 0.9, 0.55))
 
 
 func _setup_bag() -> void:
+	_bag.plain = true
 	$HUD.add_child(_bag)
 	_bag.add_to_group("hud_bottom")
 	_bag.place(Control.PRESET_BOTTOM_LEFT, Vector2(16, 16))

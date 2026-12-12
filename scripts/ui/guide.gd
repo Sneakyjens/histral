@@ -15,6 +15,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 	_hint.place(Control.PRESET_CENTER_BOTTOM, Vector2(0, 150))
+	_quests.frame_alpha = 0.5
 	add_child(_quests)
 	_quests.place(Control.PRESET_TOP_RIGHT, Vector2(16, 16))
 	World.changed.connect(_refresh)

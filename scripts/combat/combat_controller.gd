@@ -19,7 +19,7 @@ const AIM_RANGE := 3.4  # so weit zieht der Schlag zum Gegner
 const AIM_COS := -0.2  # etwa 100 Grad um die Blickrichtung
 var _max_hp := 50
 var _bar := ProgressBar.new()
-var _hud := HudLabel.new(14, Color(0.8, 0.78, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
+var _hud := HudLabel.new(15, Color(0.85, 0.8, 0.68), HORIZONTAL_ALIGNMENT_RIGHT)
 var _message := HudLabel.new(20, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
 var _bar_text := Label.new()
 var _clean_up_msec := 0
@@ -48,22 +48,23 @@ func _setup_hud() -> void:
 	var layer := get_parent().get_node_or_null("HUD")
 	if layer == null:
 		return
+	_hud.plain = true
 	layer.add_child(_hud)
 	_hud.add_to_group("hud_bottom")
 	_hud.place(Control.PRESET_BOTTOM_RIGHT, Vector2(16, 16))
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_bar.position = Vector2(16, -112)
-	_bar.custom_minimum_size = Vector2(280, 24)
+	_bar.position = Vector2(20, -84)
+	_bar.custom_minimum_size = Vector2(240, 14)
 	_bar.show_percentage = false
 	_bar.max_value = 100.0
-	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.8, 0.18, 0.16)))
+	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.62, 0.16, 0.13)))
 	_bar.add_theme_stylebox_override("background", _box_style(Color(0.07, 0.06, 0.05, 0.8), true))
 	layer.add_child(_bar)
 	_bar.add_to_group("hud_bottom")
 	_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bar_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bar_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bar_text.add_theme_font_size_override("font_size", 14)
+	_bar_text.add_theme_font_size_override("font_size", 12)
 	_bar_text.add_theme_color_override("font_outline_color", Color.BLACK)
 	_bar_text.add_theme_constant_override("outline_size", 4)
 	_bar.add_child(_bar_text)
@@ -80,6 +81,9 @@ func _refresh_hud() -> void:
 	_bar.max_value = _max_hp
 	_bar.value = _my_hp
 	_bar_text.text = "%d / %d" % [_my_hp, _max_hp]
+	# voll = ruhig: Balken blass, Zahl nur bei Schaden
+	_bar_text.visible = _my_hp < _max_hp
+	_bar.modulate.a = 0.5 if _my_hp >= _max_hp else 1.0
 	_hud.text = "F attack   Space roll   Q eat   E talk   J chronicle   Esc menu"
 
 

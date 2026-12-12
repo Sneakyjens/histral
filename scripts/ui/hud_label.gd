@@ -20,6 +20,10 @@ var _font_size := 18
 var _color := Color(0.96, 0.93, 0.82)
 var _align := HORIZONTAL_ALIGNMENT_LEFT
 var _min_width := 0.0
+## true: keine Karte, nur Schrift mit Umriss (für Nebensächliches)
+var plain := false
+## Deckkraft der Karte
+var frame_alpha := 0.82
 
 
 func _init(font_size: int = 18, color: Color = Color(0.96, 0.93, 0.82), align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, min_width: float = 0.0) -> void:
@@ -31,7 +35,11 @@ func _init(font_size: int = 18, color: Color = Color(0.96, 0.93, 0.82), align: H
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", panel_style())
+	if plain:
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		modulate = Color(1, 1, 1, 0.6)
+	else:
+		add_theme_stylebox_override("panel", panel_style(frame_alpha))
 	_label.add_theme_font_size_override("font_size", _font_size)
 	_label.add_theme_color_override("font_color", _color)
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
@@ -69,8 +77,8 @@ func place(preset: Control.LayoutPreset, margin: Vector2) -> void:
 			offset_top = margin.y
 
 
-static func panel_style() -> StyleBox:
-	var box := UiTheme.frame(UiTheme.INK, 0.82, 6)
+static func panel_style(alpha := 0.82) -> StyleBox:
+	var box := UiTheme.frame(UiTheme.INK, alpha, 6)
 	box.set_content_margin_all(14)
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8
