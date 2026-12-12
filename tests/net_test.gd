@@ -97,4 +97,20 @@ func _run_client() -> void:
 	Net.talk_say("elda", "")
 	await get_tree().create_timer(1.0).timeout
 	_check("unknown NPC and empty text get no answer", replies.size() == 2)
+	# Sprache über den Host: Aufnahme hin, Text und Stimme zurück (Mock-KI)
+	var chunks := []
+	Net.voice_chunk.connect(func(w: PackedByteArray) -> void: chunks.append(w))
+	var heard := []
+	Net.heard.connect(func(ok: bool, text: String, reason: String) -> void: heard.append([ok, text, reason]))
+	var speech := PackedInt32Array()
+	speech.resize(16000)  # 1 s Ton
+	for i in speech.size():
+		speech[i] = int(sin(i * 0.2) * 8000.0)
+	Net.transcribe_remote(speech)
+	_check("host transcribes the recording", await _wait_until(func() -> bool: return heard.size() == 1, 10.0) and heard[0][0] and not str(heard[0][1]).is_empty())
+	Net.transcribe_remote(PackedInt32Array([1, 2, 3]))
+	await _wait_until(func() -> bool: return heard.size() == 2, 10.0)
+	_check("too short recording is reported", heard.size() == 2 and not heard[1][0] and heard[1][2] == "not_heard")
+	Net.talk_say("elda", "Tell me about the valley.")
+	_check("voice chunks arrived from the host", await _wait_until(func() -> bool: return chunks.size() >= 1, 10.0) and WavStream.from_bytes(chunks[0]) != null)
 	Net.leave()

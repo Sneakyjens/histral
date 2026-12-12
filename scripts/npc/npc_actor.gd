@@ -145,6 +145,8 @@ func _fact_count() -> int:
 
 
 func _speak(text: String) -> void:
+	if _is_client():
+		return  # die Stimme kommt vom Host
 	var speaker := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 	if speaker != null:
 		speaker.say(text, profile.voice)

@@ -229,6 +229,7 @@ func _answer(peer_id: int, session: NpcSession, text: String) -> void:
 	reply["npc"] = session.profile.id
 	if players.has(peer_id):
 		_rpc_talk_reply.rpc_id(peer_id, reply)
+		_speak_to(peer_id, session.profile.voice, str(reply["say"]))
 	if text != NpcSession.GREETING:
 		await session.listen_for_rumor(text)
 
@@ -244,6 +245,7 @@ func _rpc_talk_bark(npc: String) -> void:
 	var line := session.bark()
 	if not line.is_empty():
 		_rpc_talk_bark_back.rpc_id(peer_id, npc, line)
+		_speak_to(peer_id, session.profile.voice, line)
 
 
 @rpc("authority", "reliable")
@@ -254,3 +256,80 @@ func _rpc_talk_reply(reply: Dictionary) -> void:
 @rpc("authority", "reliable")
 func _rpc_talk_bark_back(npc: String, line: String) -> void:
 	talk_bark.emit(npc, line)
+
+
+# --- Sprache im Koop (B1): Aufnahme zum Host, Stimme zurück ---
+
+## Ergebnis der Spracherkennung beim Host: ok mit Text oder Fehlerart ("silent", "too_short", "unavailable")
+signal heard(ok: bool, text: String, reason: String)
+## Ein gesprochener Satz (WAV) vom Host
+signal voice_chunk(wav: PackedByteArray)
+
+const MAX_AUDIO_SECONDS := 20.0
+var _transcribing := {}  # peer_id -> true, nur eine Erkennung gleichzeitig pro Spieler
+
+
+## Client: Aufnahme (16 kHz, Werte -32768..32767) zum Host schicken
+func transcribe_remote(samples: PackedInt32Array) -> void:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, clampi(samples[i], -32768, 32767))
+	_rpc_transcribe.rpc_id(1, bytes)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_transcribe(bytes: PackedByteArray) -> void:
+	if role != Role.HOST:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not players.has(peer_id) or _transcribing.has(peer_id):
+		return
+	if bytes.size() % 2 != 0 or bytes.size() > int(MAX_AUDIO_SECONDS * SttRequest.SAMPLE_RATE) * 2:
+		_rpc_heard.rpc_id(peer_id, false, "", "too_long")
+		return
+	var request := SttRequest.new()
+	request.samples.resize(bytes.size() / 2)
+	for i in request.samples.size():
+		request.samples[i] = bytes.decode_s16(i * 2)
+	request.hint_words = _npc_names()
+	_transcribing[peer_id] = true
+	var result: SttResult = await AI.speech.transcribe(request)
+	_transcribing.erase(peer_id)
+	if not players.has(peer_id):
+		return
+	if result.ok:
+		_rpc_heard.rpc_id(peer_id, true, result.text, "")
+	else:
+		var quiet := result.error in [SttResult.ErrorKind.SILENT, SttResult.ErrorKind.TOO_SHORT]
+		_rpc_heard.rpc_id(peer_id, false, "", "not_heard" if quiet else "unavailable")
+
+
+func _npc_names() -> Array[String]:
+	var names: Array[String] = []
+	for profile: NpcProfile in _profiles.values():
+		if profile != null:
+			names.append(profile.display_name)
+	return names
+
+
+@rpc("authority", "reliable")
+func _rpc_heard(ok: bool, text: String, reason: String) -> void:
+	heard.emit(ok, text, reason)
+
+
+## Host: Satz für Satz sprechen und zum Spieler schicken (Satz 1 läuft, während Satz 2 entsteht)
+func _speak_to(peer_id: int, voice_name: String, text: String) -> void:
+	for sentence in TextToSpeech.split_sentences(text):
+		var request := TtsRequest.new()
+		request.text = sentence
+		request.voice = voice_name
+		var result: TtsResult = await AI.voice.synthesize(request)
+		if not result.ok or not players.has(peer_id):
+			return
+		_rpc_voice.rpc_id(peer_id, result.wav)
+
+
+@rpc("authority", "reliable")
+func _rpc_voice(wav: PackedByteArray) -> void:
+	voice_chunk.emit(wav)

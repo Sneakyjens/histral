@@ -20,23 +20,31 @@ var _config := ConfigFile.new()
 
 func _ready() -> void:
 	_load_config()
+	# Koop-Client (join=...): die KI läuft beim Host, hier keine Modelle laden
+	var client_only := false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("join="):
+			client_only = true
 	var adapter := str(get_setting("text_gen", "adapter", "mock"))
 	# Ohne Fenster (Tests, automatische Prüfung) nie das echte Modell wecken.
 	# Tests, die Ollama brauchen, rufen set_adapter("ollama") ausdrücklich auf.
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or client_only:
 		adapter = "mock"
 	set_adapter(adapter)
-	_warm(text)
+	if not client_only:
+		_warm(text)
 	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or client_only:
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
-	_warm(speech)
+	if not client_only:
+		_warm(speech)
 	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or client_only:
 		tts_adapter = "mock"
 	set_tts_adapter(tts_adapter)
-	_warm(voice)
+	if not client_only:
+		_warm(voice)
 
 
 ## Tauscht den Adapter der Sprachausgabe.

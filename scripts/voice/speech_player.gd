@@ -13,6 +13,7 @@ func _ready() -> void:
 	add_child(_player)
 	_player.finished.connect(_play_next)
 	_connect_box.call_deferred()
+	Net.voice_chunk.connect(play_wav)
 
 
 func say(text: String, voice: String) -> void:
@@ -62,3 +63,16 @@ func _connect_box() -> void:
 	box.closed.connect(stop)
 	box.talk_pressed.connect(stop)
 	box.message_submitted.connect(func(_id: int, _text: String) -> void: stop())
+
+
+## Koop-Client: Der Host schickt fertige Sätze (WAV), hier wird nur abgespielt.
+func play_wav(wav: PackedByteArray) -> void:
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	if box != null and not box.is_open:
+		return  # Gespräch ist schon zu: späte Sätze verwerfen
+	var stream := WavStream.from_bytes(wav)
+	if stream == null:
+		return
+	_queue.append(stream)
+	if not _player.playing:
+		_play_next()

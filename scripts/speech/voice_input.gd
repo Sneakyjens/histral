@@ -52,7 +52,13 @@ func _on_talk_released() -> void:
 	var conversation := _box.conversation_id()
 	_busy = true
 	_box.set_status(STATUS_THINKING)
-	var result: SttResult = await AI.speech.transcribe(request)
+	var result: SttResult
+	if Net.role == Net.Role.CLIENT:
+		Net.transcribe_remote(request.samples)
+		var answer: Array = await Net.heard
+		result = SttResult.success(str(answer[1]), "host", 0) if answer[0] else SttResult.failure(SttResult.ErrorKind.SILENT if answer[2] == "not_heard" else SttResult.ErrorKind.UNAVAILABLE, str(answer[2]))
+	else:
+		result = await AI.speech.transcribe(request)
 	_busy = false
 	# Gespräch inzwischen beendet oder schon getippt -> verwerfen
 	if conversation != _box.conversation_id() or not _box.accepting_input():
