@@ -107,8 +107,9 @@ func _physics_process(delta: float) -> void:
 	# Anlaufen und Abbremsen statt sofortiger Geschwindigkeit
 	var goal := direction * SPEED * slow
 	var rate := ACCEL if goal.length() > velocity.length() else DECEL
+	var fall := velocity.y
 	velocity = velocity.move_toward(goal, rate * delta)
-	velocity.y = 0.0
+	velocity.y = -2.0 if is_on_floor() else fall - 24.0 * delta  # Schwerkraft (Hänge)
 	move_and_slide()
 	_figure.set_moving(velocity.length() > 0.35)
 	_figure.set_move_speed(velocity.length() / SPEED)

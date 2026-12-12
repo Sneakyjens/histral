@@ -9,6 +9,9 @@ const PATH_TINT := Color(0.8, 0.74, 0.65)
 const TEXTURE_DIR := "res://assets/polyhaven/textures/"
 const TEXTURE_METERS := {"forrest_ground_01": 4.0, "cobblestone_floor_01": 2.0, "rough_plaster_broken": 2.0, "weathered_planks": 1.5}  # Meter pro Wiederholung
 const SKY_PATH := "res://assets/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+const BORDER := 36.0  # Spielfeld-Rand: ab hier Hänge, unsichtbare Wand
+const FOREST_RADIUS := 95.0
+const FOREST_TREES := 260
 # Häuser aus dem Baukasten: Zellen (2 m), Blickrichtung der Tür (Drehung um y), Stil. Haus-Mitten kommen aus scenery.gd
 const KIT_HOUSES := {
 	"Inn": {"cells": Vector2i(3, 2), "yaw": 0.0, "style": "Plaster", "shift": Vector3(0, 0, -0.9)},
@@ -20,12 +23,11 @@ const KIT_HOUSES := {
 func _ready() -> void:
 	CombatObstacles.clear()
 	_build_light()
-	_box(Vector3(0, -0.05, 0), Vector3(40, 0.1, 40), Color(0.62, 0.72, 0.55), false, "forrest_ground_01")
+	add_child(Terrain3D.new())
 	_build_paths()
 	for house: Array in SCENERY_2D.HOUSES:
 		_build_house(house)
-	for tree: Vector2 in SCENERY_2D.TREES:
-		_build_tree(_ground(tree))
+	_build_forest()
 	_build_props()
 	_scatter_nature()
 	_build_well(Vector3(-1.2, 0, 4.2))
@@ -222,12 +224,13 @@ func _build_tree(at: Vector3) -> void:
 
 ## Unsichtbare Wände am Kartenrand
 func _build_borders() -> void:
-	for side in [Vector3(21, 1, 0), Vector3(-21, 1, 0), Vector3(0, 1, 21), Vector3(0, 1, -21)]:
+	# Unsichtbare Wand am Fuß der Hügel; dahinter geht es steil bergauf (Wald, Fels)
+	for side in [Vector3(BORDER, 1, 0), Vector3(-BORDER, 1, 0), Vector3(0, 1, BORDER), Vector3(0, 1, -BORDER)]:
 		var body := StaticBody3D.new()
 		body.position = side
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(2, 4, 44) if side.x != 0 else Vector3(44, 4, 2)
+		box.size = Vector3(2, 40, BORDER * 2.0 + 2.0) if side.x != 0 else Vector3(BORDER * 2.0 + 2.0, 40, 2)
 		shape.shape = box
 		body.add_child(shape)
 		add_child(body)
@@ -343,13 +346,13 @@ func _house_details(center: Vector3, size: Vector2, wall: Color) -> void:
 	_box(center + Vector3(size.x * 0.3, WALL_HEIGHT + 0.7, -size.y * 0.15), Vector3(0.3, 1.1, 0.3), Color(0.5, 0.45, 0.4), false, "cobblestone_floor_01")
 
 
-const NATURE_TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "TwistedTree_1", "TwistedTree_2"]
+const NATURE_TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "CommonTree_4", "TwistedTree_1"]
 const NATURE_SMALL := ["Bush_Common", "Bush_Common_Flowers", "Fern_1", "Grass_Common_Tall", "Flower_3_Group", "Flower_4_Group", "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Mushroom_Common"]
 
 
 ## Baum aus dem Natur-Paket (Quaternius, CC0) mit Stamm-Kollision; false = Paket fehlt
-func _nature_tree(at: Vector3) -> bool:
-	var pick: String = NATURE_TREES[int(abs(at.x * 7.0 + at.z * 13.0)) % NATURE_TREES.size()]
+func _nature_tree(at: Vector3, size := 1.0) -> bool:
+	var pick: String = NATURE_TREES[int(abs(sin(at.x * 12.9898 + at.z * 78.233) * 43758.5453)) % NATURE_TREES.size()]
 	var path := "res://assets/nature/%s.gltf" % pick
 	if not ResourceLoader.exists(path):
 		return false
@@ -357,7 +360,8 @@ func _nature_tree(at: Vector3) -> bool:
 	var tree := (load(path) as PackedScene).instantiate() as Node3D
 	tree.position = at
 	tree.rotation.y = fmod(at.x * 3.1 + at.z * 1.7, TAU)
-	tree.scale = Vector3.ONE * (1.0 + 0.25 * sin(at.x * 2.3 + at.z))
+	tree.scale = Vector3.ONE * size * (1.0 + 0.2 * sin(at.x * 2.3 + at.z)) * 0.8
+	_soften_foliage(tree)
 	add_child(tree)
 	var body := StaticBody3D.new()
 	body.position = at + Vector3(0, 1.0, 0)
@@ -459,3 +463,71 @@ func _build_well(at: Vector3) -> void:
 	shape.shape = cyl
 	body.add_child(shape)
 	add_child(body)
+
+
+## Wald: Ring aus Bäumen, Büschen und Felsen auf den Hängen (deterministisch, damit alle Spieler dieselbe Welt sehen).
+## Auf dem Dorfplatz stehen nur wenige gesetzte Bäume. Höhe aus Terrain3D.
+func _build_forest() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210
+	var placed: Array[Vector2] = []
+	var tries := 0
+	while placed.size() < FOREST_TREES and tries < 6000:
+		tries += 1
+		var x := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
+		var z := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
+		var d := Terrain3D.ring_distance(x, z)
+		if d < 25.0 or d > FOREST_RADIUS or Terrain3D.slope(x, z) > 0.9:
+			continue  # Dorf bleibt frei, nicht an Steilwänden
+		var density := 0.35 + 0.65 * smoothstep(25.0, 45.0, d)
+		if rng.randf() > density:
+			continue
+		var at := Vector2(x, z)
+		var crowded := false
+		for other in placed:
+			if other.distance_squared_to(at) < 12.0:
+				crowded = true
+				break
+		if crowded:
+			continue
+		placed.append(at)
+		_nature_tree(Vector3(x, Terrain3D.height(x, z), z), rng.randf_range(0.85, 1.35))
+	# einige gesetzte Bäume am Dorfrand (außerhalb des Platzes)
+	for spot: Vector2 in [Vector2(-13, -9), Vector2(14, 12), Vector2(-15, 10), Vector2(16, -6), Vector2(0, -15), Vector2(-8, 16)]:
+		_nature_tree(Vector3(spot.x, 0.0, spot.y), rng.randf_range(0.8, 1.0))
+	for i in 140:
+		var x := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
+		var z := rng.randf_range(-FOREST_RADIUS, FOREST_RADIUS)
+		var d := Terrain3D.ring_distance(x, z)
+		if d < 24.0 or d > FOREST_RADIUS:
+			continue
+		var kind: String = NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
+		var scale := rng.randf_range(0.9, 1.6) * (1.8 if kind.begins_with("Rock") else 1.0)
+		_place_small(kind, Vector3(x, Terrain3D.height(x, z), z), scale, rng.randf() * TAU)
+
+
+func _place_small(kind: String, at: Vector3, size: float, yaw: float) -> void:
+	var path := "res://assets/nature/%s.gltf" % kind
+	if not ResourceLoader.exists(path):
+		return
+	var node := (load(path) as PackedScene).instantiate() as Node3D
+	node.position = at
+	node.rotation.y = yaw
+	node.scale = Vector3.ONE * size
+	add_child(node)
+
+
+## Laub von beiden Seiten und weich beleuchtet (Lambert-Wrap), damit Kronen von innen nicht schwarz werden
+func _soften_foliage(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for surface in mesh.get_surface_count():
+			var material := mesh.surface_get_material(surface) as StandardMaterial3D
+			if material == null:
+				continue
+			var copy := material.duplicate() as StandardMaterial3D
+			copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+			copy.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+			(node as MeshInstance3D).set_surface_override_material(surface, copy)

@@ -156,3 +156,13 @@ Wunsch des Entwicklers: 3D-Welt, langfristig MMO. Entscheidungsvorlage des `arch
 - Skalierung: Druckraten wachsen mit der Zahl aktiver Spieler; Lagen gelten pro Welt-Instanz.
 - Gestrichen: Botengänge von Laden zu Laden, Töte-N-Zähler, Münzbelohnung aus dem Nichts, Ketten über `quest_done`.
 - Offen: Balancing (Raten, Fristen) ist geschätzt, braucht Langläufe mit mehreren Seeds.
+
+## Lebendige Natur (Empfehlung Opus-Berater, 12.12.2026)
+- Eigene Simulation `Ecology` im WorldState, nur beim Host, je Welttakt gestaffelt (Takt ≤ 2 ms). Detailstufen: Bodendecke und Hasen nur als Zahl pro Kachel (8×8 m), Rehe als Herden, Wölfe einzeln in Rudeln (mit Namen), Bäume als Einträge (≤ 600).
+- Zufall: zustandsloser Würfel `Dice.roll(seed, tick, stream, id)` mit eigener Ganzzahl-Hash-Funktion (nicht Godots `hash()`). Seed pro Partie, Zustand ist die Wahrheit, wiederholbar nur in Tests. Nur ganze Zahlen im Zustand (Dezimeter, Takte). Kampf bleibt ohne Zufall.
+- Darstellung nur aus dem Zustand (MultiMesh je Art/Stufe, Skalierung nach Alter); CombatObstacles aus dem Zustand.
+- Tiere kommen nur in Spielernähe (ca. 60 m) ins CombatSim und werden danach zurückgeschrieben; Tod ist endgültig, Nachschub durch Geburt und Zuwanderung vom Talrand.
+- Gegenkräfte: logistisches Wachstum, Obergrenzen pro Kachel und Art, Zuwanderung als Untergrenze, Änderung pro Takt gedeckelt. Pflicht: Langlauf-Tests (20 Seeds × 100 Tage) mit festen Bändern.
+- Kopplung: farm-Druck aus hungrigen Wölfen in Hofnähe, Holz-Vorrat aus Totholz/Fällen, Lagen lesen Natur-Fakten; das Sprachmodell bekommt Natur nur als Text.
+- Netz/Speichern: Flora und Fauna nicht im allgemeinen Schnappschuss, sondern beim Beitritt einmal ganz, dann als Änderungen pro Öko-Takt; nur bemerkenswerte Natur-Ereignisse in `events`.
+- Etappen: 1 Flora als Zustand, 2 Flora-Dynamik + Langlauf, 3 Fauna/Rudel, 4 Materialisieren im Kampf, 5 Kopplung mit Lagen. Voraussetzung: Gelände/Karte (Terrain3D steht).
