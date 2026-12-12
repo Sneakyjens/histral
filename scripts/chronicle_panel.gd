@@ -5,25 +5,18 @@ extends CanvasLayer
 const NOTICE_TEXT := "The valley talks... (J)"
 const LOADING_TEXT := "The valley is waking up..."
 const NOTICE_SEC := 5.0
+const SECTION_HEADS := ["Valley news", "The wild", "Tasks"]
 
-var _panel := PanelContainer.new()
-var _text := Label.new()
+var _panel := Control.new()
+var _text := Label.new()  # linke Seite (Gerüchte)
+var _right := Label.new()  # rechte Seite (Neuigkeiten, Natur, Aufgaben)
+var _full := ""
 var _notice := HudLabel.new(16, Color(0.95, 0.8, 0.4))
 var _notice_timer := Timer.new()
 
 
 func _ready() -> void:
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_text)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
-	margin.add_child(scroll)
-	_panel.add_child(margin)
+	_build_book()
 	_panel.visible = false
 	_panel.add_to_group("blocks_pause")
 	add_child(_panel)
@@ -53,7 +46,7 @@ func is_showing() -> bool:
 
 
 func shown_text() -> String:
-	return _text.text
+	return _full
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -78,5 +71,102 @@ func _on_world_changed() -> void:
 
 
 func _refresh() -> void:
-	if _panel.visible:
-		_text.text = "CHRONICLE OF THE VALLEY   (J / Esc: close)\n\n" + "\n".join(Chronicle.render(World.state, World.content))
+	if not _panel.visible:
+		return
+	var lines := Chronicle.render(World.state, World.content)
+	_full = "\n".join(lines)
+	var left: Array[String] = []
+	var right: Array[String] = []
+	var on_right := false
+	for line in lines:
+		if line in SECTION_HEADS:
+			on_right = true
+			if not right.is_empty():
+				right.append("")
+			right.append(line.to_upper())
+			continue
+		(right if on_right else left).append(line)
+	_text.text = "\n".join(left)
+	_right.text = "\n".join(right) if not right.is_empty() else "Nothing stirs yet. Talk to people, and the valley will start to talk."
+
+
+## Aufgeschlagenes Buch: Papier, Rücken in der Mitte, links Gerüchte, rechts Neuigkeiten
+func _build_book() -> void:
+	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(dim)
+	var book := PanelContainer.new()
+	book.set_anchors_preset(Control.PRESET_CENTER)
+	book.custom_minimum_size = Vector2(1180, 700)
+	book.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	book.grow_vertical = Control.GROW_DIRECTION_BOTH
+	book.offset_left = -590.0
+	book.offset_right = 590.0
+	book.offset_top = -350.0
+	book.offset_bottom = 350.0
+	var cover := UiTheme.frame(Color(0.2, 0.14, 0.09), 1.0, 10, UiTheme.BRONZE)
+	book.add_theme_stylebox_override("panel", cover)
+	_panel.add_child(book)
+	var paper := PanelContainer.new()
+	var sheet := StyleBoxFlat.new()
+	sheet.bg_color = Color(0.9, 0.84, 0.7)
+	sheet.set_content_margin_all(26)
+	paper.add_theme_stylebox_override("panel", sheet)
+	var outer := VBoxContainer.new()
+	book.add_child(outer)
+	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(paper)
+	var pages := HBoxContainer.new()
+	pages.add_theme_constant_override("separation", 0)
+	paper.add_child(pages)
+	var title_left := _page("RUMOURS", _text)
+	pages.add_child(title_left)
+	var spine := ColorRect.new()
+	spine.color = Color(0.45, 0.35, 0.2, 0.55)
+	spine.custom_minimum_size = Vector2(3, 0)
+	pages.add_child(spine)
+	pages.add_child(_page("THE VALLEY", _right))
+	var close := Label.new()
+	close.text = "J or Esc: close"
+	close.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	close.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+	close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	outer.add_child(close)
+
+
+func _page(heading: String, body: Label) -> Control:
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 10)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 28)
+	margin.add_child(page)
+	var title := Label.new()
+	title.text = heading
+	title.theme_type_variation = "VoiceLabel"
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", Color(0.4, 0.2, 0.12))
+	title.add_theme_constant_override("outline_size", 0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(title)
+	var rule := ColorRect.new()
+	rule.color = Color(0.45, 0.35, 0.2, 0.6)
+	rule.custom_minimum_size = Vector2(0, 2)
+	page.add_child(rule)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.theme_type_variation = "VoiceLabel"
+	body.add_theme_font_size_override("font_size", 21)
+	body.add_theme_color_override("font_color", Color(0.16, 0.11, 0.07))
+	body.add_theme_constant_override("outline_size", 0)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	page.add_child(scroll)
+	return margin
