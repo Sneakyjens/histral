@@ -18,7 +18,7 @@ func _ready() -> void:
 	var main: Node = load("res://scenes/main3d.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
-	World.player_tells("mira", {"subject": "bram", "predicate": "cheats_customers", "negated": false})
+	World.player_tells(World.LOCAL_PLAYER_ID, "mira", {"subject": "bram", "predicate": "cheats_customers", "negated": false})
 	World.advance()
 	World.advance()
 	(main.get_node("Player") as Node3D).position = Vector3(1.5, 0, 1.5)

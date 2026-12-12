@@ -28,7 +28,7 @@
 Summe grob 7–11 Monate. Die erste Beta für Freunde kann nach B2 oder B3 starten (ohne Kampf), Kampf kommt als Update.
 
 ## B0 in Etappen (jede lauffähig, headless testbar; Details in docs/konzept.md "Koop-Netzwerk B0")
-1. Sim-Schnitt ohne Netz: `World` bekommt `player_id` statt `PLAYER_ID`; ein Befehlseingang `World.apply(player_id, cmd)` liefert Ereignisse. Test: `world_test` mit zwei Spielern
+1. (FERTIG 12.12.2026) Sim-Schnitt ohne Netz: `World` bekommt `player_id` statt `PLAYER_ID`; ein Befehlseingang `World.apply(player_id, cmd)` liefert Ereignisse. Test: `world_test` mit zwei Spielern
 2. `NpcActor` aufteilen: Server-Teil (`NpcSession` pro Spieler und NPC) und Client-Teil (Dialogfeld, SpeechPlayer), lokal über Loopback verbunden. Test: `dialogue_flow_test` bleibt grün
 3. Autoload `Net` (offline/host/client/server), Start per Kommandozeile und Menü, Test mit Host und Client auf 127.0.0.1
 4. Spieler spawnen und Positionen synchronisieren; Fertig-Kriterium: zwei Spieler sehen sich und dieselben NPCs

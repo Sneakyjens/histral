@@ -18,6 +18,7 @@ var display_name := "???"
 var color := Color(0.35, 0.5, 0.9)
 var brain: NpcBrain = null
 var in_range := false
+var player_id := World.LOCAL_PLAYER_ID  # in Etappe 2/3 je Spieler eigene Sitzung
 
 var _voice := "default"  # logische Stimme, Zuordnung steht in config/ai.cfg
 var _lines: Array[String] = []
@@ -59,7 +60,7 @@ func load_profile(data_path: String) -> void:
 
 
 func is_hostile() -> bool:
-	return NpcView.mood(World.state, World.content, id, World.PLAYER_ID) == "hostile"
+	return NpcView.mood(World.state, World.content, id, player_id) == "hostile"
 
 
 func player_entered() -> void:
@@ -88,8 +89,8 @@ func _start_conversation(box: DialogueBox) -> void:
 		box.message_submitted.connect(_on_player_message)
 	brain.begin_conversation()
 	# Erinnerung festhalten, bevor dieses Gespräch dazuzählt
-	brain.past_talk = NpcView.past_talk_text(World.state, World.content, id, World.PLAYER_ID)
-	World.begin_encounter(id)
+	brain.past_talk = NpcView.past_talk_text(World.state, World.content, id, player_id)
+	World.begin_encounter(player_id, id)
 	_replies = 0
 	_claims_told = 0
 	_conversation_id = box.open_thinking(display_name)
@@ -105,14 +106,14 @@ func _on_player_message(conversation_id: int, text: String) -> void:
 
 
 func _reply_to(conversation_id: int, player_text: String) -> void:
-	brain.player_name = World.state.player_name(id, World.PLAYER_ID)
+	brain.player_name = World.state.player_name(id, player_id)
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, id)
-	brain.attitude = NpcView.attitude_text(World.state, World.content, id, World.PLAYER_ID)
+	brain.attitude = NpcView.attitude_text(World.state, World.content, id, player_id)
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if not brain.player_name.is_empty():
-		World.learn_player_name(id, brain.player_name)
+		World.learn_player_name(player_id, id, brain.player_name)
 	if player_text != GREETING:
-		World.note_said(id, player_text)
+		World.note_said(player_id, id, player_text)
 	World.play_log.write(id + PlayLog.SAID + player_text)
 	World.play_log.write(id + PlayLog.REPLIED + str(reply["say"]) + (PlayLog.FALLBACK if reply["fallback"] else ""))
 	_show_reply(conversation_id, str(reply["say"]))
@@ -141,7 +142,7 @@ func _listen_for_rumor(player_text: String) -> void:
 	if claim.is_empty():
 		return
 	_claims_told += 1
-	World.player_tells(id, claim)
+	World.player_tells(player_id, id, claim)
 
 
 ## Zuruf, wenn der Spieler vorbeikommt: Das Tal zeigt, dass es sich erinnert.
@@ -149,7 +150,7 @@ func _call_out() -> void:
 	var box := _get_box()
 	if box == null or box.is_open or Time.get_ticks_msec() < _next_bark_msec:
 		return
-	var line := World.bark(id)
+	var line := World.bark(player_id, id)
 	if line.is_empty():
 		return
 	_next_bark_msec = Time.get_ticks_msec() + int(World.content.rules["bark_cooldown_seconds"]) * 1000

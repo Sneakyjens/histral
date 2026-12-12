@@ -28,6 +28,7 @@ func _ready() -> void:
 	_test_memory()
 	_test_barks()
 	_test_playtest_analysis()
+	_test_two_players()
 	await _test_extractor()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -183,3 +184,27 @@ func _test_playtest_analysis() -> void:
 	_check("report: first message and rumor", is_equal_approx(data["first_message_min"], 1.0) and is_equal_approx(data["first_rumor_min"], 1.0))
 	_check("report: rumors and misses", data["rumors"].size() == 1 and Array(data["missed"]) == ["I heard a rumor: nothing much."])
 	_check("report: fallbacks, relations, barks, chronicle", data["fallbacks"] == 1 and data["relations"].size() == 1 and data["barks"].size() == 1 and data["chronicle_min"].size() == 1)
+
+
+## Zwei Spieler in einer Welt (Koop): getrennte Namen, Erinnerung und Stimmung, über World.apply
+func _test_two_players() -> void:
+	World.reset()
+	var cheats := {"subject": "bram", "predicate": "cheats_customers", "negated": false}
+	World.apply("p1", {"cmd": "learn_name", "npc": "mira", "name": "Tom"})
+	World.apply("p2", {"cmd": "learn_name", "npc": "mira", "name": "Anna"})
+	_check("2P: each player has their own name", World.state.player_name("mira", "p1") == "Tom" and World.state.player_name("mira", "p2") == "Anna")
+	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
+	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
+	World.apply("p2", {"cmd": "begin_encounter", "npc": "elda"})
+	_check("2P: encounters are counted per player", NpcView.past_talk_text(World.state, World.content, "elda", "p1").contains("2 times") and not NpcView.past_talk_text(World.state, World.content, "elda", "p2").contains("2 times"))
+	World.apply("p2", {"cmd": "note_said", "npc": "elda", "said": "I lost my goat."})
+	_check("2P: Elda recalls only what p2 said to p2", NpcView.past_talk_text(World.state, World.content, "elda", "p2").contains("goat") and not NpcView.past_talk_text(World.state, World.content, "elda", "p1").contains("goat"))
+	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": cheats})
+	World.advance()
+	World.advance()
+	_check("2P: the rumor reaches Bram", World.state.knowledge.has("bram"))
+	_check("2P: Bram is angry with p1 (Tom)", NpcView.mood(World.state, World.content, "bram", "p1") == "hostile")
+	_check("2P: Bram is not angry with p2", NpcView.mood(World.state, World.content, "bram", "p2") != "hostile")
+	var bark := World.apply("p1", {"cmd": "bark", "npc": "bram"})
+	_check("2P: bark returns a result dictionary", bark.has("line"))
+	World.reset()

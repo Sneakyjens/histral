@@ -59,7 +59,7 @@ func _ready() -> void:
 	# Reagiert Bram nach dem Gerücht anders?
 	World.reset()
 	WorldRules.learn_name(World.state, "mira", "p1", "Tom")
-	World.player_tells("mira", {"subject": "bram", "predicate": "cheats_customers", "negated": false})
+	World.player_tells(World.LOCAL_PLAYER_ID, "mira", {"subject": "bram", "predicate": "cheats_customers", "negated": false})
 	World.advance()
 	World.advance()
 	for npc: String in ["bram", "elda", "mira"]:

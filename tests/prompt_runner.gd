@@ -77,10 +77,10 @@ func _past_talk(past_said: Array) -> String:
 	if past_said.is_empty():
 		return ""
 	var state := WorldState.new()
-	WorldRules.begin_encounter(state, "elda", World.PLAYER_ID)
+	WorldRules.begin_encounter(state, "elda", World.LOCAL_PLAYER_ID)
 	for sentence in past_said:
-		WorldRules.note_encounter(state, "elda", World.PLAYER_ID, str(sentence))
-	return NpcView.past_talk_text(state, World.content, "elda", World.PLAYER_ID)
+		WorldRules.note_encounter(state, "elda", World.LOCAL_PLAYER_ID, str(sentence))
+	return NpcView.past_talk_text(state, World.content, "elda", World.LOCAL_PLAYER_ID)
 
 
 ## Liefert eine Liste von Problemen (leer = Lauf bestanden).

@@ -4,7 +4,8 @@ extends Node
 
 signal changed
 
-const PLAYER_ID := "p1"
+## Spieler-ID des lokalen Spielers (Solo, und der Host im Koop). Die Welt selbst kennt viele Spieler.
+const LOCAL_PLAYER_ID := "p1"
 
 var content: WorldContent
 var state := WorldState.new()
@@ -52,34 +53,54 @@ func advance() -> void:
 	_report(before)
 
 
+## Einziger Eingang für Änderungen durch Spieler (später: Befehle übers Netz).
+## cmd = {"cmd": "<name>", ...}; Rückgabe = Ergebnis als Dictionary (z. B. {"line": "..."} beim Zuruf).
+## Der Absender (player_id) kommt vom Aufrufer, nie aus dem Befehl selbst.
+func apply(player_id: String, cmd: Dictionary) -> Dictionary:
+	match str(cmd.get("cmd", "")):
+		"tell":
+			player_tells(player_id, str(cmd["npc"]), cmd["claim"])
+		"learn_name":
+			learn_player_name(player_id, str(cmd["npc"]), str(cmd["name"]))
+		"begin_encounter":
+			begin_encounter(player_id, str(cmd["npc"]))
+		"note_said":
+			note_said(player_id, str(cmd["npc"]), str(cmd["said"]))
+		"bark":
+			return {"line": bark(player_id, str(cmd["npc"]))}
+		_:
+			push_warning("World.apply: unknown command " + str(cmd.get("cmd", "")))
+	return {}
+
+
 ## Der Spieler erzählt "npc" etwas (bereits geprüft).
-func player_tells(npc: String, claim: Dictionary) -> void:
+func player_tells(player_id: String, npc: String, claim: Dictionary) -> void:
 	var before := state.events.size()
-	var id := WorldRules.claim_id(state, claim["subject"], claim["predicate"], claim["negated"], PLAYER_ID)
-	WorldRules.tell(state, content, npc, PLAYER_ID, id, PLAYER_ID)
+	var id := WorldRules.claim_id(state, claim["subject"], claim["predicate"], claim["negated"], player_id)
+	WorldRules.tell(state, content, npc, player_id, id, player_id)
 	_report(before)
 
 
-func learn_player_name(npc: String, player_name: String) -> void:
+func learn_player_name(player_id: String, npc: String, player_name: String) -> void:
 	var before := state.events.size()
-	WorldRules.learn_name(state, npc, PLAYER_ID, player_name)
+	WorldRules.learn_name(state, npc, player_id, player_name)
 	if state.events.size() > before:
 		save()
 
 
-func begin_encounter(npc: String) -> void:
-	WorldRules.begin_encounter(state, npc, PLAYER_ID)
+func begin_encounter(player_id: String, npc: String) -> void:
+	WorldRules.begin_encounter(state, npc, player_id)
 	save()
 
 
-func note_said(npc: String, said: String) -> void:
-	WorldRules.note_encounter(state, npc, PLAYER_ID, said)
+func note_said(player_id: String, npc: String, said: String) -> void:
+	WorldRules.note_encounter(state, npc, player_id, said)
 	save()
 
 
 ## Zuruf im Vorbeigehen; leer, wenn der NPC nichts zu sagen hat.
-func bark(npc: String) -> String:
-	var chosen := NpcView.bark(state, content, npc, PLAYER_ID)
+func bark(player_id: String, npc: String) -> String:
+	var chosen := NpcView.bark(state, content, npc, player_id)
 	if chosen.is_empty():
 		return ""
 	if chosen.has("claim"):
