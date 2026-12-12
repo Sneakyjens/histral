@@ -56,8 +56,8 @@ func _exit_tree() -> void:
 
 
 func _start_server() -> bool:
-	var exe := ProjectSettings.globalize_path(server_exe)
-	var model := ProjectSettings.globalize_path(model_path)
+	var exe := ModelPaths.resolve(server_exe)
+	var model := ModelPaths.resolve(model_path)
 	if not FileAccess.file_exists(exe) or not FileAccess.file_exists(model):
 		push_warning("WhisperServerStt: server or model missing (%s, %s)" % [exe, model])
 		return false

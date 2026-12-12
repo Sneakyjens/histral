@@ -195,8 +195,27 @@ var _hud_hidden := false
 
 
 ## Während eines Gesprächs liegt das Dialogfeld unten; Balken, Beutel und Tastenleiste (Gruppe hud_bottom) weichen aus
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_animate_waiting(delta)
 	if _hud_hidden == is_open:
 		return
 	_hud_hidden = is_open
 	get_tree().call_group("hud_bottom", "set_visible", not is_open)
+
+
+var _wait_time := 0.0
+
+
+## Wartezustand lebendig halten: Punkte laufen, nach ein paar Sekunden ein Füllsatz, beim ersten Start ein Hinweis
+func _animate_waiting(delta: float) -> void:
+	if not _waiting or not is_open:
+		_wait_time = 0.0
+		return
+	_wait_time += delta
+	var name_text := _speaker.text
+	if _wait_time > 9.0 and AI.loading > 0:
+		_text.text = "The valley is still waking up. The first answer takes a while..."
+	elif _wait_time > 3.5:
+		_text.text = "%s takes a moment to think it over%s" % [name_text, ".".repeat(int(_wait_time * 2.0) % 3 + 1)]
+	else:
+		_text.text = ".".repeat((int(_wait_time * 3.0) + 2) % 3 + 1)  # beginnt mit "..."

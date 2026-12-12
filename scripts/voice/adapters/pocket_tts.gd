@@ -61,12 +61,12 @@ func _exit_tree() -> void:
 
 
 func _start_server() -> bool:
-	var exe := ProjectSettings.globalize_path(server_exe)
+	var exe := ModelPaths.resolve(server_exe)
 	if not FileAccess.file_exists(exe):
 		push_warning("PocketTts: server missing (%s)" % exe)
 		return false
 	if not cache_dir.is_empty():
-		OS.set_environment("HF_HOME", ProjectSettings.globalize_path(cache_dir))
+		OS.set_environment("HF_HOME", ModelPaths.resolve(cache_dir))
 	_pid = OS.create_process(exe, ["serve", "--host", "127.0.0.1", "--port", str(port)])
 	return _pid > 0
 
