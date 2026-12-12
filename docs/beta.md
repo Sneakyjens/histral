@@ -27,6 +27,14 @@
 
 Summe grob 7–11 Monate. Die erste Beta für Freunde kann nach B2 oder B3 starten (ohne Kampf), Kampf kommt als Update.
 
+## B0 in Etappen (jede lauffähig, headless testbar; Details in docs/konzept.md "Koop-Netzwerk B0")
+1. Sim-Schnitt ohne Netz: `World` bekommt `player_id` statt `PLAYER_ID`; ein Befehlseingang `World.apply(player_id, cmd)` liefert Ereignisse. Test: `world_test` mit zwei Spielern
+2. `NpcActor` aufteilen: Server-Teil (`NpcSession` pro Spieler und NPC) und Client-Teil (Dialogfeld, SpeechPlayer), lokal über Loopback verbunden. Test: `dialogue_flow_test` bleibt grün
+3. Autoload `Net` (offline/host/client/server), Start per Kommandozeile und Menü, Test mit Host und Client auf 127.0.0.1
+4. Spieler spawnen und Positionen synchronisieren; Fertig-Kriterium: zwei Spieler sehen sich und dieselben NPCs
+5. Echttest mit einem Freund (Portfreigabe oder Tailscale), Ping/Bandbreite mit F3
+Nicht in B0: KI-Gespräche und Sprache übers Netz (B1), Lobby/Relay, Anti-Cheat, dedizierter Server, Accounts
+
 ## Technische Risiken
 - **Hardware des Hosts:** KI, Sprache und 3D auf einer 12-GB-Karte sind knapp (Messung: ~11,5 GB belegt). Der Host muss eine ähnliche Karte haben; Spieler ohne starke Karte können nur beitreten.
 - **Synchronisation:** NPC-Gedächtnis, Gerüchte und Chronik müssen im Host liegen; Clients bekommen nur Ergebnisse.
@@ -35,6 +43,6 @@ Summe grob 7–11 Monate. Die erste Beta für Freunde kann nach B2 oder B3 start
 - **Lizenz/Recht:** Steam verlangt KI-Offenlegung (später); Test mit Freunden unkritisch.
 
 ## Offene Fragen an den Entwickler
-- Budget für gekaufte Assets (Häuser, Figuren, Animationen)?
-- Welche Freunde als Tester, welche Grafikkarten haben sie?
-- Darf B0 den Stil der Karte (Dorf als Basis) behalten?
+- Hat dein Router eine öffentliche IPv4 (Portfreigabe) oder DS-Lite (dann Tailscale)? Entscheidet die Verbindungsart
+- (erledigt: Entwickler hostet immer, Mitspieler brauchen keine starke Hardware)
+- (erledigt: Dorf bleibt Basis; Asset-Budget 0 €, nur freie Quellen)

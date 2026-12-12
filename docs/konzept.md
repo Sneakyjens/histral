@@ -135,3 +135,12 @@ Wunsch des Entwicklers: 3D-Welt, langfristig MMO. Entscheidungsvorlage des `arch
 - **Sprach-Latenz:** Spracherkennung + Modell + Sprachausgabe ≈ 2–5 s → früh messen, Wartezeit im Spiel überbrücken
 - **Erkennungsfehler** (Namen, Akzente) → tolerante Zuordnung, Text-Eingabe als Ausweg
 - Ollama-Installation für Spieler unzumutbar → KI-Steckdose, später eingebautes Plugin
+
+## Koop-Netzwerk B0, Stand 12.12.2026 (Empfehlung des Architekt-Agenten, vom Entwickler als Plan übernommen)
+- Godot High-Level-Multiplayer über ENet. Host = Server und Spieler im selben Prozess (peer 1); der Entwickler hostet in der Beta immer. Clients rendern nur und senden/empfangen Eingabe und Audio. KI-Dienste laufen nur beim Host.
+- Verbindung: Portfreigabe (UDP) am Router des Hosts; bei DS-Lite/CGNAT Tailscale (Personal gratis bis 6 Nutzer, laut Preisseite nichtkommerziell, vor Nutzung prüfen). Kein Relay, kein Matchmaking in der Beta.
+- Vertrag: Befehle Client→Host, Ereignisse Host→Clients, als versionierte Dictionaries. Absender kommt aus `get_remote_sender_id()`, nie vom Client. Der Host-Spieler nimmt denselben Weg (`call_local`), Solo läuft über Loopback. Dedizierter Server später = derselbe Code mit `--server`, headless, ohne lokalen Spieler.
+- Autorität: Weltzustand, NPC-Gespräche, KI, Speichern nur beim Host. Bewegung bis B3 beim Client (Koop unter Freunden); ab Handel/Kampf liegt alles mit Wert beim Host.
+- Sprache (B1): PCM 16 kHz Mono in 0,25-s-Stücken während des Sprechens zum Host, TTS satzweise zurück (PCM) plus Text für Untertitel. Kompression erst nach Messung (μ-law, dann Opus/two-voip-godot-4, vorher mit Godot 4.7 testen). Latenz/Bandbreite sind gerechnet, nicht gemessen.
+- Größte Arbeit in B0 ist nicht das Netz, sondern das Herauslösen eines Simulationskerns: `World` und `NpcActor` nehmen heute genau einen Spieler an (`PLAYER_ID := "p1"`) und greifen auf UI-Knoten zu.
+- Risiken: DS-Lite beim Host; Last auf dem Host (VRAM 9,3–11,5 GB plus Server); Ollama bearbeitet Gespräche nacheinander (Warteschlange in B1); Uplink der Clients; Godot-4.7-Eigenheiten bei Multiplayer-Tests in einem Prozess.
