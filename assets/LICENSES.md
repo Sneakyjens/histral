@@ -16,4 +16,5 @@ Erzeugt mit `tools/blender/make_characters.py` (Blender 5.3 + MPFB2/MakeHuman). 
 "MakeHuman system assets" (Körper, Haut, Augen, Augenbrauen, Haare, Kleidung, Schuhe), https://static.makehumancommunity.org/about/license.html.
 Das Paket selbst liegt nicht im Repo; es wird nach `%APPDATA%\Blender Foundation\Blender\5.3\extensions\.user\blender_org\mpfb\data` entpackt.
 Blender und MPFB2 sind nur Werkzeuge (GPL), ihre Lizenz gilt nicht für die erzeugten Figuren.
+Kleidung zusätzlich aus den CC0-Paketen dress01, pants01, shirts01 (gleiche Quelle).
 Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Dateien (`tools/bonemap_*.tres`).

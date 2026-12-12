@@ -7,6 +7,11 @@ extends Node3D
 const CHARACTER_DIR := "res://assets/characters/%s.glb"
 const MANNEQUIN := "res://assets/quaternius/ual1_standard/Godot/AnimationLibrary_Godot_Standard.glb"
 const TOE_HEIGHT := 0.03  # Zehenknochen liegen etwa so hoch über dem Boden
+const CLOTHES_TINTS := {  # dämpft grelle Stoffe zu erdigen Tönen, je Figur
+	"elda": Color(0.75, 0.55, 0.45), "mira": Color(0.65, 0.65, 0.55),
+	"bram": Color(0.85, 0.7, 0.45), "player": Color(0.5, 0.58, 0.42),
+}
+const CLOTHES_NAMES := ["dress", "sweater", "pants", "shirt", "top", "suit"]
 const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
@@ -48,6 +53,7 @@ func _build_human() -> void:
 	if skeleton != null:
 		var toes := skeleton.find_bone("LeftToes")
 		model.position.y = TOE_HEIGHT - skeleton.get_bone_global_rest(toes).origin.y
+	_mute_clothes(model)
 	# Animationen der Puppe auf das gleichnamige Humanoid-Skelett der Figur anwenden
 	var source := (load(MANNEQUIN) as PackedScene).instantiate()
 	var source_player := source.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -150,3 +156,16 @@ func _is_finger(track_path: String) -> bool:
 		if name_part in track_path.get_slice(":", 1):
 			return true
 	return false
+
+
+func _mute_clothes(model: Node) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		for part: String in CLOTHES_NAMES:
+			if part in mesh_instance.name.to_lower():
+				var material := mesh_instance.mesh.surface_get_material(0)
+				if material is StandardMaterial3D:
+					var tinted := material.duplicate() as StandardMaterial3D
+					tinted.albedo_color = CLOTHES_TINTS.get(character, Color(0.7, 0.62, 0.52))
+					mesh_instance.set_surface_override_material(0, tinted)
+				break

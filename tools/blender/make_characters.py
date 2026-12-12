@@ -17,13 +17,13 @@ os.makedirs(out_dir, exist_ok=True)
 # gender 0=weiblich..1=maennlich, age 0..1, muscle, weight, height
 CHARACTERS = {
     "elda": dict(body=dict(gender=0.0, age=0.8, muscle=0.4, weight=0.45, height=0.5),
-                 skin="middleage_caucasian_female", suit="female_casualsuit01", hair="long01", shoes="shoes02", lashes=True),
+                 skin="middleage_caucasian_female", outfit=["toigo_bodice_dress_with_lace_ruffle_skirt"], hair="long01", shoes="shoes02", lashes=True),
     "mira": dict(body=dict(gender=0.0, age=0.55, muscle=0.3, weight=0.4, height=0.4),
-                 skin="young_caucasian_female", suit="female_casualsuit02", hair="ponytail01", shoes="shoes03", lashes=True),
+                 skin="young_caucasian_female", outfit=["toigo_camisole_dress_with_full_skirt"], hair="ponytail01", shoes="shoes03", lashes=True),
     "bram": dict(body=dict(gender=1.0, age=0.7, muscle=0.7, weight=0.6, height=0.65),
-                 skin="middleage_caucasian_male", suit="male_casualsuit02", hair="short02", shoes="shoes04", lashes=False),
+                 skin="middleage_caucasian_male", outfit=["toigo_fisherman_sweater", "toigo_wool_pants"], hair="short02", shoes="shoes04", lashes=False),
     "player": dict(body=dict(gender=1.0, age=0.5, muscle=0.5, weight=0.5, height=0.55),
-                   skin="young_caucasian_male", suit="male_casualsuit01", hair="short01", shoes="shoes02", lashes=False),
+                   skin="young_caucasian_male", outfit=["elvs_crude_t-shirt_male", "toigo_wool_pants"], hair="short01", shoes="shoes02", lashes=False),
 }
 
 
@@ -102,7 +102,8 @@ def make(name, spec):
     if spec["lashes"]:
         add_asset(data_path("eyelashes", "eyelashes01", "eyelashes01.mhclo"), base, "Eyelashes", "lashes")
     add_asset(data_path("hair", spec["hair"], spec["hair"] + ".mhclo"), base, "Hair", "hair")
-    add_asset(data_path("clothes", spec["suit"], spec["suit"] + ".mhclo"), base, "Clothes", "suit")
+    for piece in spec["outfit"]:
+        add_asset(data_path("clothes", piece, piece + ".mhclo"), base, "Clothes", "suit")
     add_asset(data_path("clothes", spec["shoes"], spec["shoes"] + ".mhclo"), base, "Clothes", "shoes")
     # T-Pose als Ruhepose: Godot kann die Quaternius-Animationen (T-Pose) nur so uebertragen
     with open(os.path.join(os.path.dirname(sys.modules[HumanService.__module__].__file__), "..", "data", "poses", "game_engine_fk", "t-pose.json")) as handle:
