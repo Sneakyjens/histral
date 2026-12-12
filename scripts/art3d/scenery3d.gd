@@ -9,6 +9,12 @@ const PATH_TINT := Color(0.8, 0.74, 0.65)
 const TEXTURE_DIR := "res://assets/polyhaven/textures/"
 const TEXTURE_METERS := {"forrest_ground_01": 4.0, "cobblestone_floor_01": 2.0, "rough_plaster_broken": 2.0, "weathered_planks": 1.5}  # Meter pro Wiederholung
 const SKY_PATH := "res://assets/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+# Häuser aus dem Baukasten: Zellen (2 m), Blickrichtung der Tür (Drehung um y), Stil. Haus-Mitten kommen aus scenery.gd
+const KIT_HOUSES := {
+	"Inn": {"cells": Vector2i(3, 2), "yaw": 0.0, "style": "Plaster", "shift": Vector3(0, 0, -0.9)},
+	"Mill": {"cells": Vector2i(3, 2), "yaw": 0.0, "style": "UnevenBrick", "shift": Vector3(0, 0, -0.6)},
+	"Herbs": {"cells": Vector2i(2, 2), "yaw": -PI / 2.0, "style": "Plaster", "shift": Vector3(1.4, 0, 0)},
+}
 
 
 func _ready() -> void:
@@ -20,6 +26,7 @@ func _ready() -> void:
 	for tree: Vector2 in SCENERY_2D.TREES:
 		_build_tree(_ground(tree))
 	_build_props()
+	_scatter_nature()
 	_build_borders()
 
 
@@ -96,6 +103,10 @@ func _disc(at: Vector3, radius: float) -> void:
 
 
 func _build_house(house: Array) -> void:
+	if KitHouse.available() and KIT_HOUSES.has(house[4]):
+		var spec: Dictionary = KIT_HOUSES[house[4]]
+		KitHouse.build(self, _ground(house[0]) + spec["shift"], spec["cells"], spec["yaw"], spec["style"])
+		return
 	var center := _ground(house[0])
 	var size: Vector2 = house[1] * SCALE
 	var wall: Color = house[2]
@@ -121,6 +132,8 @@ func _build_house(house: Array) -> void:
 
 
 func _build_tree(at: Vector3) -> void:
+	if _nature_tree(at):
+		return
 	_mesh_at(_cylinder(0.12, 0.12, 0.9), at + Vector3(0, 0.45, 0), Color(0.6, 0.45, 0.35), "weathered_planks")
 	_mesh_at(_cylinder(0.0, 0.65, 1.5), at + Vector3(0, 1.5, 0), Color(0.16, 0.36, 0.2))
 	_mesh_at(_cylinder(0.0, 0.48, 1.2), at + Vector3(0, 2.1, 0), Color(0.22, 0.45, 0.24))
@@ -256,3 +269,55 @@ func _house_details(center: Vector3, size: Vector2, wall: Color) -> void:
 	_box(center + Vector3(0, 0.12, 0), Vector3(size.x + 0.06, 0.24, size.y + 0.06), Color(0.55, 0.53, 0.5), false, "cobblestone_floor_01")
 	# Schornstein
 	_box(center + Vector3(size.x * 0.3, WALL_HEIGHT + 0.7, -size.y * 0.15), Vector3(0.3, 1.1, 0.3), Color(0.5, 0.45, 0.4), false, "cobblestone_floor_01")
+
+
+const NATURE_TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "Pine_1", "Pine_2", "Pine_3", "Pine_4", "TwistedTree_1", "TwistedTree_2"]
+const NATURE_SMALL := ["Bush_Common", "Bush_Common_Flowers", "Fern_1", "Grass_Common_Tall", "Flower_3_Group", "Flower_4_Group", "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Mushroom_Common"]
+
+
+## Baum aus dem Natur-Paket (Quaternius, CC0) mit Stamm-Kollision; false = Paket fehlt
+func _nature_tree(at: Vector3) -> bool:
+	var pick: String = NATURE_TREES[int(abs(at.x * 7.0 + at.z * 13.0)) % NATURE_TREES.size()]
+	var path := "res://assets/nature/%s.gltf" % pick
+	if not ResourceLoader.exists(path):
+		return false
+	var tree := (load(path) as PackedScene).instantiate() as Node3D
+	tree.position = at
+	tree.rotation.y = fmod(at.x * 3.1 + at.z * 1.7, TAU)
+	tree.scale = Vector3.ONE * (1.0 + 0.25 * sin(at.x * 2.3 + at.z))
+	add_child(tree)
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.0, 0)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.3
+	cylinder.height = 2.0
+	shape.shape = cylinder
+	body.add_child(shape)
+	add_child(body)
+	return true
+
+
+## Büsche, Gras, Blumen und Steine locker verstreut (deterministisch, ohne Kollision)
+func _scatter_nature() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4711
+	for i in 90:
+		var at := Vector3(rng.randf_range(-19, 19), 0, rng.randf_range(-19, 19))
+		if at.length() < 3.0 or _near_house(at):
+			continue
+		var path := "res://assets/nature/%s.gltf" % NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
+		if not ResourceLoader.exists(path):
+			return
+		var node := (load(path) as PackedScene).instantiate() as Node3D
+		node.position = at
+		node.rotation.y = rng.randf() * TAU
+		node.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
+		add_child(node)
+
+
+func _near_house(at: Vector3) -> bool:
+	for house: Array in SCENERY_2D.HOUSES:
+		if (_ground(house[0]) - at).length() < 5.0:
+			return true
+	return false

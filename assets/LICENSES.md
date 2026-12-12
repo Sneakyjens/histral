@@ -23,3 +23,8 @@ Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Datei
 ## Kampf-Politur (13.12.2026)
 - **Wolf** (assets/animals/Wolf.gltf): Quaternius, "Ultimate Animated Animal Pack" (Juli 2021), CC0 1.0. Lizenztext: assets/animals/License_Quaternius.txt. Heruntergeladen von quaternius.com (vom Entwickler).
 - **Kampf- und Schrittgeraeusche** (assets/audio/kenney_impact/): Kenney, "Impact Sounds" 1.0, CC0 1.0, kenney.nl. Verwendet: impactPunch_medium (Treffer), impactPunch_heavy (Schaden), impactSoft_heavy (Tod), footstep_grass (Schritte). Lizenztext liegt daneben.
+
+## Quaternius – Medieval Village MegaKit (Standard) und Stylized Nature MegaKit (Standard)
+- Dateien: `assets/village/` (Wände, Dächer, Türen, Fenster, Zaun, Kisten), `assets/nature/` (Bäume, Büsche, Gras, Steine)
+- Quelle: https://quaternius.itch.io/medieval-village-megakit und https://quaternius.itch.io/stylized-nature-megakit
+- Lizenz: CC0 1.0 (Public Domain), Lizenztexte liegen in den Ordnern (`License.txt`)
