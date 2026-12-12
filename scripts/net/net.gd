@@ -16,7 +16,7 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = []
+const CLIENT_COMMANDS: Array[String] = ["give"]  # Handel mit NPCs läuft über das Gespräch (Host)
 
 var role := Role.OFFLINE
 var players := {}  # peer_id -> {"id": player_id, "name": Anzeigename} (nur Host; Client: Kopie der Liste)
@@ -107,6 +107,8 @@ func _rpc_command(cmd: Dictionary) -> void:
 	var name := str(cmd.get("cmd", ""))
 	if not CLIENT_COMMANDS.has(name):
 		push_warning("Net: command '%s' from peer %d refused" % [name, multiplayer.get_remote_sender_id()])
+		return
+	if name == "give" and not _valid_give(cmd):
 		return
 	World.apply(player_id_of(multiplayer.get_remote_sender_id()), cmd)
 
@@ -333,3 +335,13 @@ func _speak_to(peer_id: int, voice_name: String, text: String) -> void:
 @rpc("authority", "reliable")
 func _rpc_voice(wav: PackedByteArray) -> void:
 	voice_chunk.emit(wav)
+
+
+## Befehl "give" von einem Client: Typen prüfen, Empfänger muss ein anderer verbundener Spieler sein
+func _valid_give(cmd: Dictionary) -> bool:
+	if not (cmd.get("to") is String and cmd.get("item") is String and cmd.get("quantity") is int):
+		return false
+	for entry: Dictionary in players.values():
+		if entry["id"] == cmd["to"]:
+			return true
+	return false

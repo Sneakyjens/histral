@@ -14,6 +14,7 @@ var brain: NpcBrain = null
 var _replies := 0  # Antworten in diesem Gespräch (feindselige brechen ab)
 var _claims_told := 0
 var _quest_text := ""  # Auftragssatz für den Prompt, gilt für dieses Gespräch
+var _trade_note := ""  # Ergebnis eines Handels in der letzten Nachricht, nur für die nächste Antwort
 
 
 func _init(p_profile: NpcProfile, p_player_id: String) -> void:
@@ -43,7 +44,8 @@ func reply_to(player_text: String) -> Dictionary:
 	var npc_id := profile.id
 	brain.player_name = World.state.player_name(npc_id, player_id)
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id)
-	brain.attitude = (NpcView.attitude_text(World.state, World.content, npc_id, player_id) + " " + _quest_text).strip_edges()
+	_trade_note = _handle_trade(player_text)
+	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), _quest_text, TradeRules.shop_text(World.content, npc_id), _trade_note]).strip_edges()
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if not brain.player_name.is_empty():
 		World.apply(player_id, {"cmd": "learn_name", "npc": npc_id, "name": brain.player_name})
@@ -73,3 +75,26 @@ func listen_for_rumor(player_text: String) -> void:
 ## Zuruf im Vorbeigehen; leer, wenn der NPC nichts zu sagen hat.
 func bark() -> String:
 	return str(World.apply(player_id, {"cmd": "bark", "npc": profile.id}).get("line", ""))
+
+
+## Kauf/Verkauf aus der Spielernachricht ausführen (Regeln, nicht das Modell) und als Satz fürs Modell festhalten.
+func _handle_trade(player_text: String) -> String:
+	var wish := TradeParser.parse(World.content, player_text)
+	if wish.is_empty():
+		return ""
+	var item_name: String = World.content.items["items"][wish["item"]]["name"]
+	var result: Dictionary = World.apply(player_id, {"cmd": "trade", "npc": profile.id, "deal": wish["deal"], "item": wish["item"], "quantity": wish["quantity"]})
+	World.play_log.write("trade %s %s x%d -> %s" % [wish["deal"], wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
+	if result["ok"]:
+		var verb := "sold the player" if wish["deal"] == "buy" else "bought from the player"
+		return "You just %s %d x %s for %d coins. The deal is done." % [verb, wish["quantity"], item_name, result["cost"]]
+	match str(result["reason"]):
+		"no_coins":
+			return "The player wanted to buy %s but cannot afford it. Refuse politely; nothing was sold." % item_name
+		"no_items":
+			return "The player wanted to sell %s but does not have it. Nothing was bought." % item_name
+		"hostile":
+			return "You refuse to trade with the player because you are angry. Nothing was exchanged."
+		"not_traded":
+			return "You do not trade %s. Nothing was exchanged." % item_name
+	return "The deal did not happen. Nothing was exchanged."

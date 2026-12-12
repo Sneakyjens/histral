@@ -71,6 +71,10 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 			begin_encounter(player_id, str(cmd["npc"]))
 		"note_said":
 			note_said(player_id, str(cmd["npc"]), str(cmd["said"]))
+		"trade":
+			return trade(player_id, str(cmd["npc"]), str(cmd["deal"]), str(cmd["item"]), int(cmd["quantity"]))
+		"give":
+			return give(player_id, str(cmd["to"]), str(cmd["item"]), int(cmd["quantity"]))
 		"bark":
 			return {"line": bark(player_id, str(cmd["npc"]))}
 		_:
@@ -183,3 +187,26 @@ func _check_quests() -> void:
 	for done: Dictionary in QuestRules.update_all(state, content):
 		if done["player"] == Net.local_player_id():
 			quest_event.emit(done["quest"], "done")
+
+
+## Kauf/Verkauf mit einem NPC ("buy" oder "sell"). Gibt das Ergebnis von TradeRules zurück.
+func trade(player_id: String, npc: String, deal: String, item: String, quantity: int) -> Dictionary:
+	var before := state.events.size()
+	var result: Dictionary
+	match deal:
+		"buy":
+			result = TradeRules.buy(state, content, player_id, npc, item, quantity)
+		"sell":
+			result = TradeRules.sell(state, content, player_id, npc, item, quantity)
+		_:
+			result = {"ok": false, "reason": "invalid"}
+	_report(before)
+	return result
+
+
+## Spieler gibt einem anderen Spieler etwas ("coins" oder Gegenstand).
+func give(from_id: String, to_id: String, item: String, quantity: int) -> Dictionary:
+	var before := state.events.size()
+	var result := TradeRules.give(state, content, from_id, to_id, item, quantity)
+	_report(before)
+	return result

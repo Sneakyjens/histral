@@ -14,6 +14,7 @@
 			{"npc": "elda", "key": "regard", "delta": 15},
 			{"npc": "elda", "key": "trust", "delta": 10}
 		],
+		"reward_coins": 5,
 		"summary": "Meet Mira and Bram for Elda."
 	},
 	"set_it_right": {
@@ -32,6 +33,7 @@
 			{"npc": "elda", "key": "regard", "delta": 25},
 			{"npc": "bram", "key": "regard", "delta": 25}
 		],
+		"reward_coins": 10,
 		"summary": "Tell Mira that Bram is honest."
 	}
 }

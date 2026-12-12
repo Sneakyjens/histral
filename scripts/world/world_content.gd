@@ -9,6 +9,7 @@ var predicates: Dictionary = {}
 var rules: Dictionary = {}
 var texts: Dictionary = {}
 var quests: Dictionary = {}
+var items: Dictionary = {}
 
 
 static func load_default() -> WorldContent:
@@ -17,6 +18,7 @@ static func load_default() -> WorldContent:
 	content.rules = _read("res://data/world/rules.json")
 	content.texts = _read("res://data/world/texts.json")
 	content.quests = _read("res://data/world/quests.json")
+	content.items = _read("res://data/world/items.json")
 	for file_name in DirAccess.get_files_at(NPC_DIR):
 		if file_name.ends_with(".json"):
 			var profile := _read("%s/%s" % [NPC_DIR, file_name])

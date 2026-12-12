@@ -40,6 +40,7 @@ static func update_all(state: WorldState, content: WorldContent) -> Array[Dictio
 				continue
 			state.quests[player_id][quest_id]["status"] = DONE
 			state.quests[player_id][quest_id]["done_tick"] = state.tick
+			TradeRules.add_coins(state, content, player_id, int(quest.get("reward_coins", 0)))
 			for reward: Dictionary in quest["reward"]:
 				var old := state.relation(reward["npc"], player_id, reward["key"])
 				state.set_relation(reward["npc"], player_id, reward["key"], old + int(reward["delta"]))
