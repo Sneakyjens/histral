@@ -34,6 +34,13 @@ func _ready() -> void:
 	head.material_override = _material(Color(0.93, 0.78, 0.62))
 	head.position.y = 1.42
 	add_child(head)
+	var nose := MeshInstance3D.new()  # zeigt die Blickrichtung (-z)
+	var nose_mesh := BoxMesh.new()
+	nose_mesh.size = Vector3(0.07, 0.07, 0.1)
+	nose.mesh = nose_mesh
+	nose.material_override = head.material_override
+	nose.position = Vector3(0, 1.41, -0.2)
+	add_child(nose)
 	var hair := MeshInstance3D.new()
 	var cap := SphereMesh.new()
 	cap.radius = 0.215

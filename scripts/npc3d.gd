@@ -38,7 +38,7 @@ func _ready() -> void:
 	_cue.modulate = Color(1, 0.85, 0.3)
 	_bark.hide()
 	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bark.width = 420.0
+	_bark.width = 560.0
 	_bark.modulate = Color(1, 0.96, 0.82)
 	for label: Label3D in [_prompt, _name_tag, _cue, _bark]:
 		add_child(label)
@@ -95,7 +95,7 @@ static func _label(text: String, height: float, size: int) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.position.y = height
-	label.pixel_size = 0.008
+	label.pixel_size = 0.0045
 	label.font_size = size
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

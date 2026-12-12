@@ -46,7 +46,7 @@ script = ExtResource("7")
 [node name="Hint" type="Label" parent="HUD"]
 offset_left = 16.0
 offset_top = 12.0
-text = "WASD / Arrow keys to move   E: talk   J: chronicle   F3: performance"
+text = "WASD move   Right mouse: look   Wheel: zoom   E: talk   J: chronicle   F3: performance"
 
 [node name="Stats" type="Label" parent="HUD"]
 visible = false

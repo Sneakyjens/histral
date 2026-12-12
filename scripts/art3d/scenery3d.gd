@@ -23,18 +23,34 @@ func _ground(point: Vector2) -> Vector3:
 	return Vector3(point.x * SCALE, 0.0, point.y * SCALE)
 
 
+## Licht und Himmel. Die Effekte (Umgebungsverdunkelung, globale Beleuchtung)
+## wirken nur mit dem Forward+-Renderer; im Compatibility-Renderer werden sie ignoriert.
 func _build_light() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -35, 0)
+	sun.rotation_degrees = Vector3(-42, -35, 0)
 	sun.shadow_enabled = true
-	sun.light_energy = 0.8
+	sun.shadow_blur = 1.5
+	sun.light_energy = 1.2
+	sun.light_color = Color(1.0, 0.95, 0.85)
 	add_child(sun)
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.25, 0.45, 0.8)
+	sky_material.sky_horizon_color = Color(0.7, 0.8, 0.9)
+	sky_material.ground_horizon_color = Color(0.6, 0.65, 0.6)
+	var sky := Sky.new()
+	sky.sky_material = sky_material
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.55, 0.72, 0.9)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.75, 0.8, 0.9)
-	environment.ambient_light_energy = 0.6
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.ssao_enabled = true
+	environment.sdfgi_enabled = true
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.4
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.72, 0.8, 0.9)
+	environment.fog_density = 0.004
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -86,7 +102,7 @@ func _build_house(house: Array) -> void:
 	var sign_label := Label3D.new()
 	sign_label.text = house[4]
 	sign_label.position = center + Vector3(0, WALL_HEIGHT * 0.78, size.y / 2.0 + 0.04)
-	sign_label.pixel_size = 0.008
+	sign_label.pixel_size = 0.006
 	sign_label.font_size = 40
 	sign_label.outline_size = 8
 	add_child(sign_label)
