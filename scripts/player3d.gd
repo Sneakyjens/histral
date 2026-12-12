@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(_pivot)
 	_arm.add_excluded_object(get_rid())
 	_arm.margin = 0.3
+	_arm.collision_mask = 1 | 128  # Ebene 128: Baumkronen (nur die Kamera sieht sie)
 	_pivot.add_child(_arm)
 
 	_camera.fov = 60.0

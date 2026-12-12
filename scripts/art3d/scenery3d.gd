@@ -27,6 +27,10 @@ func _ready() -> void:
 		_build_tree(_ground(tree))
 	_build_props()
 	_scatter_nature()
+	_build_well(Vector3(-1.2, 0, 4.2))
+	_fence(Vector3(-9, 0, 7), Vector3(-3, 0, 9))
+	_fence(Vector3(5, 0, 8.5), Vector3(11, 0, 7))
+	_fence(Vector3(4, 0, 2.5), Vector3(4, 0, 6.5))
 	_build_borders()
 
 
@@ -295,6 +299,16 @@ func _nature_tree(at: Vector3) -> bool:
 	shape.shape = cylinder
 	body.add_child(shape)
 	add_child(body)
+	var crown := StaticBody3D.new()
+	crown.collision_layer = 128
+	crown.collision_mask = 0
+	crown.position = at + Vector3(0, 3.6 * tree.scale.x, 0)
+	var crown_shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.6 * tree.scale.x
+	crown_shape.shape = sphere
+	crown.add_child(crown_shape)
+	add_child(crown)
 	return true
 
 
@@ -306,13 +320,18 @@ func _scatter_nature() -> void:
 		var at := Vector3(rng.randf_range(-19, 19), 0, rng.randf_range(-19, 19))
 		if at.length() < 3.0 or _near_house(at):
 			continue
-		var path := "res://assets/nature/%s.gltf" % NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
+		var kind: String = NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
+		if kind.begins_with("Rock") and at.length() < 9.0:
+			continue
+		if at.distance_to(Vector3(-1.2, 0, 4.2)) < 3.0:
+			continue
+		var path := "res://assets/nature/%s.gltf" % kind
 		if not ResourceLoader.exists(path):
 			return
 		var node := (load(path) as PackedScene).instantiate() as Node3D
 		node.position = at
 		node.rotation.y = rng.randf() * TAU
-		node.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
+		node.scale = Vector3.ONE * rng.randf_range(0.8, 1.3) * (0.5 if kind.begins_with("Rock") else 1.0)
 		add_child(node)
 
 
@@ -321,3 +340,49 @@ func _near_house(at: Vector3) -> bool:
 		if (_ground(house[0]) - at).length() < 5.0:
 			return true
 	return false
+
+
+## Zaunstücke (Baukasten, 2 m je Teil) entlang einer Linie; Kollision als dünne Box
+func _fence(from: Vector3, to: Vector3) -> void:
+	var path := "res://assets/village/Prop_WoodenFence_Single.gltf"
+	if not ResourceLoader.exists(path):
+		return
+	var scene := load(path) as PackedScene
+	var length := from.distance_to(to)
+	var yaw := atan2(to.x - from.x, to.z - from.z) - PI / 2.0
+	var count := int(length / 2.0)
+	var step := (to - from) / maxf(count, 1)
+	for i in count:
+		var piece := scene.instantiate() as Node3D
+		piece.position = from + step * (i + 0.5)
+		piece.rotation.y = yaw
+		piece.scale = Vector3(step.length() / 2.06, 1.0, 1.0)
+		add_child(piece)
+	var body := StaticBody3D.new()
+	body.position = (from + to) / 2.0 + Vector3(0, 0.4, 0)
+	body.rotation.y = yaw
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(length, 0.8, 0.2)
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+
+## Brunnen aus Grundformen (Steinring, Wasser, Dach auf zwei Pfosten) auf dem Dorfplatz
+func _build_well(at: Vector3) -> void:
+	var stone := Color(0.55, 0.55, 0.56)
+	_mesh_at(_cylinder(0.75, 0.8, 0.9), at + Vector3(0, 0.45, 0), stone, "cobblestone_floor_01")
+	_mesh_at(_cylinder(0.6, 0.6, 0.02), at + Vector3(0, 0.88, 0), Color(0.18, 0.35, 0.5))
+	for side in [-0.7, 0.7]:
+		_mesh_at(_cylinder(0.07, 0.07, 2.0), at + Vector3(side, 1.4, 0), Color(0.5, 0.35, 0.22), "weathered_planks")
+	_mesh_at(_cylinder(0.0, 1.15, 0.6), at + Vector3(0, 2.7, 0), Color(0.62, 0.27, 0.22))
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 0.5, 0)
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.85
+	cyl.height = 1.0
+	shape.shape = cyl
+	body.add_child(shape)
+	add_child(body)
