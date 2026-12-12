@@ -8,8 +8,11 @@ const MENU_SCENE := "res://scenes/menu.tscn"
 var _root := Control.new()
 var _status := Label.new()
 var _mic := OptionButton.new()
-var _confirm := ConfirmationDialog.new()
 var _confirm_action := ""
+var _sections: Dictionary = {}
+var _items: Dictionary = {}
+var _confirm_row := VBoxContainer.new()
+var _confirm_text := Label.new()
 
 
 func _ready() -> void:
@@ -23,35 +26,7 @@ func _ready() -> void:
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(420, 0)
-	box.add_theme_constant_override("separation", 8)
-	center.add_child(box)
-	var title := Label.new()
-	title.text = "Paused"
-	title.add_theme_font_size_override("font_size", 30)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	box.add_child(_status)
-	_button(box, "Resume", close)
-	box.add_child(_slider("Volume", "volume", 0.0, 1.0, 0.05))
-	box.add_child(_slider("Music and ambience", "music", 0.0, 1.0, 0.05))
-	box.add_child(_slider("Mouse sensitivity", "mouse", 0.3, 3.0, 0.1))
-	box.add_child(_slider("Field of view", "fov", 50.0, 90.0, 1.0))
-	box.add_child(_mic_row())
-	_button(box, "New game (deletes your progress)", _ask.bind("new_game")).visible = not Net.role == Net.Role.CLIENT
-	_button(box, "Main menu", _ask.bind("main_menu"))
-	_button(box, "Quit game", _ask.bind("quit"))
-	var hint := Label.new()
-	hint.text = "If the voice does not answer, you can always type."
-	hint.modulate = Color(1, 1, 1, 0.7)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(hint)
-	_confirm.confirmed.connect(_do_confirmed)
-	add_child(_confirm)
+	_build()
 
 
 func is_open() -> bool:
@@ -60,6 +35,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_status.text = _ai_status()
+	_show_section("sound")
 	_root.visible = true
 	if not Net.is_online():
 		get_tree().paused = true
@@ -92,6 +68,102 @@ func _chronicle_open() -> bool:
 	return false
 
 
+func _show_section(key: String) -> void:
+	for name_: String in _sections:
+		(_sections[name_] as Control).visible = name_ == key
+	for name_: String in _items:
+		(_items[name_] as Button).text = ("\u25C6  " if name_ == key else "") + str(_items[name_].get_meta("label"))
+	_confirm_row.visible = false
+
+
+func _build() -> void:
+	var column := VBoxContainer.new()
+	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	column.offset_left = 110.0
+	column.offset_right = 420.0
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 6)
+	_root.add_child(column)
+	var title := Label.new()
+	title.text = "Paused"
+	title.theme_type_variation = "TitleLabel"
+	title.add_theme_font_size_override("font_size", 64)
+	column.add_child(title)
+	var rule := ColorRect.new()
+	rule.color = Color(UiTheme.BRONZE, 0.8)
+	rule.custom_minimum_size = Vector2(0, 2)
+	column.add_child(rule)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	column.add_child(gap)
+	_menu_item(column, "resume", "Resume", close)
+	_menu_item(column, "sound", "Sound", _show_section.bind("sound"))
+	_menu_item(column, "controls", "Controls", _show_section.bind("controls"))
+	_menu_item(column, "game", "Game", _show_section.bind("game"))
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	panel.offset_left = 520.0
+	panel.offset_right = 1160.0
+	panel.offset_top = 0.0
+	panel.offset_bottom = 0.0
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_root.add_child(panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	panel.add_child(stack)
+	var sound := _section(stack, "sound", "Sound")
+	sound.add_child(_slider("Volume", "volume", 0.0, 1.0, 0.05))
+	sound.add_child(_slider("Music and ambience", "music", 0.0, 1.0, 0.05))
+	sound.add_child(_mic_row())
+	var controls := _section(stack, "controls", "Controls")
+	controls.add_child(_slider("Mouse sensitivity", "mouse", 0.3, 3.0, 0.1))
+	controls.add_child(_slider("Field of view", "fov", 50.0, 90.0, 1.0))
+	var game := _section(stack, "game", "Game")
+	game.add_child(_status)
+	var new_game := _button(game, "New game (deletes your progress)", _ask.bind("new_game"))
+	new_game.visible = not Net.role == Net.Role.CLIENT
+	_button(game, "Main menu", _ask.bind("main_menu"))
+	_button(game, "Quit game", _ask.bind("quit"))
+	var hint := Label.new()
+	hint.text = "If the voice does not answer, you can always type."
+	hint.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	game.add_child(hint)
+	_confirm_row.visible = false
+	_confirm_text.add_theme_color_override("font_color", UiTheme.AMBER)
+	_confirm_row.add_child(_confirm_text)
+	var answers := HBoxContainer.new()
+	_button(answers, "Yes", _do_confirmed)
+	_button(answers, "Cancel", func() -> void: _confirm_row.visible = false)
+	_confirm_row.add_child(answers)
+	stack.add_child(_confirm_row)
+	_show_section("sound")
+
+
+func _menu_item(parent: Control, key: String, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.set_meta("label", text)
+	button.theme_type_variation = "MenuItem"
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.pressed.connect(action)
+	parent.add_child(button)
+	_items[key] = button
+
+
+func _section(parent: Control, key: String, heading: String) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 12)
+	var label := Label.new()
+	label.text = heading
+	label.theme_type_variation = "VoiceLabel"
+	label.add_theme_font_size_override("font_size", 30)
+	label.add_theme_color_override("font_color", UiTheme.AMBER)
+	section.add_child(label)
+	parent.add_child(section)
+	_sections[key] = section
+	return section
+
+
 func _ai_status() -> String:
 	if AI.loading > 0:
 		return "AI: loading models ... (NPCs answer with simple lines until ready)"
@@ -102,12 +174,12 @@ func _ask(action: String) -> void:
 	_confirm_action = action
 	match action:
 		"new_game":
-			_confirm.dialog_text = "Really delete all progress and start over?"
+			_confirm_text.text = "Really delete all progress and start over?"
 		"main_menu":
-			_confirm.dialog_text = "Back to the main menu? Progress is saved."
+			_confirm_text.text = "Back to the main menu? Progress is saved."
 		_:
-			_confirm.dialog_text = "Quit the game? Progress is saved."
-	_confirm.popup_centered()
+			_confirm_text.text = "Quit the game? Progress is saved."
+	_confirm_row.visible = true
 
 
 func _do_confirmed() -> void:
@@ -135,7 +207,7 @@ func _slider(label: String, key: String, low: float, high: float, step: float) -
 	var row := HBoxContainer.new()
 	var name_label := Label.new()
 	name_label.text = label
-	name_label.custom_minimum_size = Vector2(170, 0)
+	name_label.custom_minimum_size = Vector2(190, 0)
 	row.add_child(name_label)
 	var slider := HSlider.new()
 	slider.min_value = low
@@ -152,7 +224,7 @@ func _mic_row() -> Control:
 	var row := HBoxContainer.new()
 	var name_label := Label.new()
 	name_label.text = "Microphone"
-	name_label.custom_minimum_size = Vector2(170, 0)
+	name_label.custom_minimum_size = Vector2(190, 0)
 	row.add_child(name_label)
 	_mic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mic.clip_text = true
