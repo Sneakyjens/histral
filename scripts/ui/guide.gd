@@ -41,10 +41,11 @@ func _refresh() -> void:
 	_hint.text = hint_text()
 	var lines := PackedStringArray()
 	var me := Net.local_player_id()
+	lines.append_array(SituationRules.tracker_lines(World.state, World.content))
 	for quest_id: String in World.state.quests.get(me, {}):
 		if World.state.quests[me][quest_id]["status"] == QuestRules.ACTIVE and World.content.quests.has(quest_id):
 			lines.append("• " + str(World.content.quests[quest_id]["summary"]))
-	_quests.text = "" if lines.is_empty() else "TASKS  (J)\n" + "\n".join(lines)
+	_quests.text = "" if lines.is_empty() else "THE VALLEY  (J)\n" + "\n".join(lines)
 
 
 ## 0 = noch mit niemandem gesprochen, 1 = begrüßt, 2 = etwas gesagt, 3 = Gerücht erzählt, 4 = Chronik gesehen/fertig

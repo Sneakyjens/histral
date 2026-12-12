@@ -16,9 +16,15 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 			lines.append("")
 		lines.append(content.text("chronicle_claim", {"claim": content.claim_text(state.claims[claim])}))
 		lines.append_array(chain)
+	var news := SituationRules.news_lines(state, content)
 	var quest_lines := QuestRules.chronicle_lines(state, content, player_id)
-	if lines.is_empty() and quest_lines.is_empty():
+	if lines.is_empty() and quest_lines.is_empty() and news.is_empty():
 		lines.append(content.text("chronicle_empty"))
+	if not news.is_empty():
+		lines.append("Valley news")
+		for text in news.slice(0, 8):
+			lines.append("   · " + text)
+		lines.append("")
 	if not quest_lines.is_empty():
 		if not lines.is_empty():
 			lines.append("")

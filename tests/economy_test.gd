@@ -82,8 +82,10 @@ func _ready() -> void:
 	var q := WorldState.new()
 	q.set_initial_relations(c.rules.get("relations", {}))
 	q.add_event("loot", "p1", "", "", -1, {"coins": 3, "reason": "kill"})
-	QuestRules.accept(q, "p1", "wolves_near_mill")
-	_check("counter: a kill before accepting does not count", not QuestRules._all(q, c.quests["wolves_near_mill"]["goals"], "p1", int(q.quests["p1"]["wolves_near_mill"]["since_seq"])))
+	c.quests["t_kills"] = {"giver": "bram", "goals": [{"type": "kills", "count": 1}], "reward": []}
+	QuestRules.accept(q, "p1", "t_kills")
+	_check("counter: a kill before accepting does not count", not QuestRules._all(q, c.quests["t_kills"]["goals"], "p1", int(q.quests["p1"]["t_kills"]["since_seq"])))
+	c.quests.erase("t_kills")
 	# Belohnung kommt aus der Kasse
 	var rich := WorldState.new()
 	rich.set_initial_relations(c.rules.get("relations", {}))

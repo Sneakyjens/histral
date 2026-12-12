@@ -61,40 +61,26 @@ func _gift(item: String, npc: String, quantity: int) -> Dictionary:
 func _test_more_quests() -> void:
 	var c := World.content
 	World.reset()
-	_check("seven tasks in the data", c.quests.size() >= 7)
-	for npc in ["elda", "mira", "bram"]:
-		var givers := 0
-		for quest_id: String in c.quests:
-			if c.quests[quest_id]["giver"] == npc:
-				givers += 1
-		_check("every NPC gives a task: " + npc, givers >= 2)
-	for npc in ["elda", "mira", "bram"]:
-		World.apply("p1", {"cmd": "begin_encounter", "npc": npc})
-		World.quest_text("p1", npc)
-	_check("Elda's wool task waits for the first task", QuestRules.status(World.state, "p1", "wool_for_elda").is_empty())
-	_check("Bram's wolf task waits for the bread task", QuestRules.status(World.state, "p1", "wolves_near_mill").is_empty())
-	# Brot für Bram (gave)
+	_check("two personal threads remain (Lagen replace the rest)", c.quests.size() == 2 and c.quests.has("know_valley") and c.quests.has("set_it_right"))
+	# Die Zielarten gave und kills prüfen wir mit eigens eingefügten Test-Aufträgen
+	c.quests["t_gave"] = {"giver": "bram", "title": "t", "offer": "", "open": "", "thanks": "", "requires": [], "goals": [{"type": "gave", "npc": "bram", "item": "bread", "quantity": 2}], "reward": [], "summary": ""}
+	c.quests["t_kills"] = {"giver": "bram", "title": "t", "offer": "", "open": "", "thanks": "", "requires": [], "goals": [{"type": "kills", "count": 3}], "reward": [], "summary": ""}
+	World.apply("p1", {"cmd": "begin_encounter", "npc": "bram"})
+	World.reward_coins("p1", 3, "kill")  # vor der Annahme: zählt nicht
+	QuestRules.accept(World.state, "p1", "t_gave")
+	QuestRules.accept(World.state, "p1", "t_kills")
 	World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 2})
-	_check("gift: Bram gets one bread, task not done yet", _gift("bread", "bram", 1)["ok"] and QuestRules.status(World.state, "p1", "bread_for_bram") == "active")
-	var coins := TradeRules.coins(World.state, c, "p1")
+	_check("gift: one bread, goal not reached", _gift("bread", "bram", 1)["ok"] and QuestRules.status(World.state, "p1", "t_gave") == "active")
 	_gift("bread", "bram", 1)
-	_check("gift: second bread completes it and pays", QuestRules.status(World.state, "p1", "bread_for_bram") == "done" and TradeRules.coins(World.state, c, "p1") == coins + 9)
+	_check("gift: second bread completes the goal", QuestRules.status(World.state, "p1", "t_gave") == "done")
 	_check("gift: cannot give what you do not have", not _gift("bread", "bram", 1)["ok"])
-	World.quest_text("p1", "bram")
-	_check("wolf task is offered after the bread task", QuestRules.status(World.state, "p1", "wolves_near_mill") == "active")
 	for i in 2:
 		World.reward_coins("p1", 3, "kill")
-	_check("kills: two wolves are not enough", QuestRules.status(World.state, "p1", "wolves_near_mill") == "active")
+	_check("kills: the kill before accepting does not count, two are not enough", QuestRules.status(World.state, "p1", "t_kills") == "active")
 	World.reward_coins("p1", 3, "kill")
-	_check("kills: three wolves complete the task", QuestRules.status(World.state, "p1", "wolves_near_mill") == "done")
-	# Erste Aufgabe + Wolle
-	World.apply("p1", {"cmd": "begin_encounter", "npc": "mira"})
-	World.apply("p1", {"cmd": "begin_encounter", "npc": "bram"})
-	World.quest_text("p1", "elda")
-	_check("wool task appears once the first one is done", QuestRules.status(World.state, "p1", "wool_for_elda") == "active")
-	World.apply("p1", {"cmd": "trade", "npc": "mira", "deal": "buy", "item": "wool", "quantity": 2})
-	_gift("wool", "elda", 2)
-	_check("wool task done", QuestRules.status(World.state, "p1", "wool_for_elda") == "done")
+	_check("kills: three kills after accepting complete it", QuestRules.status(World.state, "p1", "t_kills") == "done")
+	c.quests.erase("t_gave")
+	c.quests.erase("t_kills")
 	# Versöhnung
 	World.reset()
 	World.state.set_relation("bram", "p1", "regard", -45)
@@ -131,7 +117,7 @@ func _test_more_quests() -> void:
 	for e: Dictionary in World.state.events:
 		exposed_count += 1 if e["type"] == "lie_exposed" else 0
 	_check("lie: trusting Mira is fooled", exposed_count == 1)
-	World.apply("p1", {"cmd": "tell", "npc": "elda", "claim": {"subject": "mira", "predicate": "is_ill", "negated": false}})
+	World.apply("p1", {"cmd": "tell", "npc": "elda", "claim": {"subject": "mira", "predicate": "steals", "negated": true}})  # wahr: Mira stiehlt nicht
 	exposed_count = 0
 	for e: Dictionary in World.state.events:
 		exposed_count += 1 if e["type"] == "lie_exposed" else 0

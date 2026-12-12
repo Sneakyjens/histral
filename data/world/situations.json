@@ -1,0 +1,97 @@
+{
+	"cap_points": 5,
+	"zones": {
+		"farm": {
+			"start": 20, "rise": 2, "rise_per_player": 1, "max": 100,
+			"effects": [
+				{"on": "kill", "amount": -10},
+				{"on": "gift", "npc": "bram", "item": "fish", "amount": -6}
+			]
+		}
+	},
+	"templates": {
+		"wolves_at_pasture": {
+			"title": "Wolves at the pasture",
+			"summary": "A wolf pack circles the sheep. Drive it off (kill wolves) or lure it away (fish for Bram).",
+			"trigger": [{"type": "pressure_above", "zone": "farm", "value": 60}],
+			"resolve": [{"type": "pressure_below", "zone": "farm", "value": 30}],
+			"max_ticks": 24, "cooldown": 20,
+			"contributions": [
+				{"on": "kill", "points": 1},
+				{"on": "gift", "npc": "bram", "item": "fish", "points": 1}
+			],
+			"on_resolve": {"pay": {"npc": "bram", "amount": 9}, "regard": [{"npc": "bram", "delta": 10}, {"npc": "mira", "delta": 5}]},
+			"on_expire": {"stock": [{"npc": "mira", "item": "wool", "delta": -3}], "pressure": {"farm": 45}},
+			"prompt": {
+				"bram": "A wolf pack is circling the pastures and you are worried. Ask the player to help drive the wolves off, or to bring you smoked fish as bait.",
+				"mira": "Wolves are circling the pastures, and you fear for the sheep and your wool."
+			},
+			"after": {"mira": "The wolves took some of the sheep, so you have less wool and wool is dearer."},
+			"after_ticks": 30,
+			"news_started": "Wolves circle the pastures.",
+			"news_resolved": "{who} helped drive the wolf pack off the pastures.",
+			"news_resolved_alone": "The wolf pack drifted away from the pastures.",
+			"news_expired": "The wolves got among the sheep. Mira lost part of her wool."
+		},
+		"bread_runs_out": {
+			"title": "The bread runs out",
+			"summary": "Elda is nearly out of bread. Sell her grain from Bram's mill so she can bake.",
+			"trigger": [{"type": "stock_below", "npc": "elda", "item": "bread", "value": 2}],
+			"resolve": [{"type": "stock_at_least", "npc": "elda", "item": "bread", "value": 5}],
+			"max_ticks": 20, "cooldown": 15,
+			"contributions": [{"on": "sell", "npc": "elda", "item": "grain", "points": 1}],
+			"on_resolve": {"pay": {"npc": "elda", "amount": 8}, "regard": [{"npc": "elda", "delta": 10}]},
+			"on_expire": {"purse": [{"npc": "elda", "delta": -12}]},
+			"prompt": {
+				"elda": "You are almost out of bread and cannot bake without grain from Bram's mill. Ask the player to bring you grain.",
+				"bram": "You hear that Elda is short of bread. You sell grain from your mill."
+			},
+			"after": {"elda": "Business was bad while the bread was gone, and your cash box is lighter."},
+			"after_ticks": 24,
+			"news_started": "Elda is running out of bread.",
+			"news_resolved": "{who} brought Elda grain, and the ovens are warm again.",
+			"news_resolved_alone": "Elda found grain, and there is bread again.",
+			"news_expired": "The bread ran out. Elda lost a week of business."
+		},
+		"illness_in_valley": {
+			"title": "{subject} is ill",
+			"summary": "{subject} is ill and not trading. Bring {subject} herbs from Elda to speed the cure.",
+			"trigger": [{"type": "someone_ill"}],
+			"resolve": [{"type": "subject_well"}],
+			"max_ticks": 40, "cooldown": 10,
+			"contributions": [{"on": "gift", "npc": "$subject", "item": "herbs", "points": 1}],
+			"on_resolve": {"pay": {"npc": "$subject", "amount": 6}, "regard": [{"npc": "$subject", "delta": 15}]},
+			"prompt": {
+				"$subject": "You are ill and shut up shop. Herbs from Elda would help you recover sooner."
+			},
+			"after": {},
+			"after_ticks": 0,
+			"news_started": "{subject} fell ill.",
+			"news_resolved": "{who} nursed {subject} back to health.",
+			"news_resolved_alone": "{subject} recovered on their own."
+		},
+		"feud_between_neighbours": {
+			"title": "{a} and {b} are feuding",
+			"summary": "{a} thinks badly of {b}. Set the record straight or make peace with gifts.",
+			"trigger": [{"type": "feud", "value": -25}],
+			"resolve": [{"type": "feud_over", "value": -10}],
+			"max_ticks": 30, "cooldown": 25,
+			"contributions": [
+				{"on": "gift", "npc": "$a", "points": 1},
+				{"on": "told_about", "who": "$b", "points": 1}
+			],
+			"on_resolve": {"regard": [{"npc": "$a", "delta": 8}, {"npc": "$b", "delta": 8}]},
+			"on_expire": {"relation": [{"from": "$a", "to": "$b", "delta": -15}]},
+			"prompt": {
+				"$a": "You are angry with {b} and bitter about it.",
+				"$b": "{a} has turned cold towards you and you do not know why."
+			},
+			"after": {"$a": "The feud with {b} has hardened and you will not forgive easily."},
+			"after_ticks": 30,
+			"news_started": "{a} and {b} are not on speaking terms.",
+			"news_resolved": "{who} helped {a} and {b} make peace.",
+			"news_resolved_alone": "{a} and {b} made up.",
+			"news_expired": "The quarrel between {a} and {b} has hardened."
+		}
+	}
+}
