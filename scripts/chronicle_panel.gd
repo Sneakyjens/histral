@@ -8,7 +8,7 @@ const NOTICE_SEC := 5.0
 
 var _panel := PanelContainer.new()
 var _text := Label.new()
-var _notice := Label.new()
+var _notice := HudLabel.new(16, Color(0.95, 0.8, 0.4))
 var _notice_timer := Timer.new()
 
 
@@ -27,11 +27,11 @@ func _ready() -> void:
 	_panel.visible = false
 	_panel.add_to_group("blocks_pause")
 	add_child(_panel)
-	_notice.position = Vector2(16, 44)
+	_notice.auto_visible = false
+	add_child(_notice)
+	_notice.place(Control.PRESET_TOP_LEFT, Vector2(16, 16))
 	_notice.text = NOTICE_TEXT
 	_notice.visible = false
-	_notice.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
-	add_child(_notice)
 	_notice_timer.one_shot = true
 	_notice_timer.timeout.connect(_notice.hide)
 	add_child(_notice_timer)

@@ -4,8 +4,8 @@ extends Control
 ## (Begegnungen, gesagte Sätze, erzählte Gerüchte), braucht also keinen eigenen Speicher
 ## und beginnt bei "Neues Spiel" von selbst von vorn.
 
-var _hint := Label.new()
-var _quests := Label.new()
+var _hint := HudLabel.new(20, Color(1, 0.92, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 520)
+var _quests := HudLabel.new(16, Color(0.95, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 260)
 var _chronicle_opened := false
 var _elapsed := 0.0
 
@@ -13,29 +13,12 @@ var _elapsed := 0.0
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.position = Vector2(-300, -150)
-	_hint.custom_minimum_size = Vector2(600, 0)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style(_hint, 22, Color(1, 0.92, 0.6))
 	add_child(_hint)
-	_quests.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_quests.position = Vector2(-340, 12)
-	_quests.custom_minimum_size = Vector2(320, 0)
-	_quests.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_quests.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style(_quests, 16, Color(0.95, 0.95, 0.85))
+	_hint.place(Control.PRESET_CENTER_BOTTOM, Vector2(0, 150))
 	add_child(_quests)
+	_quests.place(Control.PRESET_TOP_RIGHT, Vector2(16, 16))
 	World.changed.connect(_refresh)
 	_refresh()
-
-
-func _style(label: Label, size: int, color: Color) -> void:
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 6)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,7 +44,7 @@ func _refresh() -> void:
 	for quest_id: String in World.state.quests.get(me, {}):
 		if World.state.quests[me][quest_id]["status"] == QuestRules.ACTIVE and World.content.quests.has(quest_id):
 			lines.append("• " + str(World.content.quests[quest_id]["summary"]))
-	_quests.text = "" if lines.is_empty() else "Tasks (J)\n" + "\n".join(lines)
+	_quests.text = "" if lines.is_empty() else "TASKS  (J)\n" + "\n".join(lines)
 
 
 ## 0 = noch mit niemandem gesprochen, 1 = begrüßt, 2 = etwas gesagt, 3 = Gerücht erzählt, 4 = Chronik gesehen/fertig
@@ -88,7 +71,7 @@ func _stage() -> int:
 func hint_text() -> String:
 	match _stage():
 		0:
-			return "Walk to %s and press E to talk." % _nearest_npc_text()
+			return "Walk to %s and press  E  to talk." % _nearest_npc_text()
 		1:
 			return "Hold Ctrl and speak, or type and press Enter. Esc leaves the conversation."
 		2:

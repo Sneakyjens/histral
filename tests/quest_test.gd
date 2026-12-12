@@ -47,6 +47,7 @@ func _ready() -> void:
 	var back := WorldState.from_dict(JSON.parse_string(JSON.stringify(World.state.to_dict())))
 	_check("quests survive save and load", QuestRules.status(back, "p1", "set_it_right") == "done" and JSON.stringify(back.to_dict()) == JSON.stringify(World.state.to_dict()))
 	_test_more_quests()
+	_test_parser_phrasings()
 	World.reset()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -136,3 +137,10 @@ func _test_more_quests() -> void:
 		exposed_count += 1 if e["type"] == "lie_exposed" else 0
 	_check("lie: the truth is never exposed", exposed_count == 1)
 	World.reset()
+
+
+func _test_parser_phrasings() -> void:
+	var c := World.content
+	for phrase: String in ["Can I have some bread?", "I'd like a loaf of bread please", "Give me two loaves of bread", "I need bread", "Can I get the bread", "Sell me bread"]:
+		_check("parser: '%s' is a purchase" % phrase, TradeParser.parse(c, phrase).get("deal", "") == "buy" and TradeParser.parse(c, phrase)["item"] == "bread")
+	_check("parser: 'I would like to sell wool' is a sale", TradeParser.parse(c, "I would like to sell wool").get("deal", "") == "sell")

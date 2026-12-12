@@ -17,6 +17,7 @@ func _ready() -> void:
 	add_child(PauseMenu.new())
 	add_child(AudioDirector.new())
 	$HUD.add_child(Guide.new())
+	$HUD/Hint.visible = false  # ersetzt durch Tastenleiste unten rechts
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
 			Net.host(_net_port)
@@ -59,23 +60,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Hinweis bei neuem/erledigtem Auftrag ---
 
-var _toast := Label.new()
+var _toast := HudLabel.new(20, Color(1, 0.92, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _setup_toast() -> void:
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.position.y = 60.0
-	_toast.add_theme_font_size_override("font_size", 22)
-	_toast.add_theme_color_override("font_outline_color", Color.BLACK)
-	_toast.add_theme_constant_override("outline_size", 6)
-	_toast.visible = false
 	$HUD.add_child(_toast)
+	_toast.place(Control.PRESET_CENTER_TOP, Vector2(0, 60))
+	_toast.visible = false
 	World.quest_event.connect(_on_quest_event)
 
 
 func _on_quest_event(quest_id: String, status: String) -> void:
 	var title := str(World.content.quests.get(quest_id, {}).get("title", quest_id))
-	_toast.text = ("New task: " if status == "started" else "Task done: ") + title + "   (J = chronicle)"
+	_toast.text = ("NEW TASK   " if status == "started" else "TASK DONE   ") + title + "   (J)"
 	_toast.visible = true
 	await get_tree().create_timer(5.0).timeout
 	_toast.visible = false
@@ -83,22 +80,20 @@ func _on_quest_event(quest_id: String, status: String) -> void:
 
 # --- Münzen und Gegenstände (unten links) ---
 
-var _bag := Label.new()
+var _bag := HudLabel.new(16, Color(1, 0.9, 0.55))
 
 
 func _setup_bag() -> void:
-	_bag.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_bag.position = Vector2(16, -48)
-	_bag.add_theme_color_override("font_outline_color", Color.BLACK)
-	_bag.add_theme_constant_override("outline_size", 5)
 	$HUD.add_child(_bag)
+	_bag.add_to_group("hud_bottom")
+	_bag.place(Control.PRESET_BOTTOM_LEFT, Vector2(16, 16))
 	World.changed.connect(_refresh_bag)
 	_refresh_bag()
 
 
 func _refresh_bag() -> void:
 	var me := Net.local_player_id()
-	var parts := PackedStringArray(["Coins: %d" % TradeRules.coins(World.state, World.content, me)])
+	var parts := PackedStringArray(["%d coins" % TradeRules.coins(World.state, World.content, me)])
 	for item: String in World.state.inventory.get(me, {}).get("items", {}):
 		parts.append("%s x%d" % [World.content.items["items"][item]["name"], World.state.inventory[me]["items"][item]])
 	_bag.text = "   ".join(parts)

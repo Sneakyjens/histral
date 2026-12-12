@@ -15,15 +15,28 @@ static func parse(content: WorldContent, message: String) -> Dictionary:
 	for word in words:
 		if word in ["cheaper", "discount", "haggle", "bargain", "reduce", "lower"]:
 			haggle = true
+	# Geschenk hat Vorrang: "I want to give you bread" ist kein Kauf
 	for i in words.size():
 		if words[i] in ["give", "gift", "present"] and deal.is_empty() and not (i + 1 < words.size() and words[i + 1] in ["me", "us"]):
 			deal = "gift"
 			at = i
-		if words[i] in ["buy", "purchase"] and deal.is_empty():
+		if not deal.is_empty():
+			continue
+		var next := words[i + 1] if i + 1 < words.size() else ""
+		var before := words[i - 1] if i > 0 else ""
+		if words[i] in ["want", "need", "like", "wanna"] and (words.has("sell") and next != "me" or _has_gift_verb(words)):
+			continue  # "I want to sell wool": das Verb sell entscheidet
+		if words[i] in ["buy", "purchase", "take", "get", "want", "need", "like", "wanna", "grab"]:
 			deal = "buy"
 			at = i
-		elif words[i] == "sell" and deal.is_empty():
-			deal = "sell"
+		elif words[i] == "have" and before in ["i", "ll", "me", "we"]:
+			deal = "buy"  # "can I have", "I'll have", "let me have"
+			at = i
+		elif words[i] == "give" and next in ["me", "us"]:
+			deal = "buy"  # "give me two loaves"
+			at = i
+		elif words[i] == "sell":
+			deal = "buy" if next in ["me", "us"] else "sell"  # "sell me a sword" = der Spieler kauft
 			at = i
 	if deal.is_empty():
 		return {}
@@ -48,3 +61,10 @@ static func _words(message: String) -> PackedStringArray:
 	for ch in message.to_lower():
 		clean += ch if ch.unicode_at(0) < 128 and (ch >= "a" and ch <= "z" or ch >= "0" and ch <= "9") else " "
 	return clean.split(" ", false)
+
+
+static func _has_gift_verb(words: PackedStringArray) -> bool:
+	for i in words.size():
+		if words[i] in ["give", "gift", "present"] and not (i + 1 < words.size() and words[i + 1] in ["me", "us"]):
+			return true
+	return false

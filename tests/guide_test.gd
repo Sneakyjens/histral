@@ -31,7 +31,7 @@ func _ready() -> void:
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
 	World.quest_text("p1", "elda")
 	await get_tree().process_frame
-	var quests_label: Label = guide._quests
+	var quests_label: HudLabel = guide._quests
 	_check("tracker: active task is listed", quests_label.text.contains("Meet Mira and Bram"))
 	var npcs := get_tree().get_nodes_in_group("npcs")
 	_check("npcs: three villagers are in the group", npcs.size() == 3)

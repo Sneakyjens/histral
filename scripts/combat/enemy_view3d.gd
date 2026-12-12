@@ -106,9 +106,11 @@ func windup(seconds: float) -> void:
 	if _pose_tween != null:
 		_pose_tween.kill()
 	_pose_tween = create_tween()
-	_pose_tween.tween_property(_body, "position:z", 0.3, seconds * 0.9)
-	_pose_tween.parallel().tween_property(_body, "rotation:x", -0.25, seconds * 0.9)
+	# Ducken, dann Biss-Animation starten; der Sprung endet genau zum Zeitpunkt des Treffers (windup)
+	_pose_tween.tween_property(_body, "position:z", 0.3, seconds * 0.55)
+	_pose_tween.parallel().tween_property(_body, "rotation:x", -0.25, seconds * 0.55)
 	_pose_tween.tween_callback(func() -> void: _play("Attack", 1.6))
+	_pose_tween.tween_interval(maxf(0.0, seconds * 0.45 - 0.07))
 	_pose_tween.tween_property(_body, "position:z", -0.45, 0.07)
 	_pose_tween.parallel().tween_property(_body, "rotation:x", 0.12, 0.07)
 	_pose_tween.tween_property(_body, "position:z", 0.0, 0.2)

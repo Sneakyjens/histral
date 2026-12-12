@@ -17,8 +17,9 @@ const AIM_RANGE := 3.4  # so weit zieht der Schlag zum Gegner
 const AIM_COS := -0.2  # etwa 100 Grad um die Blickrichtung
 var _max_hp := 50
 var _bar := ProgressBar.new()
-var _hud := Label.new()
-var _message := Label.new()
+var _hud := HudLabel.new(14, Color(0.8, 0.78, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
+var _message := HudLabel.new(20, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
+var _bar_text := Label.new()
 var _clean_up_msec := 0
 var _attack_ready_msec := 0
 var _flash := ColorRect.new()  # roter Treffer-Schleier
@@ -45,25 +46,27 @@ func _setup_hud() -> void:
 	var layer := get_parent().get_node_or_null("HUD")
 	if layer == null:
 		return
-	_hud.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hud.position = Vector2(16, -88)
-	_hud.add_theme_color_override("font_outline_color", Color.BLACK)
-	_hud.add_theme_constant_override("outline_size", 5)
 	layer.add_child(_hud)
+	_hud.add_to_group("hud_bottom")
+	_hud.place(Control.PRESET_BOTTOM_RIGHT, Vector2(16, 16))
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_bar.position = Vector2(16, -112)
-	_bar.custom_minimum_size = Vector2(260, 18)
+	_bar.custom_minimum_size = Vector2(280, 24)
 	_bar.show_percentage = false
 	_bar.max_value = 100.0
-	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.78, 0.15, 0.15)))
-	_bar.add_theme_stylebox_override("background", _box_style(Color(0, 0, 0, 0.55)))
+	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.8, 0.18, 0.16)))
+	_bar.add_theme_stylebox_override("background", _box_style(Color(0.07, 0.06, 0.05, 0.8), true))
 	layer.add_child(_bar)
-	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_message.position.y = 100.0
-	_message.add_theme_font_size_override("font_size", 24)
-	_message.add_theme_color_override("font_outline_color", Color.BLACK)
-	_message.add_theme_constant_override("outline_size", 6)
+	_bar.add_to_group("hud_bottom")
+	_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bar_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bar_text.add_theme_font_size_override("font_size", 14)
+	_bar_text.add_theme_color_override("font_outline_color", Color.BLACK)
+	_bar_text.add_theme_constant_override("outline_size", 4)
+	_bar.add_child(_bar_text)
 	layer.add_child(_message)
+	_message.place(Control.PRESET_CENTER_TOP, Vector2(0, 120))
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.color = Color(0.8, 0.05, 0.05, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -74,19 +77,23 @@ func _setup_hud() -> void:
 func _refresh_hud() -> void:
 	_bar.max_value = _max_hp
 	_bar.value = _my_hp
-	_hud.text = "Health %d/%d   (F / click = attack, Space = roll, Q = eat)" % [_my_hp, _max_hp]
+	_bar_text.text = "%d / %d" % [_my_hp, _max_hp]
+	_hud.text = "F attack   Space roll   Q eat   E talk   J chronicle   Esc menu"
 
 
-func _box_style(color: Color) -> StyleBoxFlat:
+func _box_style(color: Color, border := false) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(4)
+	style.set_corner_radius_all(6)
+	if border:
+		style.border_color = Color(0.78, 0.62, 0.32, 0.85)
+		style.set_border_width_all(1)
 	return style
 
 
 func _say(text: String, color: Color) -> void:
 	_message.text = text
-	_message.add_theme_color_override("font_color", color)
+	_message.set_color(color)
 	_clean_up_msec = Time.get_ticks_msec() + 2500
 
 

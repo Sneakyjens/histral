@@ -37,6 +37,13 @@ var _conversation_id := 0  # erkennt veraltete Antworten
 
 func _ready() -> void:
 	add_to_group("dialogue_box")
+	$Panel.add_theme_stylebox_override("panel", HudLabel.panel_style())
+	_speaker.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
+	_speaker.add_theme_font_size_override("font_size", 20)
+	_text.add_theme_font_size_override("font_size", 19)
+	_echo.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+	_hint.add_theme_color_override("font_color", Color(0.65, 0.62, 0.55))
+	_hint.add_theme_font_size_override("font_size", 13)
 	visible = false
 	_field.text_submitted.connect(_on_typed)
 	_field.gui_input.connect(_on_input_gui_input)
@@ -182,3 +189,14 @@ func _advance() -> void:
 		close()
 	else:
 		_text.text = _lines[_index]
+
+
+var _hud_hidden := false
+
+
+## Während eines Gesprächs liegt das Dialogfeld unten; Balken, Beutel und Tastenleiste (Gruppe hud_bottom) weichen aus
+func _process(_delta: float) -> void:
+	if _hud_hidden == is_open:
+		return
+	_hud_hidden = is_open
+	get_tree().call_group("hud_bottom", "set_visible", not is_open)
