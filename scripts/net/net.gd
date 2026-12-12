@@ -16,7 +16,7 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = ["give"]  # Handel mit NPCs läuft über das Gespräch (Host)
+const CLIENT_COMMANDS: Array[String] = ["give", "use"]  # Handel mit NPCs läuft über das Gespräch (Host)
 
 var _snapshot_queued := false
 var role := Role.OFFLINE

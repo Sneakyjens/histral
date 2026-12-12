@@ -20,7 +20,7 @@
 - **Reden:** Elda, Mira und Bram merken sich Namen, Gespräche und Gerüchte, je Spieler getrennt. Gerüchte wandern zwischen den NPCs.
 - **Aufträge:** Elda gibt „Know the valley“ und (nach einem Gerücht über Bram) „Set it right“. Fortschritt unter J, Hinweis oben im Bild.
 - **Handel:** „I would like to buy two loaves of bread“ / „Can I sell fish?“ im Gespräch. Waren: Brot (Elda), Fisch (Bram), Wolle (Mira). Münzen und Gegenstände unten links.
-- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **Leertaste** = Ausweichrolle (kurz unverwundbar), **F**/Linksklick = Angriff.
+- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **Leertaste** = Ausweichrolle (kurz unverwundbar), **F**/Linksklick = Angriff, **Q** = essen (Brot/Fisch heilen), in der Dorfmitte erholt sich das Leben langsam.
 
 ## Fehler melden
 - Spielprotokoll des Hosts: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\playtest\` (nur lokal, schick es nur, wenn du willst)

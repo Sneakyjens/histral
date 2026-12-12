@@ -85,6 +85,33 @@ func _ready() -> void:
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "mira"})
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "bram"})
 	_check("quest pays coins", TradeRules.coins(World.state, c, "p1") == coins_start + 5)
+	_test_use_and_reputation()
 	World.reset()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Essen, Ruf-Preis, Folgen eines geglaubten Gerüchts für die Beziehung des Zuhörers
+func _test_use_and_reputation() -> void:
+	var c := World.content
+	World.reset()
+	World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 1})
+	var healed := []
+	World.item_used.connect(func(who: String, amount: int) -> void: healed.append([who, amount]))
+	var eaten := World.apply("p1", {"cmd": "use", "item": "bread"})
+	_check("use: bread is eaten and heals", eaten["ok"] and eaten["heal"] == 12 and healed == [["p1", 12]] and TradeRules.count(World.state, c, "p1", "bread") == 0)
+	_check("use: nothing left to eat", not World.apply("p1", {"cmd": "use", "item": "bread"})["ok"])
+	World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 1})
+	World.can_heal = func(_who: String) -> bool: return false
+	_check("use: refused at full health, item kept", World.apply("p1", {"cmd": "use", "item": "bread"})["reason"] == "full_health" and TradeRules.count(World.state, c, "p1", "bread") == 1)
+	World.can_heal = Callable()
+	_check("use: wool cannot be eaten", World.apply("p1", {"cmd": "use", "item": "wool"})["reason"] in ["not_usable", "no_items"])
+	# Ruf: Mira glaubt "Bram betrügt" -> Fisch bei Bram billiger, Mira sieht Bram schlechter
+	World.reset()
+	_check("rep: normal fish price", TradeRules.shop_price(World.state, c, "bram", "fish") == 5)
+	var regard_before := World.state.relation("mira", "bram", "regard")
+	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": {"subject": "bram", "predicate": "cheats_customers", "negated": false}})
+	_check("rep: Mira's regard for Bram drops after believing it", World.state.relation("mira", "bram", "regard") < regard_before)
+	_check("rep: Bram's prices fall by 10 percent steps", TradeRules.reputation_discount(World.state, c, "bram") == 10 and TradeRules.shop_price(World.state, c, "bram", "fish") == 4)
+	_check("rep: the shop text tells the NPC", TradeRules.shop_text(c, "bram", World.state).contains("Business is slow"))
+	World.reset()

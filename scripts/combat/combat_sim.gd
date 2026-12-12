@@ -90,6 +90,7 @@ func step(delta: float) -> void:
 		me["cooldown"] = maxf(0.0, float(me["cooldown"]) - delta)
 		me["invulnerable"] = maxf(0.0, float(me["invulnerable"]) - delta)
 		me["roll_cooldown"] = maxf(0.0, float(me["roll_cooldown"]) - delta)
+		_regenerate(me, delta)
 	for enemy in enemies:
 		_step_enemy(enemy, delta)
 
@@ -121,10 +122,10 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 	var distance: float = to_goal.length()
 	if target_id.is_empty():
 		if distance > 0.3:
-			enemy["pos"] += to_goal / distance * minf(float(kind["speed"]) * delta, distance)
+			enemy["pos"] = push_out(enemy["pos"] + to_goal / distance * minf(float(kind["speed"]) * delta, distance), 0.45)
 		return
 	if distance > float(kind["range"]) * 0.9:
-		enemy["pos"] += to_goal / distance * minf(float(kind["speed"]) * delta, distance)
+		enemy["pos"] = push_out(enemy["pos"] + to_goal / distance * minf(float(kind["speed"]) * delta, distance), 0.45)
 	elif float(enemy["cooldown"]) <= 0.0:
 		enemy["windup"] = float(kind["windup"])
 		enemy["target"] = target_id
@@ -196,3 +197,41 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 	var distance: float = ((players[target_id]["pos"] as Vector3) - (enemy["pos"] as Vector3)).length()
 	if distance <= float(kind["range"]) * float(kind["reach_factor"]):
 		_hurt_player(target_id, int(kind["damage"]))
+
+
+## In der sicheren Zone erholt sich das Leben langsam (Bruchteile werden gesammelt).
+func _regenerate(me: Dictionary, delta: float) -> void:
+	var max_hp := int(config["player"]["max_hp"])
+	var pos: Vector3 = me["pos"]
+	if int(me["hp"]) >= max_hp or Vector2(pos.x, pos.z).length() >= float(config["safe_radius"]):
+		me["regen"] = 0.0
+		return
+	me["regen"] = float(me.get("regen", 0.0)) + float(config["player"].get("regen_safe_per_second", 0.0)) * delta
+	var whole := int(me["regen"])
+	if whole > 0:
+		me["regen"] = float(me["regen"]) - whole
+		me["hp"] = mini(max_hp, int(me["hp"]) + whole)
+
+
+## Heilung durch Essen. Gibt false zurück, wenn das Leben schon voll ist.
+func heal(player_id: String, amount: int) -> bool:
+	var me: Dictionary = players.get(player_id, {})
+	var max_hp := int(config["player"]["max_hp"])
+	if me.is_empty() or int(me["hp"]) >= max_hp:
+		return false
+	me["hp"] = mini(max_hp, int(me["hp"]) + amount)
+	return true
+
+
+## Gegner laufen nicht durch Häuser, Bäume und Zäune: aus Hindernis-Kreisen herausschieben.
+## Hindernisse (x, z, Radius) trägt die Szene in CombatObstacles ein.
+static func push_out(pos: Vector3, body_radius: float) -> Vector3:
+	for obstacle: Vector3 in CombatObstacles.list:
+		var offset := Vector2(pos.x - obstacle.x, pos.z - obstacle.y)
+		var min_distance := obstacle.z + body_radius
+		var distance := offset.length()
+		if distance < min_distance:
+			var direction := offset / distance if distance > 0.001 else Vector2.RIGHT
+			pos.x = obstacle.x + direction.x * min_distance
+			pos.z = obstacle.y + direction.y * min_distance
+	return pos

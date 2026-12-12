@@ -1,5 +1,5 @@
 {
-	"player": {"max_hp": 50, "damage": 10, "range": 2.4, "arc_cos": 0.3, "cooldown": 0.6, "knockback": 0.7, "stagger": 0.45, "roll_cooldown": 1.1, "roll_invulnerable": 0.5, "respawn": [0.0, 0.0, 3.0], "invulnerable_seconds": 2.0},
+	"player": {"max_hp": 50, "damage": 10, "range": 2.4, "arc_cos": 0.3, "cooldown": 0.6, "knockback": 0.7, "stagger": 0.45, "roll_cooldown": 1.1, "roll_invulnerable": 0.5, "regen_safe_per_second": 2.0, "respawn": [0.0, 0.0, 3.0], "invulnerable_seconds": 2.0},
 	"safe_radius": 6.5,
 	"enemies": {
 		"wolf": {"name": "Wolf", "max_hp": 30, "damage": 6, "speed": 3.4, "aggro": 8.0, "leash": 16.0, "range": 1.7, "cooldown": 1.2, "windup": 0.45, "reach_factor": 1.35, "loot_coins": 3, "respawn_seconds": 25.0}

@@ -5,6 +5,10 @@ extends Node
 signal changed
 ## Auftrag des lokalen Spielers hat sich geändert: status "started" oder "done"
 signal quest_event(quest_id: String, status: String)
+## Gegenstand gegessen: der Kampf (Host) heilt entsprechend
+signal item_used(player_id: String, heal: int)
+## Der Kampf (Host) kann Essen ablehnen, solange das Leben voll ist: Callable(player_id) -> bool
+var can_heal := Callable()
 
 ## Spieler-ID des lokalen Spielers (Solo, und der Host im Koop). Die Welt selbst kennt viele Spieler.
 const LOCAL_PLAYER_ID := "p1"
@@ -82,6 +86,8 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 			return trade(player_id, str(cmd["npc"]), str(cmd["deal"]), str(cmd["item"]), int(cmd["quantity"]))
 		"give":
 			return give(player_id, str(cmd["to"]), str(cmd["item"]), int(cmd["quantity"]))
+		"use":
+			return use(player_id, str(cmd["item"]))
 		"bark":
 			return {"line": bark(player_id, str(cmd["npc"]))}
 		_:
@@ -233,6 +239,18 @@ func give(from_id: String, to_id: String, item: String, quantity: int) -> Dictio
 	var before := state.events.size()
 	var result := TradeRules.give(state, content, from_id, to_id, item, quantity)
 	_report(before)
+	return result
+
+
+## Spieler isst etwas (Brot, Fisch): Gegenstand weg, Heilung über das Signal.
+func use(player_id: String, item: String) -> Dictionary:
+	if can_heal.is_valid() and not can_heal.call(player_id):
+		return {"ok": false, "reason": "full_health"}
+	var before := state.events.size()
+	var result := TradeRules.use(state, content, player_id, item)
+	_report(before)
+	if result["ok"]:
+		item_used.emit(player_id, int(result["heal"]))
 	return result
 
 

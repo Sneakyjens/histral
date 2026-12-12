@@ -25,16 +25,48 @@ static func buy_price(content: WorldContent, item: String) -> int:
 	return int(content.items["items"][item]["price"])
 
 
+## Wer im Dorf als Betrüger/Dieb/Lügner gilt, verkauft billiger: 10 % je NPC, der das glaubt (höchstens 30 %).
+static func reputation_discount(state: WorldState, content: WorldContent, npc: String) -> int:
+	var doubters := 0
+	for other: String in state.knowledge:
+		if other == npc or not content.npcs.has(other):
+			continue
+		for claim: String in state.knowledge[other]:
+			var info: Dictionary = state.claims.get(claim, {})
+			if info.get("subject", "") == npc and not info.get("negated", false) and int(content.predicates.get(info.get("predicate", ""), {}).get("severity", 0)) > 0 and int(state.knowledge[other][claim]["belief"]) >= WorldRules.BELIEVED:
+				doubters += 1
+				break
+	return mini(doubters * 10, 30)
+
+
+static func shop_price(state: WorldState, content: WorldContent, npc: String, item: String) -> int:
+	return maxi(1, buy_price(content, item) * (100 - reputation_discount(state, content, npc)) / 100)
+
+
 static func sell_price(content: WorldContent, item: String) -> int:
 	return maxi(1, buy_price(content, item) * int(content.items["sell_factor_percent"]) / 100)
 
+
+## Spieler isst/benutzt einen Gegenstand mit "heal". Gibt {"ok", "reason", "heal"} zurück.
+static func use(state: WorldState, content: WorldContent, player_id: String, item: String) -> Dictionary:
+	var info: Dictionary = content.items["items"].get(item, {})
+	if info.is_empty() or int(info.get("heal", 0)) <= 0:
+		return {"ok": false, "reason": "not_usable"}
+	var mine := wallet(state, content, player_id)
+	if int(mine["items"].get(item, 0)) < 1:
+		return {"ok": false, "reason": "no_items"}
+	mine["items"][item] = int(mine["items"][item]) - 1
+	if int(mine["items"][item]) == 0:
+		mine["items"].erase(item)
+	state.add_event("use", player_id, "", "", -1, {"item": item, "heal": int(info["heal"])})
+	return {"ok": true, "reason": "", "heal": int(info["heal"])}
 
 ## Spieler kauft von einem NPC. Gibt {"ok", "reason", "cost"} zurück.
 static func buy(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> Dictionary:
 	var problem := _check_shop(state, content, player_id, npc, item, quantity, "sells")
 	if not problem.is_empty():
 		return {"ok": false, "reason": problem}
-	var cost := buy_price(content, item) * quantity
+	var cost := shop_price(state, content, npc, item) * quantity
 	var mine := wallet(state, content, player_id)
 	if int(mine[COINS]) < cost:
 		return {"ok": false, "reason": "no_coins"}
@@ -104,14 +136,15 @@ static func _check_shop(state: WorldState, content: WorldContent, player_id: Str
 
 
 ## Beschreibung des Ladens für den Prompt ("You sell ... You buy ...").
-static func shop_text(content: WorldContent, npc: String) -> String:
+static func shop_text(content: WorldContent, npc: String, state: WorldState = null) -> String:
 	var shop: Dictionary = content.items["shops"].get(npc, {})
 	if shop.is_empty():
 		return ""
 	var sells := PackedStringArray()
 	for item: String in shop["sells"]:
-		sells.append("%s for %d coins" % [content.items["items"][item]["name"], buy_price(content, item)])
+		sells.append("%s for %d coins" % [content.items["items"][item]["name"], buy_price(content, item) if state == null else shop_price(state, content, npc, item)])
 	var buys := PackedStringArray()
 	for item: String in shop["buys"]:
 		buys.append("%s for %d coins" % [content.items["items"][item]["name"], sell_price(content, item)])
-	return "You trade goods. You sell: %s. You buy: %s. Prices are fixed and the village rules handle every sale, so never invent other prices." % [", ".join(sells), ", ".join(buys)]
+	var note: String = "" if state == null or reputation_discount(state, content, npc) == 0 else " Business is slow because villagers whisper that you are dishonest, so your prices are lower than usual."
+	return "You trade goods. You sell: %s. You buy: %s. Prices are fixed and the village rules handle every sale, so never invent other prices." % [", ".join(sells), ", ".join(buys)] + note

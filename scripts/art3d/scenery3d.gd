@@ -18,6 +18,7 @@ const KIT_HOUSES := {
 
 
 func _ready() -> void:
+	CombatObstacles.clear()
 	_build_light()
 	_box(Vector3(0, -0.05, 0), Vector3(40, 0.1, 40), Color(0.62, 0.72, 0.55), false, "forrest_ground_01")
 	_build_paths()
@@ -110,6 +111,9 @@ func _build_house(house: Array) -> void:
 	if KitHouse.available() and KIT_HOUSES.has(house[4]):
 		var spec: Dictionary = KIT_HOUSES[house[4]]
 		KitHouse.build(self, _ground(house[0]) + spec["shift"], spec["cells"], spec["yaw"], spec["style"])
+		var cells: Vector2i = spec["cells"]
+		var at := _ground(house[0]) + spec["shift"]
+		CombatObstacles.add_box(at, Vector2(cells.x * 2.0, cells.y * 2.0) + Vector2(0.6, 0.6), spec["yaw"])
 		return
 	var center := _ground(house[0])
 	var size: Vector2 = house[1] * SCALE
@@ -285,6 +289,7 @@ func _nature_tree(at: Vector3) -> bool:
 	var path := "res://assets/nature/%s.gltf" % pick
 	if not ResourceLoader.exists(path):
 		return false
+	CombatObstacles.add_circle(at.x, at.z, 0.4)
 	var tree := (load(path) as PackedScene).instantiate() as Node3D
 	tree.position = at
 	tree.rotation.y = fmod(at.x * 3.1 + at.z * 1.7, TAU)
@@ -358,6 +363,9 @@ func _fence(from: Vector3, to: Vector3) -> void:
 		piece.rotation.y = yaw
 		piece.scale = Vector3(step.length() / 2.06, 1.0, 1.0)
 		add_child(piece)
+	for k in range(count + 1):
+		var p := from + step * k
+		CombatObstacles.add_circle(p.x, p.z, 0.45)
 	var body := StaticBody3D.new()
 	body.position = (from + to) / 2.0 + Vector3(0, 0.4, 0)
 	body.rotation.y = yaw
@@ -372,6 +380,7 @@ func _fence(from: Vector3, to: Vector3) -> void:
 ## Brunnen aus Grundformen (Steinring, Wasser, Dach auf zwei Pfosten) auf dem Dorfplatz
 func _build_well(at: Vector3) -> void:
 	var stone := Color(0.55, 0.55, 0.56)
+	CombatObstacles.add_circle(at.x, at.z, 0.9)
 	_mesh_at(_cylinder(0.75, 0.8, 0.9), at + Vector3(0, 0.45, 0), stone, "cobblestone_floor_01")
 	_mesh_at(_cylinder(0.6, 0.6, 0.02), at + Vector3(0, 0.88, 0), Color(0.18, 0.35, 0.5))
 	for side in [-0.7, 0.7]:

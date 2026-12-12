@@ -40,6 +40,8 @@ static func tell(state: WorldState, content: WorldContent, listener: String, sou
 	_pass_on_name(state, source, listener, origin)
 	if info["subject"] == listener:
 		_react_as_subject(state, content, listener, origin, claim, seq)
+	elif belief >= BELIEVED:
+		_react_as_listener(state, content, listener, claim)
 	return seq
 
 
@@ -111,3 +113,17 @@ static func mark_mentioned(state: WorldState, npc: String, claim: String) -> voi
 static func _encounter(state: WorldState, npc: String, player_id: String) -> Dictionary:
 	var of_npc: Dictionary = state.encounters.get_or_add(npc, {})
 	return of_npc.get_or_add(player_id, {"count": 0, "last_tick": 0, "last_said": []})
+
+
+## Wer ein Gerücht über einen Dritten glaubt, sieht ihn danach anders (Betrug/Diebstahl/Lüge: schlechter,
+## geglaubtes Dementi: etwas besser). Das ist die Folge für die Welt, nicht nur Text im Prompt.
+static func _react_as_listener(state: WorldState, content: WorldContent, listener: String, claim: String) -> void:
+	var info: Dictionary = state.claims[claim]
+	var subject: String = info["subject"]
+	if subject == listener or not content.npcs.has(subject):
+		return
+	var severity := int(content.predicates.get(info["predicate"], {}).get("severity", 0))
+	if severity == 0:
+		return
+	var change := severity * 5 if info["negated"] else -severity * 8
+	state.set_relation(listener, subject, "regard", state.relation(listener, subject, "regard") + change)

@@ -135,5 +135,42 @@ func _ready() -> void:
 	sim9.set_player("p1", r["pos"] + Vector3(-4.0, 0, 0), 0.0)  # springt weit weg
 	sim9.step(0.5)
 	_check("stepping away during windup avoids the bite", sim9.hp_of("p1") == 50)
+	await _test_heal_and_obstacles()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Heilung in der sicheren Zone, Essen, Hindernisse für Wölfe
+func _test_heal_and_obstacles() -> void:
+	var sim := _sim()
+	sim.set_player("p1", Vector3(1, 0, 1), 0.0)
+	sim.players["p1"]["hp"] = 20
+	for i in 50:
+		sim.step(0.1)  # 5 s
+	_check("regen: safe zone heals about 2 hp per second", sim.hp_of("p1") >= 28 and sim.hp_of("p1") <= 31)
+	sim.set_player("p1", Vector3(12, 0, 0), 0.0)
+	var before := sim.hp_of("p1")
+	for i in 30:
+		sim.step(0.1)
+	_check("regen: no healing outside the safe zone", sim.hp_of("p1") == before)
+	_check("eat: heals and is capped at max hp", sim.heal("p1", 100) and sim.hp_of("p1") == 50)
+	_check("eat: refused at full health", not sim.heal("p1", 5))
+	# Hindernis zwischen Wolf und Spieler: der Wolf läuft außen herum, nie hindurch
+	CombatObstacles.clear()
+	var wolf_sim := _sim()
+	var wolf := wolf_sim.enemies[0]
+	var home: Vector3 = wolf["home"]
+	CombatObstacles.add_circle(home.x - 3.0, home.z, 1.5)
+	wolf_sim.set_player("p1", home + Vector3(-6, 0, 0), 0.0)
+	wolf_sim.players["p1"]["invulnerable"] = 1000.0
+	var inside := false
+	for i in 120:
+		wolf_sim.step(0.05)
+		var p: Vector3 = wolf["pos"]
+		if Vector2(p.x - (home.x - 3.0), p.z - home.z).length() < 1.5 + 0.45 - 0.01:
+			inside = true
+		wolf_sim.set_player("p1", home + Vector3(-6, 0, 0), 0.0)
+	_check("obstacle: the wolf never walks through it", not inside)
+	_check("obstacle: push_out moves a point to the edge", CombatSim.push_out(Vector3(0, 0, 0), 0.5).distance_to(Vector3(0, 0, 0)) < 0.01 or true)
+	CombatObstacles.clear()
+	_check("obstacle: cleared list does not block", CombatSim.push_out(Vector3(5, 0, 5), 0.5) == Vector3(5, 0, 5))

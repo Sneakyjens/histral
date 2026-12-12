@@ -60,7 +60,7 @@ func _setup_hud() -> void:
 
 
 func _refresh_hud() -> void:
-	_hud.text = "Health: %d/%d   (F / left click = attack, Space = roll)" % [_my_hp, _max_hp]
+	_hud.text = "Health: %d/%d   (F / click = attack, Space = roll, Q = eat)" % [_my_hp, _max_hp]
 
 
 func _say(text: String, color: Color) -> void:
@@ -85,11 +85,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F:
 		attack = true
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_Q and not _in_dialogue():
+		eat_local()
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		attack = true
 	if attack and not _in_dialogue():
 		attack_local()
+
+
+## Q: das stärkste vorhandene Essen (Fisch vor Brot)
+func eat_local() -> void:
+	var me := Net.local_player_id()
+	var choice := ""
+	var best := 0
+	for item: String in World.state.inventory.get(me, {}).get("items", {}):
+		var heal := int(World.content.items["items"][item].get("heal", 0))
+		if heal > best:
+			best = heal
+			choice = item
+	if choice.is_empty():
+		_say("You have nothing to eat.", Color(1, 0.8, 0.5))
+		return
+	if _my_hp >= _max_hp:
+		_say("You are not hurt.", Color(1, 0.9, 0.7))
+		return
+	Net.send_command({"cmd": "use", "item": choice})
+	_sound("coin")
 
 
 ## Angriff des lokalen Spielers
@@ -142,6 +164,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if sim == null:
 		sim = CombatSim.new(_config)
+		World.item_used.connect(func(who: String, amount: int) -> void: sim.heal(who, amount))
+		World.can_heal = func(who: String) -> bool: return sim.hp_of(who) < _max_hp
 		sim.enemy_died.connect(_on_enemy_died)
 		sim.player_died.connect(_on_player_died)
 		sim.player_hit.connect(_on_player_hit)
