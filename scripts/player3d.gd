@@ -86,3 +86,8 @@ func _physics_process(delta: float) -> void:
 func _apply_camera() -> void:
 	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
 	_arm.spring_length = _distance
+
+
+## Pose für das Netz (PlayerSync)
+func network_pose() -> Dictionary:
+	return {"position": global_position, "yaw": _figure.rotation.y, "moving": velocity.length() > 0.1}

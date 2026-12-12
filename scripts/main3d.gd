@@ -7,12 +7,21 @@ var _elapsed := 0.0
 var _run_time := 0.0
 var _measure_seconds := 0.0
 var _next_print := 10.0
+var _net_port := Net.DEFAULT_PORT
 
 
 func _ready() -> void:
 	print("The Valley That Remembers (3D): started")
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("stats="):
+		if arg == "host":
+			Net.host(_net_port)
+		elif arg.begins_with("join="):
+			Net.join(arg.trim_prefix("join="), _net_port)
+		elif arg.begins_with("name="):
+			Net.local_name = arg.trim_prefix("name=")
+		elif arg.begins_with("port="):
+			_net_port = int(arg.trim_prefix("port="))
+		elif arg.begins_with("stats="):
 			_measure_seconds = float(arg.trim_prefix("stats="))
 
 

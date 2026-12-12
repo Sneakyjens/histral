@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main3d.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/art3d/scenery3d.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/speech/voice_input.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/voice/speech_player.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/chronicle_panel.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/net/player_sync.gd" id="9"]
 
 [node name="Main3D" type="Node3D"]
 script = ExtResource("1")
@@ -40,6 +41,9 @@ script = ExtResource("6")
 
 [node name="SpeechPlayer" type="Node" parent="."]
 script = ExtResource("7")
+
+[node name="PlayerSync" type="Node" parent="."]
+script = ExtResource("9")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

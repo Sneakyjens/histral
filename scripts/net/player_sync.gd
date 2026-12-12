@@ -1,0 +1,91 @@
+class_name PlayerSync
+extends Node
+## Überträgt Positionen: Jeder meldet seine Pose an den Host, der Host verteilt sie an alle.
+## Bewegung ist in B0 client-autoritativ (Koop unter Freunden). Der Knoten muss in Host und
+## Client gleich heißen und gleich liegen (RPC-Pfad).
+
+const SEND_INTERVAL := 0.066  # ca. 15 Mal pro Sekunde
+const MAX_STEP := 60.0  # Meter: größere Sprünge deuten auf Fehler hin, werden aber nur begrenzt
+
+var _remote := {}  # peer_id -> RemotePlayer3D
+var _since_send := 0.0
+
+
+func _ready() -> void:
+	Net.player_left.connect(_remove)
+
+
+func remote_count() -> int:
+	return _remote.size()
+
+
+func remote_player(peer_id: int) -> RemotePlayer3D:
+	return _remote.get(peer_id)
+
+
+func _process(delta: float) -> void:
+	_prune()
+	if not Net.is_online():
+		return
+	_since_send += delta
+	if _since_send < SEND_INTERVAL:
+		return
+	_since_send = 0.0
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null or not player.has_method("network_pose"):
+		return
+	var pose: Dictionary = player.network_pose()
+	if Net.role == Net.Role.HOST:
+		_rpc_pose_all.rpc(1, pose["position"], pose["yaw"], pose["moving"])
+	else:
+		_rpc_pose.rpc_id(1, pose["position"], pose["yaw"], pose["moving"])
+
+
+## Client -> Host
+@rpc("any_peer", "unreliable")
+func _rpc_pose(pos: Vector3, yaw: float, moving: bool) -> void:
+	if Net.role != Net.Role.HOST:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not Net.players.has(peer_id) or not _plausible(pos, yaw):
+		return
+	_show(peer_id, pos, yaw, moving)
+	_rpc_pose_all.rpc(peer_id, pos, yaw, moving)
+
+
+## Host -> alle
+@rpc("authority", "unreliable")
+func _rpc_pose_all(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
+	if peer_id == multiplayer.get_unique_id() or not _plausible(pos, yaw):
+		return
+	_show(peer_id, pos, yaw, moving)
+
+
+func _plausible(pos: Vector3, yaw: float) -> bool:
+	return pos.is_finite() and is_finite(yaw) and absf(pos.x) < 1000.0 and absf(pos.z) < 1000.0 and absf(pos.y) < 100.0
+
+
+func _show(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
+	var remote: RemotePlayer3D = _remote.get(peer_id)
+	if remote == null:
+		remote = RemotePlayer3D.new()
+		remote.target_position = pos
+		add_child(remote)
+		remote.position = pos
+		_remote[peer_id] = remote
+	remote.set_player_name(str(Net.players.get(peer_id, {}).get("name", "Player")))
+	remote.set_pose(pos, yaw, moving)
+
+
+func _remove(peer_id: int) -> void:
+	var remote: RemotePlayer3D = _remote.get(peer_id)
+	if remote != null:
+		remote.queue_free()
+	_remote.erase(peer_id)
+
+
+## Spieler, die nicht mehr in der Liste stehen (z. B. nach Verbindungsabbruch), entfernen
+func _prune() -> void:
+	for peer_id: int in _remote.keys():
+		if not Net.players.has(peer_id):
+			_remove(peer_id)
