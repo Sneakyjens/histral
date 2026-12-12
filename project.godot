@@ -23,6 +23,7 @@ driver/enable_input=true
 AI="*res://scripts/ai/ai.gd"
 World="*res://scripts/world/world.gd"
 Net="*res://scripts/net/net.gd"
+Look="*res://scripts/ui/look.gd"
 
 [display]
 

@@ -43,7 +43,7 @@ func _ready() -> void:
 	var box: DialogueBox = main.get_node("DialogueBox")
 	var prompt: Label = main.get_node("Elda/Prompt")
 	var text: Label = box.get_node("Panel/Margin/VBox/Text")
-	var speaker: Label = box.get_node("Panel/Margin/VBox/Speaker")
+	var speaker: Label = box.find_child("Speaker", true, false)
 	var echo: Label = box.get_node("Panel/Margin/VBox/Echo")
 	var input: LineEdit = box.get_node("Panel/Margin/VBox/Input")
 	var elda_brain := main.get_node("Elda").get("_brain") as NpcBrain

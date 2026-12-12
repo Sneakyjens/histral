@@ -69,16 +69,9 @@ func place(preset: Control.LayoutPreset, margin: Vector2) -> void:
 			offset_top = margin.y
 
 
-static func panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.06, 0.05, 0.78)
-	style.border_color = Color(0.78, 0.62, 0.32, 0.85)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	style.shadow_color = Color(0, 0, 0, 0.35)
-	style.shadow_size = 4
-	return style
+static func panel_style() -> StyleBox:
+	var box := UiTheme.frame(UiTheme.INK, 0.82, 6)
+	box.set_content_margin_all(14)
+	box.content_margin_top = 8
+	box.content_margin_bottom = 8
+	return box

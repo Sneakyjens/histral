@@ -51,6 +51,16 @@ func load_profile(data_path: String) -> void:
 	_facts_known = _fact_count()
 
 
+## Kurzer Satz zur Haltung gegenueber dem Spieler fuer das Dialogfeld
+func relation_text() -> String:
+	match NpcView.mood(World.state, World.content, id, player_id):
+		"hostile":
+			return "angry with you"
+		"warm":
+			return "warm toward you"
+	return ""
+
+
 func is_hostile() -> bool:
 	return NpcView.mood(World.state, World.content, id, player_id) == "hostile"
 
@@ -86,6 +96,7 @@ func _start_conversation(box: DialogueBox) -> void:
 	_session.begin()
 	_conversation_id = box.open_thinking(display_name)
 	box.set_speaker_hostile(is_hostile())
+	box.set_relation(relation_text())
 	await _reply_to(_conversation_id, GREETING)
 
 
@@ -111,6 +122,7 @@ func _show_reply(conversation_id: int, reply: Dictionary) -> void:
 	if box == null or not box.is_open or box.conversation_id() != conversation_id:
 		return
 	box.set_speaker_hostile(reply["hostile"])
+	box.set_relation(relation_text())
 	box.show_reply(conversation_id, reply["say"], reply["goes_on"])
 	_speak(reply["say"])
 
