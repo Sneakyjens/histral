@@ -12,6 +12,15 @@ const CLOTHES_TINTS := {  # dämpft grelle Stoffe zu erdigen Tönen, je Figur
 	"bram": Color(0.85, 0.7, 0.45), "player": Color(0.5, 0.58, 0.42),
 }
 const CLOTHES_NAMES := ["dress", "sweater", "pants", "shirt", "top", "suit"]
+## Aussehen aus dem Quaternius-Baukasten (CC0): Koerper + Kleidung + Frisur auf gemeinsamem Skelett.
+const PARTS_DIR := "res://assets/chars2/%s.gltf"
+const HAIR_DIR := "res://assets/hair2/%s.gltf"
+const LOOKS := {
+	"elda": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Long", "Eyebrows_Female"], "hair_tint": Color(0.35, 0.2, 0.12), "cloth": Color(1.0, 0.85, 0.8)},
+	"mira": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Buns", "Eyebrows_Female"], "hair_tint": Color(0.12, 0.1, 0.1), "cloth": Color(0.75, 0.9, 1.1)},
+	"bram": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_Buzzed", "Hair_Beard", "Eyebrows_Regular"], "hair_tint": Color(0.3, 0.2, 0.12), "cloth": Color(1.1, 0.9, 0.7)},
+	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.75, 1.0, 0.8)},
+}
 const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
@@ -30,7 +39,9 @@ var _talking := false
 
 
 func _ready() -> void:
-	if character != "" and ResourceLoader.exists(CHARACTER_DIR % character) and ResourceLoader.exists(MANNEQUIN):
+	if LOOKS.has(character) and ResourceLoader.exists(PARTS_DIR % "Male_Peasant") and ResourceLoader.exists(MANNEQUIN):
+		_build_modular()
+	elif character != "" and ResourceLoader.exists(CHARACTER_DIR % character) and ResourceLoader.exists(MANNEQUIN):
 		_build_human()
 	elif ResourceLoader.exists(MANNEQUIN):
 		_build_mannequin()
@@ -119,6 +130,108 @@ func _build_human() -> void:
 	_animations.add_animation_library("", _library_for_humans(source_player.get_animation_library("")))
 	source.free()
 	_start_animations()
+
+
+## Quaternius-Baukasten: Basisfigur (Kopf, Haende), Kleidungsteile und Haare werden auf ein Skelett gesetzt
+func _build_modular() -> void:
+	var look: Dictionary = LOOKS[character]
+	var base := (load(PARTS_DIR % ("Superhero_%s_FullBody" % look["sex"])) as PackedScene).instantiate() as Node3D
+	base.rotation.y = PI
+	base.scale = Vector3.ONE * 0.93  # Superhero-Proportionen etwas kleiner
+	add_child(base)
+	var skeleton := base.find_child("GeneralSkeleton", true, false) as Skeleton3D
+	var sources: Array = [PARTS_DIR % ("%s_%s" % [look["sex"], look["outfit"]])]
+	for hair: String in look["hair"]:
+		sources.append(HAIR_DIR % hair)
+	for path: String in sources:
+		var part := (load(path) as PackedScene).instantiate()
+		var part_skeleton := part.find_child("GeneralSkeleton", true, false) as Skeleton3D
+		for mesh_node in part_skeleton.get_children():
+			if not mesh_node is MeshInstance3D:
+				continue
+			part_skeleton.remove_child(mesh_node)
+			mesh_node.owner = null
+			skeleton.add_child(mesh_node)
+			if path.begins_with("res://assets/chars2"):
+				_tint_hair(mesh_node as MeshInstance3D, look["cloth"])
+			if path.begins_with("res://assets/hair2") and not "Eyebrows" in path:
+				_tint_hair(mesh_node as MeshInstance3D, look["hair_tint"])
+		part.free()
+	# Sohle auf y=0: tiefster Punkt der Basisfigur
+	var body: MeshInstance3D = null
+	for candidate in skeleton.get_children():
+		if candidate is MeshInstance3D and "superhero" in candidate.name.to_lower():
+			body = candidate
+	if body != null:
+		_trim_skin(body)
+		base.position.y = -body.get_aabb().position.y * base.scale.y
+	var source := (load(MANNEQUIN) as PackedScene).instantiate()
+	var source_player := source.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_animations = AnimationPlayer.new()
+	base.add_child(_animations)
+	_animations.root_node = _animations.get_path_to(base)
+	var library := AnimationLibrary.new()
+	for animation_name in source_player.get_animation_library("").get_animation_list():
+		var animation := source_player.get_animation_library("").get_animation(animation_name).duplicate() as Animation
+		for track in range(animation.get_track_count() - 1, -1, -1):
+			if animation.track_get_type(track) == Animation.TYPE_POSITION_3D:
+				animation.remove_track(track)
+		library.add_animation(animation_name, animation)
+	_animations.add_animation_library("", library)
+	source.free()
+	_start_animations()
+
+
+## Basisfigur auf Kopf, Hals und Haende kuerzen (Rest decken die Kleidungsteile): Dreiecke behalten, deren Punkte
+## ueberwiegend an diesen Knochen haengen. Die Basis ist breiter als die Outfits und sonst sticht die Haut durch.
+const SKIN_KEEP := ["LowerArm", "Head", "Neck", "Hand", "Thumb", "Index", "Middle", "Ring", "Little", "Toes"]
+
+
+func _trim_skin(body: MeshInstance3D) -> void:
+	var skin := body.skin
+	if skin == null:
+		return
+	var trimmed := ArrayMesh.new()
+	for surface in body.mesh.get_surface_count():
+		var arrays := body.mesh.surface_get_arrays(surface)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var per_vertex := bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var keep := PackedByteArray()
+		keep.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		for v in keep.size():
+			var best := 0
+			for k in per_vertex:
+				if weights[v * per_vertex + k] > weights[v * per_vertex + best]:
+					best = k
+			var bone_name := str(skin.get_bind_name(bones[v * per_vertex + best]))
+			for part: String in SKIN_KEEP:
+				if part in bone_name:
+					keep[v] = 1
+					break
+		var kept := PackedInt32Array()
+		for t in range(0, indices.size(), 3):
+			if keep[indices[t]] == 1 and keep[indices[t + 1]] == 1 and keep[indices[t + 2]] == 1:
+				kept.append_array([indices[t], indices[t + 1], indices[t + 2]])
+		if kept.is_empty():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = kept
+		for slot in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+			arrays[slot] = null
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per_vertex == 8 else 0
+		trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		trimmed.surface_set_material(trimmed.get_surface_count() - 1, body.mesh.surface_get_material(surface))
+	body.mesh = trimmed
+
+
+func _tint_hair(mesh_node: MeshInstance3D, tint: Color) -> void:
+	for surface in mesh_node.mesh.get_surface_count():
+		var material := mesh_node.mesh.surface_get_material(surface)
+		if material is StandardMaterial3D:
+			var copy := material.duplicate() as StandardMaterial3D
+			copy.albedo_color = tint
+			mesh_node.set_surface_override_material(surface, copy)
 
 
 func _start_animations() -> void:

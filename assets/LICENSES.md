@@ -32,3 +32,8 @@ Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Datei
 ## Musik (OpenGameArt, RandomMind, CC0) und Umgebungsgeräusche (itch.io, Polar_34, CC0)
 - `assets/audio/music/village_inn.mp3` = "Medieval: The Old Tower Inn" (https://opengameart.org/content/medieval-the-old-tower-inn), `valley_harvest.mp3` = "Medieval: Harvest Season" (https://opengameart.org/content/medieval-harvest-season), `combat_feast.mp3` = "Medieval: Kings Feast" (https://opengameart.org/content/medieval-kings-feast); Lizenz laut Seite: CC0
 - `assets/audio/ambient/*.wav` = "Ambient SFX" (https://polar-34.itch.io/ambient-sfx); Asset-Lizenz laut Seite: CC0 1.0 (Code MIT)
+
+## Quaternius Universal Base Characters [Standard] und Modular Character Outfits - Fantasy [Standard] (CC0)
+- Quelle: https://quaternius.itch.io/universal-base-characters und https://quaternius.itch.io/modular-character-outfits-fantasy (12.12.2026 geladen)
+- Lizenz: CC0 1.0 (Lizenztext der Outfits: `License_Standard.txt` im Paket)
+- Im Projekt: `assets/chars2/` (Superhero-Basisfiguren, Peasant-Outfits), `assets/hair2/` (Frisuren, Augenbrauen, Bart). Knochen-Zuordnung `tools/bonemap_ubc.tres`. Zusammenbau in `scripts/art3d/figure3d.gd` (`LOOKS`)
