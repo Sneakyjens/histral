@@ -25,6 +25,8 @@ func _ready() -> void:
 			_net_port = int(arg.trim_prefix("port="))
 		elif arg.begins_with("stats="):
 			_measure_seconds = float(arg.trim_prefix("stats="))
+	if Net.role != Net.Role.CLIENT:
+		AI.warm_up_all()  # nur wer die KI hostet (Solo/Host) lädt die Modelle
 
 
 func _process(delta: float) -> void:

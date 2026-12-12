@@ -14,6 +14,9 @@ var loading: int:
 		# Ausgetauschte Adapter zählen nicht mehr mit
 		return _warming.filter(func(adapter: Variant) -> bool: return is_instance_valid(adapter)).size()
 var _warming: Array = []
+var _warm_now := true
+var _warmed := false
+const MENU_SCENE := "res://scenes/menu.tscn"
 
 var _config := ConfigFile.new()
 
@@ -22,28 +25,31 @@ func _ready() -> void:
 	_load_config()
 	# Koop-Client (join=...): die KI läuft beim Host, hier keine Modelle laden
 	var client_only := false
+	# Startet das Spiel im Menü, laden die Modelle erst, wenn feststeht, dass dieser PC die KI hostet
+	_warm_now = str(ProjectSettings.get_setting("application/run/main_scene", "")) != MENU_SCENE
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("join="):
 			client_only = true
+			_warm_now = false
 	var adapter := str(get_setting("text_gen", "adapter", "mock"))
 	# Ohne Fenster (Tests, automatische Prüfung) nie das echte Modell wecken.
 	# Tests, die Ollama brauchen, rufen set_adapter("ollama") ausdrücklich auf.
 	if DisplayServer.get_name() == "headless" or client_only:
 		adapter = "mock"
 	set_adapter(adapter)
-	if not client_only:
+	if _warm_now:
 		_warm(text)
 	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
 	if DisplayServer.get_name() == "headless" or client_only:
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
-	if not client_only:
+	if _warm_now:
 		_warm(speech)
 	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
 	if DisplayServer.get_name() == "headless" or client_only:
 		tts_adapter = "mock"
 	set_tts_adapter(tts_adapter)
-	if not client_only:
+	if _warm_now:
 		_warm(voice)
 
 
@@ -140,3 +146,13 @@ func _collect_roles() -> Dictionary:
 			settings[key] = _config.get_value(section, key)
 		roles[section.trim_prefix("role.")] = settings
 	return roles
+
+
+## Modelle laden (einmal). Das Menü ruft das erst für Solo/Host auf, Clients brauchen keine.
+func warm_up_all() -> void:
+	if _warmed or DisplayServer.get_name() == "headless":
+		return
+	_warmed = true
+	_warm(text)
+	_warm(speech)
+	_warm(voice)
