@@ -84,4 +84,17 @@ func _run_client() -> void:
 	Net.send_command({"cmd": "learn_name", "npc": "mira", "name": "Hacker"})
 	await get_tree().create_timer(1.5).timeout
 	_check("snapshot still shows the host's world", World.state.player_name("mira", Net.local_player_id()) == "")
+	# Gespräch über den Host (B1): Antwort kommt vom Host-Gehirn
+	var replies := []
+	Net.talk_reply.connect(func(r: Dictionary) -> void: replies.append(r))
+	Net.talk_begin("elda")
+	_check("greeting answer arrives", await _wait_until(func() -> bool: return replies.size() == 1, 10.0))
+	_check("answer is from Elda with text", replies.size() == 1 and replies[0]["npc"] == "elda" and not str(replies[0]["say"]).is_empty())
+	Net.talk_say("elda", "How is the weather?")
+	_check("second answer arrives", await _wait_until(func() -> bool: return replies.size() == 2, 10.0))
+	Net.talk_begin("nobody")
+	Net.talk_begin("../../config/ai")
+	Net.talk_say("elda", "")
+	await get_tree().create_timer(1.0).timeout
+	_check("unknown NPC and empty text get no answer", replies.size() == 2)
 	Net.leave()

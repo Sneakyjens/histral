@@ -20,7 +20,9 @@ var display_name := "???"
 var color := Color(0.35, 0.5, 0.9)
 var brain: NpcBrain = null  # Gehirn der Sitzung des lokalen Spielers (Tests greifen darauf zu)
 var in_range := false
-var player_id := World.LOCAL_PLAYER_ID
+var player_id: String:
+	get:
+		return Net.local_player_id()
 
 var _session: NpcSession = null
 var _conversation_id := -1
@@ -31,6 +33,8 @@ var _next_bark_msec := 0  # Pause zwischen Zurufen
 func _ready() -> void:
 	_facts_known = _fact_count()
 	World.changed.connect(_on_world_changed)
+	Net.talk_reply.connect(_on_remote_reply)
+	Net.talk_bark.connect(_on_remote_bark)
 
 
 func load_profile(data_path: String) -> void:
@@ -42,7 +46,7 @@ func load_profile(data_path: String) -> void:
 	id = profile.id
 	display_name = profile.display_name
 	color = profile.color
-	_session = NpcSession.new(profile, player_id)
+	_session = NpcSession.new(profile, World.LOCAL_PLAYER_ID)
 	brain = _session.brain
 	_facts_known = _fact_count()
 
@@ -75,6 +79,10 @@ func interact() -> bool:
 func _start_conversation(box: DialogueBox) -> void:
 	if not box.message_submitted.is_connected(_on_player_message):
 		box.message_submitted.connect(_on_player_message)
+	if _is_client():
+		_conversation_id = box.open_thinking(display_name)
+		Net.talk_begin(id)
+		return
 	_session.begin()
 	_conversation_id = box.open_thinking(display_name)
 	box.set_speaker_hostile(is_hostile())
@@ -89,6 +97,9 @@ func _on_player_message(conversation_id: int, text: String) -> void:
 
 
 func _reply_to(conversation_id: int, player_text: String) -> void:
+	if _is_client():
+		Net.talk_say(id, player_text)  # Antwort kommt über _on_remote_reply
+		return
 	var reply: Dictionary = await _session.reply_to(player_text)
 	_show_reply(conversation_id, reply)
 	if player_text != GREETING:
@@ -108,6 +119,10 @@ func _show_reply(conversation_id: int, reply: Dictionary) -> void:
 func _call_out() -> void:
 	var box := _get_box()
 	if _session == null or box == null or box.is_open or Time.get_ticks_msec() < _next_bark_msec:
+		return
+	if _is_client():
+		_next_bark_msec = Time.get_ticks_msec() + int(World.content.rules["bark_cooldown_seconds"]) * 1000
+		Net.talk_request_bark(id)
 		return
 	var line := _session.bark()
 	if line.is_empty():
@@ -137,3 +152,22 @@ func _speak(text: String) -> void:
 
 func _get_box() -> DialogueBox:
 	return get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+
+
+# --- Koop-Client: Sitzung läuft beim Host, hier kommt nur die Antwort an ---
+
+func _is_client() -> bool:
+	return Net.role == Net.Role.CLIENT
+
+
+func _on_remote_reply(reply: Dictionary) -> void:
+	if str(reply.get("npc", "")) != id:
+		return
+	_show_reply(_conversation_id, reply)
+
+
+func _on_remote_bark(npc: String, line: String) -> void:
+	if npc != id:
+		return
+	barked.emit(line)
+	_speak(line)

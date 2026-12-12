@@ -157,3 +157,100 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		players.erase(peer_id)
 		_rpc_players.rpc(players)
 	player_left.emit(peer_id)
+
+
+# --- Gespräche im Koop (B1): Client -> Host (Sitzung läuft beim Host) -> Antwort zurück ---
+
+## Antwort des Hosts auf eine Spielernachricht: {"npc", "say", "fallback", "goes_on", "hostile"}
+signal talk_reply(reply: Dictionary)
+## Zuruf des Hosts an diesen Client
+signal talk_bark(npc: String, line: String)
+
+const MAX_TALK_LENGTH := 400
+
+var _sessions := {}  # "peer_id:npc" -> NpcSession (nur Host)
+var _profiles := {}  # npc -> NpcProfile
+
+
+func _session_for(peer_id: int, npc: String) -> NpcSession:
+	var key := "%d:%s" % [peer_id, npc]
+	if not _sessions.has(key):
+		if not _profiles.has(npc):
+			# nur bekannte Kennungen: der Name kommt vom Client und landet in einem Dateipfad
+			var valid := npc.is_valid_identifier() and FileAccess.file_exists("res://data/npcs/%s.json" % npc)
+			if not valid:
+				return null
+			_profiles[npc] = NpcProfile.load_file("res://data/npcs/%s.json" % npc)
+		var profile: NpcProfile = _profiles[npc]
+		if profile == null or not profile.has_brain():
+			return null
+		_sessions[key] = NpcSession.new(profile, player_id_of(peer_id))
+	return _sessions[key]
+
+
+## Client: Gespräch mit einem NPC beginnen (der Host schickt die erste Antwort)
+func talk_begin(npc: String) -> void:
+	_rpc_talk_begin.rpc_id(1, npc)
+
+
+func talk_say(npc: String, text: String) -> void:
+	_rpc_talk_say.rpc_id(1, npc, text)
+
+
+func talk_request_bark(npc: String) -> void:
+	_rpc_talk_bark.rpc_id(1, npc)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_talk_begin(npc: String) -> void:
+	if role != Role.HOST or not players.has(multiplayer.get_remote_sender_id()):
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var session := _session_for(peer_id, npc.left(32))
+	if session == null:
+		return
+	session.begin()
+	await _answer(peer_id, session, NpcSession.GREETING)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_talk_say(npc: String, text: String) -> void:
+	if role != Role.HOST or not players.has(multiplayer.get_remote_sender_id()):
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var session := _session_for(peer_id, npc.left(32))
+	if session == null or text.strip_edges().is_empty():
+		return
+	await _answer(peer_id, session, text.strip_edges().left(MAX_TALK_LENGTH))
+
+
+func _answer(peer_id: int, session: NpcSession, text: String) -> void:
+	var reply: Dictionary = await session.reply_to(text)
+	reply["npc"] = session.profile.id
+	if players.has(peer_id):
+		_rpc_talk_reply.rpc_id(peer_id, reply)
+	if text != NpcSession.GREETING:
+		await session.listen_for_rumor(text)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_talk_bark(npc: String) -> void:
+	if role != Role.HOST or not players.has(multiplayer.get_remote_sender_id()):
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var session := _session_for(peer_id, npc.left(32))
+	if session == null:
+		return
+	var line := session.bark()
+	if not line.is_empty():
+		_rpc_talk_bark_back.rpc_id(peer_id, npc, line)
+
+
+@rpc("authority", "reliable")
+func _rpc_talk_reply(reply: Dictionary) -> void:
+	talk_reply.emit(reply)
+
+
+@rpc("authority", "reliable")
+func _rpc_talk_bark_back(npc: String, line: String) -> void:
+	talk_bark.emit(npc, line)
