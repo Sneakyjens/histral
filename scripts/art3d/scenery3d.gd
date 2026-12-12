@@ -5,12 +5,15 @@ extends Node3D
 const SCENERY_2D := preload("res://scripts/art/scenery.gd")
 const SCALE := 1.0 / 50.0
 const WALL_HEIGHT := 1.6
-const PATH_COLOR := Color(0.62, 0.52, 0.36)
+const PATH_TINT := Color(0.8, 0.74, 0.65)
+const TEXTURE_DIR := "res://assets/polyhaven/textures/"
+const TEXTURE_METERS := {"forrest_ground_01": 4.0, "cobblestone_floor_01": 2.0, "rough_plaster_broken": 2.0, "weathered_planks": 1.5}  # Meter pro Wiederholung
+const SKY_PATH := "res://assets/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
 
 
 func _ready() -> void:
 	_build_light()
-	_box(Vector3(0, -0.05, 0), Vector3(40, 0.1, 40), Color(0.32, 0.55, 0.3), false)
+	_box(Vector3(0, -0.05, 0), Vector3(40, 0.1, 40), Color(0.62, 0.72, 0.55), false, "forrest_ground_01")
 	_build_paths()
 	for house: Array in SCENERY_2D.HOUSES:
 		_build_house(house)
@@ -38,12 +41,19 @@ func _build_light() -> void:
 	sky_material.sky_horizon_color = Color(0.7, 0.8, 0.9)
 	sky_material.ground_horizon_color = Color(0.6, 0.65, 0.6)
 	var sky := Sky.new()
-	sky.sky_material = sky_material
+	if ResourceLoader.exists(SKY_PATH):
+		var panorama := PanoramaSkyMaterial.new()
+		panorama.panorama = load(SKY_PATH)
+		sky_material = null
+		sky.sky_material = panorama
+	if sky_material != null:
+		sky.sky_material = sky_material
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.7
 	environment.ssao_enabled = true
 	environment.sdfgi_enabled = true
 	environment.glow_enabled = true
@@ -63,7 +73,7 @@ func _build_paths() -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(0.68, 0.02, to.length())
 		path.mesh = mesh
-		path.material_override = _material(PATH_COLOR)
+		path.material_override = _material(PATH_TINT, "cobblestone_floor_01")
 		path.position = to / 2.0 + Vector3(0, 0.01, 0)
 		path.rotation.y = atan2(to.x, to.z)
 		add_child(path)
@@ -79,7 +89,7 @@ func _disc(at: Vector3, radius: float) -> void:
 	mesh.height = 0.02
 	mesh.radial_segments = 16
 	disc.mesh = mesh
-	disc.material_override = _material(PATH_COLOR)
+	disc.material_override = _material(PATH_TINT, "cobblestone_floor_01")
 	disc.position = at + Vector3(0, 0.01, 0)
 	add_child(disc)
 
@@ -88,13 +98,13 @@ func _build_house(house: Array) -> void:
 	var center := _ground(house[0])
 	var size: Vector2 = house[1] * SCALE
 	var wall: Color = house[2]
-	_box(center + Vector3(0, WALL_HEIGHT / 2.0, 0), Vector3(size.x, WALL_HEIGHT, size.y), wall, true)
+	_box(center + Vector3(0, WALL_HEIGHT / 2.0, 0), Vector3(size.x, WALL_HEIGHT, size.y), wall.lightened(0.15), true, "rough_plaster_broken")
 	# Dach: Prisma, Firstrichtung entlang x
 	var roof := MeshInstance3D.new()
 	var prism := PrismMesh.new()
 	prism.size = Vector3(size.y + 0.5, 1.0, size.x + 0.5)
 	roof.mesh = prism
-	roof.material_override = _material(house[3])
+	roof.material_override = _material((house[3] as Color).lightened(0.25), "weathered_planks")
 	roof.position = center + Vector3(0, WALL_HEIGHT + 0.5, 0)
 	roof.rotation.y = PI / 2.0
 	add_child(roof)
@@ -109,7 +119,7 @@ func _build_house(house: Array) -> void:
 
 
 func _build_tree(at: Vector3) -> void:
-	_mesh_at(_cylinder(0.12, 0.12, 0.9), at + Vector3(0, 0.45, 0), Color(0.36, 0.25, 0.15))
+	_mesh_at(_cylinder(0.12, 0.12, 0.9), at + Vector3(0, 0.45, 0), Color(0.6, 0.45, 0.35), "weathered_planks")
 	_mesh_at(_cylinder(0.0, 0.65, 1.5), at + Vector3(0, 1.5, 0), Color(0.16, 0.36, 0.2))
 	_mesh_at(_cylinder(0.0, 0.48, 1.2), at + Vector3(0, 2.1, 0), Color(0.22, 0.45, 0.24))
 	var body := StaticBody3D.new()
@@ -136,10 +146,10 @@ func _build_borders() -> void:
 		add_child(body)
 
 
-func _box(at: Vector3, size: Vector3, color: Color, blocks: bool) -> void:
+func _box(at: Vector3, size: Vector3, color: Color, blocks: bool, texture := "") -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	_mesh_at(mesh, at, color)
+	_mesh_at(mesh, at, color, texture)
 	if not blocks:
 		return
 	var body := StaticBody3D.new()
@@ -161,16 +171,29 @@ func _cylinder(top: float, bottom: float, height: float) -> CylinderMesh:
 	return mesh
 
 
-func _mesh_at(mesh: Mesh, at: Vector3, color: Color) -> void:
+func _mesh_at(mesh: Mesh, at: Vector3, color: Color, texture := "") -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.material_override = _material(color)
+	instance.material_override = _material(color, texture)
 	instance.position = at
 	add_child(instance)
 
 
-func _material(albedo: Color) -> StandardMaterial3D:
+## Einfarbig, oder mit Poly-Haven-Textur (Farbe, Normalen, Rauheit), falls vorhanden.
+## Triplanar: Die Textur braucht keine UV-Koordinaten und passt auf jede Form.
+func _material(albedo: Color, texture := "") -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = albedo
 	material.roughness = 1.0
+	var diffuse := "%s%s/%s_diff_1k.jpg" % [TEXTURE_DIR, texture, texture]
+	if texture.is_empty() or not ResourceLoader.exists(diffuse):
+		return material
+	material.albedo_texture = load(diffuse)
+	material.normal_enabled = true
+	material.normal_texture = load("%s%s/%s_nor_1k.jpg" % [TEXTURE_DIR, texture, texture])
+	material.roughness_texture = load("%s%s/%s_rough_1k.jpg" % [TEXTURE_DIR, texture, texture])
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	var repeat := 1.0 / float(TEXTURE_METERS.get(texture, 2.0))
+	material.uv1_scale = Vector3(repeat, repeat, repeat)
 	return material

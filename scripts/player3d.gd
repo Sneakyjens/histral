@@ -70,11 +70,13 @@ func _physics_process(delta: float) -> void:
 	# Im Gespräch bleibt die Figur stehen
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	if box != null and box.is_open:
+		_figure.set_moving(false)
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	velocity = direction * SPEED
 	move_and_slide()
+	_figure.set_moving(direction.length() > 0.1)
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)  # Figur blickt entlang -z
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, TURN_SPEED * delta))

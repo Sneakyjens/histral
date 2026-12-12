@@ -1,18 +1,65 @@
 class_name Figure3D
 extends Node3D
-## Vorläufige 3D-Figur aus Grundformen. Später durch ein Modell ersetzbar:
-## Die Spiellogik setzt nur "color".
+## 3D-Figur. Mit den Quaternius-Dateien (assets/quaternius/ual1_standard, CC0) ist es
+## eine animierte Puppe mit Skelett, sonst eine einfache Figur aus Grundformen.
+## Die Spiellogik kennt nur "color" und set_moving().
+
+const MANNEQUIN := "res://assets/quaternius/ual1_standard/Godot/AnimationLibrary_Godot_Standard.glb"
+const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
 	set(value):
 		color = value
-		if _body_material != null:
-			_body_material.albedo_color = value
+		_apply_color()
 
-var _body_material: StandardMaterial3D
+var _body_material: StandardMaterial3D  # nur Ersatzfigur
+var _mannequin_mesh: MeshInstance3D
+var _animations: AnimationPlayer
+var _moving := false
 
 
 func _ready() -> void:
+	if ResourceLoader.exists(MANNEQUIN):
+		_build_mannequin()
+	else:
+		_build_primitive()
+	_apply_color()
+
+
+## Laufen oder Stehen (nur mit Puppe sichtbar)
+func set_moving(moving: bool) -> void:
+	if _animations == null or moving == _moving:
+		return
+	_moving = moving
+	_animations.play("Walk" if moving else "Idle", 0.2)
+
+
+func _build_mannequin() -> void:
+	var model := (load(MANNEQUIN) as PackedScene).instantiate() as Node3D
+	model.rotation.y = PI  # Modelle blicken nach +z, wir laufen entlang -z
+	add_child(model)
+	_mannequin_mesh = model.find_child("Mannequin", true, false) as MeshInstance3D
+	_animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for animation_name: String in LOOPING:
+		if _animations.has_animation(animation_name):
+			_animations.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
+	_animations.play("Idle")
+	# Nicht alle im Gleichschritt
+	_animations.seek(randf() * _animations.current_animation_length)
+
+
+func _apply_color() -> void:
+	if _body_material != null:
+		_body_material.albedo_color = color
+	if _mannequin_mesh != null and _mannequin_mesh.mesh != null:
+		var main := _mannequin_mesh.mesh.surface_get_material(0)
+		if main is StandardMaterial3D:
+			var tinted := main.duplicate() as StandardMaterial3D
+			tinted.albedo_color = color
+			_mannequin_mesh.set_surface_override_material(0, tinted)
+
+
+func _build_primitive() -> void:
 	_body_material = _material(color)
 	var body := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
@@ -41,16 +88,6 @@ func _ready() -> void:
 	nose.material_override = head.material_override
 	nose.position = Vector3(0, 1.41, -0.2)
 	add_child(nose)
-	var hair := MeshInstance3D.new()
-	var cap := SphereMesh.new()
-	cap.radius = 0.215
-	cap.height = 0.3
-	cap.radial_segments = 10
-	cap.rings = 4
-	hair.mesh = cap
-	hair.material_override = _material(color.darkened(0.55))
-	hair.position.y = 1.5
-	add_child(hair)
 
 
 func _material(albedo: Color) -> StandardMaterial3D:
