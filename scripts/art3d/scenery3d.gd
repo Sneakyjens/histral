@@ -9,7 +9,7 @@ const PATH_TINT := Color(0.8, 0.74, 0.65)
 const TEXTURE_DIR := "res://assets/polyhaven/textures/"
 const TEXTURE_METERS := {"forrest_ground_01": 4.0, "cobblestone_floor_01": 2.0, "rough_plaster_broken": 2.0, "weathered_planks": 1.5}  # Meter pro Wiederholung
 const SKY_PATH := "res://assets/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
-const BORDER := 36.0  # Spielfeld-Rand: ab hier Hänge, unsichtbare Wand
+const BORDER := 98.0  # Spielfeld-Rand: erst hinter dem Wolfsgebiet (Wölfe bis 90 m), steile Hänge davor, unsichtbare Wand
 const FOREST_RADIUS := 95.0
 const FOREST_TREES := 260
 # Häuser aus dem Baukasten: Zellen (2 m), Blickrichtung der Tür (Drehung um y), Stil. Haus-Mitten kommen aus scenery.gd
