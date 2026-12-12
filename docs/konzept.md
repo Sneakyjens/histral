@@ -144,3 +144,15 @@ Wunsch des Entwicklers: 3D-Welt, langfristig MMO. Entscheidungsvorlage des `arch
 - Sprache (B1): PCM 16 kHz Mono in 0,25-s-Stücken während des Sprechens zum Host, TTS satzweise zurück (PCM) plus Text für Untertitel. Kompression erst nach Messung (μ-law, dann Opus/two-voip-godot-4, vorher mit Godot 4.7 testen). Latenz/Bandbreite sind gerechnet, nicht gemessen.
 - Größte Arbeit in B0 ist nicht das Netz, sondern das Herauslösen eines Simulationskerns: `World` und `NpcActor` nehmen heute genau einen Spieler an (`PLAYER_ID := "p1"`) und greifen auf UI-Knoten zu.
 - Risiken: DS-Lite beim Host; Last auf dem Host (VRAM 9,3–11,5 GB plus Server); Ollama bearbeitet Gespräche nacheinander (Warteschlange in B1); Uplink der Clients; Godot-4.7-Eigenheiten bei Multiplayer-Tests in einem Prozess.
+
+## Lagen statt Aufträge (Beschluss 12.12.2026, Empfehlung Opus-Berater)
+- Feste Aufträge pro Spieler (Botengänge, „töte N“) passen nicht in eine geteilte, dynamische Welt (Wiederholung, Inflation, jeder Spieler bekommt seine eigene Kopie desselben Problems). Sie entfallen.
+- Stattdessen **Lagen**: Regel-Vorlagen in `data/world/situations.json` (Auslöser, Lösung, Frist, Folgen bei Erfolg und bei Ablauf, Beiträge), ausgelöst nur vom Weltzustand (`facts`, `stocks`, `pressure`, Beziehungen zwischen NPCs), mit Seed, ohne Modell.
+- Eine Lage gilt **einmal pro Welt**, nicht pro Spieler. Kein Annehmen: wer handelt, trägt bei. Beiträge vom Host geprüft, pro Spieler gedeckelt, sichtbar in der Chronik.
+- **Jede Lage endet mit bleibender Folge**, auch wenn niemand hilft (Scheitern ist Inhalt).
+- Endliche Welt-Zahlen: NPC-Vorrat (`stocks`), NPC-Kasse (`purses`), Druck je Zone (`pressure`). Belohnungen kommen aus der Kasse eines NPCs und als Beziehung, nie aus dem Nichts.
+- Das Sprachmodell bekommt Lagen nur als Text und darf um Hilfe bitten, aber nichts auslösen oder belohnen.
+- Persönliche Fäden (Einstieg, Versprechen) bleiben pro Spieler. Sprache als Mechanik: Verhör („Who told you?“) und Versprechen.
+- Skalierung: Druckraten wachsen mit der Zahl aktiver Spieler; Lagen gelten pro Welt-Instanz.
+- Gestrichen: Botengänge von Laden zu Laden, Töte-N-Zähler, Münzbelohnung aus dem Nichts, Ketten über `quest_done`.
+- Offen: Balancing (Raten, Fristen) ist geschätzt, braucht Langläufe mit mehreren Seeds.

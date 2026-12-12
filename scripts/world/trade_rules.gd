@@ -6,6 +6,7 @@ extends RefCounted
 
 const COINS := "coins"
 const MAX_HAGGLE := 20  # höchster Rabatt durch Feilschen (Prozent)
+const HERB_TICKS := 6  # so viele Takte spart ein Kräuterbündel bei Krankheit
 
 
 static func wallet(state: WorldState, content: WorldContent, player_id: String) -> Dictionary:
@@ -67,11 +68,15 @@ static func buy(state: WorldState, content: WorldContent, player_id: String, npc
 	var problem := _check_shop(state, content, player_id, npc, item, quantity, "sells")
 	if not problem.is_empty():
 		return {"ok": false, "reason": problem}
+	if Economy.stock(state, content, npc, item) < quantity:
+		return {"ok": false, "reason": "sold_out"}
 	var cost := maxi(1, shop_price(state, content, npc, item) * (100 - clampi(discount_percent, 0, MAX_HAGGLE)) / 100) * quantity
 	var mine := wallet(state, content, player_id)
 	if int(mine[COINS]) < cost:
 		return {"ok": false, "reason": "no_coins"}
 	mine[COINS] = int(mine[COINS]) - cost
+	Economy.take(state, content, npc, item, quantity)
+	Economy.earn(state, content, npc, cost)
 	mine["items"][item] = int(mine["items"].get(item, 0)) + quantity
 	state.add_event("trade", player_id, npc, "", -1, {"deal": "buy", "item": item, "quantity": quantity, "coins": cost})
 	return {"ok": true, "reason": "", "cost": cost}
@@ -86,6 +91,12 @@ static func sell(state: WorldState, content: WorldContent, player_id: String, np
 	if int(mine["items"].get(item, 0)) < quantity:
 		return {"ok": false, "reason": "no_items"}
 	var gain := sell_price(content, item) * quantity
+	if Economy.room_for(state, content, npc, item) < quantity:
+		return {"ok": false, "reason": "npc_full"}
+	if Economy.purse(state, content, npc) < gain:
+		return {"ok": false, "reason": "npc_poor"}
+	Economy.pay(state, content, npc, gain)
+	Economy.put(state, content, npc, item, quantity)
 	mine["items"][item] = int(mine["items"][item]) - quantity
 	if int(mine["items"][item]) == 0:
 		mine["items"].erase(item)
@@ -131,6 +142,8 @@ static func _check_shop(state: WorldState, content: WorldContent, player_id: Str
 		return "unknown_item"
 	if NpcView.mood(state, content, npc, player_id) == "hostile":
 		return "hostile"
+	if Economy.is_ill(state, npc):
+		return "ill"
 	if not item in content.items["shops"][npc][side]:
 		return "not_traded"
 	return ""
@@ -142,13 +155,20 @@ static func shop_text(content: WorldContent, npc: String, state: WorldState = nu
 	if shop.is_empty():
 		return ""
 	var sells := PackedStringArray()
+	var sold_out := PackedStringArray()
 	for item: String in shop["sells"]:
-		sells.append("%s for %d coins" % [content.items["items"][item]["name"], buy_price(content, item) if state == null else shop_price(state, content, npc, item)])
+		if state != null and Economy.stock(state, content, npc, item) < 1:
+			sold_out.append(content.items["items"][item]["name"])
+			continue
+		sells.append("%s for %d coins (%s left)" % [content.items["items"][item]["name"], buy_price(content, item) if state == null else shop_price(state, content, npc, item), "plenty" if state == null else str(Economy.stock(state, content, npc, item))])
 	var buys := PackedStringArray()
 	for item: String in shop["buys"]:
 		buys.append("%s for %d coins" % [content.items["items"][item]["name"], sell_price(content, item)])
+	var stock_note := "" if sold_out.is_empty() else " You are sold out of: %s." % ", ".join(sold_out)
+	if state != null and Economy.is_ill(state, npc):
+		stock_note += " You are ill and not trading right now."
 	var note: String = "" if state == null or reputation_discount(state, content, npc) == 0 else " Business is slow because villagers whisper that you are dishonest, so your prices are lower than usual."
-	return "You trade goods. You sell: %s. You buy: %s. Prices are fixed and the village rules handle every sale, so never invent other prices." % [", ".join(sells), ", ".join(buys)] + note
+	return "You trade goods. You sell: %s. You buy: %s. Prices and stock are fixed and the village rules handle every sale, so never invent other prices or goods." % [", ".join(sells), ", ".join(buys)] + note + stock_note
 
 
 ## Rabatt durch Feilschen: nur wer dem NPC wohlgesinnt ist (regard >= warm_regard) bekommt 10 %, ab 60 sogar 20 %.
@@ -171,7 +191,10 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 	mine["items"][item] = int(mine["items"][item]) - quantity
 	if int(mine["items"][item]) == 0:
 		mine["items"].erase(item)
+	Economy.put(state, content, npc, item, quantity)
 	var gain := mini(buy_price(content, item) * quantity * 2, 30)
+	if item == "herbs" and Economy.is_ill(state, npc):
+		state.facts["%s:since" % npc] = int(state.facts.get("%s:since" % npc, state.tick)) - HERB_TICKS  # Kräuter verkürzen die Krankheit
 	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
 	state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})
 	return {"ok": true, "reason": "", "regard": gain}

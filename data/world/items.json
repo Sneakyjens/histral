@@ -6,12 +6,40 @@
 		"bread": {"name": "loaf of bread", "words": ["bread", "loaf", "loaves"], "price": 3, "heal": 12},
 		"fish": {"name": "smoked fish", "words": ["fish"], "price": 5, "heal": 25},
 		"wool": {"name": "ball of wool", "words": ["wool", "yarn"], "price": 4},
+		"grain": {"name": "sack of grain", "words": ["grain", "flour", "sack"], "price": 2},
+		"herbs": {"name": "bundle of herbs", "words": ["herbs", "herb"], "price": 4},
 		"iron_sword": {"name": "iron sword", "words": ["sword", "blade"], "price": 30, "slot": "weapon", "bonus": {"damage": 5}},
 		"leather_vest": {"name": "leather vest", "words": ["vest", "armor", "armour"], "price": 24, "slot": "armor", "bonus": {"max_hp": 15}}
 	},
 	"shops": {
-		"elda": {"sells": ["bread", "leather_vest"], "buys": ["wool"]},
-		"bram": {"sells": ["fish", "iron_sword"], "buys": ["bread"]},
-		"mira": {"sells": ["wool"], "buys": ["fish"]}
+		"elda": {
+			"sells": ["bread", "leather_vest", "herbs"], "buys": ["wool", "grain"],
+			"purse": {"start": 40, "max": 60, "every": 3},
+			"stock": {
+				"bread": {"start": 6, "max": 10, "every": 2, "needs": {"grain": 1}},
+				"grain": {"start": 4, "max": 10},
+				"herbs": {"start": 4, "max": 6, "every": 4},
+				"wool": {"start": 0, "max": 6},
+				"leather_vest": {"start": 1, "max": 1, "every": 40}
+			}
+		},
+		"bram": {
+			"sells": ["fish", "iron_sword", "grain"], "buys": ["bread"],
+			"purse": {"start": 40, "max": 60, "every": 3},
+			"stock": {
+				"fish": {"start": 5, "max": 8, "every": 3},
+				"grain": {"start": 6, "max": 10, "every": 2},
+				"bread": {"start": 0, "max": 6},
+				"iron_sword": {"start": 1, "max": 1, "every": 40}
+			}
+		},
+		"mira": {
+			"sells": ["wool"], "buys": ["fish"],
+			"purse": {"start": 40, "max": 60, "every": 3},
+			"stock": {
+				"wool": {"start": 5, "max": 8, "every": 3},
+				"fish": {"start": 0, "max": 6}
+			}
+		}
 	}
 }

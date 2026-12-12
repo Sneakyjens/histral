@@ -98,6 +98,14 @@ func _handle_trade(player_text: String) -> String:
 			return "The player wanted to sell %s but does not have it. Nothing was bought." % item_name
 		"hostile":
 			return "You refuse to trade with the player because you are angry. Nothing was exchanged."
+		"sold_out":
+			return "You are sold out of %s right now. Nothing was sold; say so and suggest coming back later." % item_name
+		"npc_poor":
+			return "You cannot afford to buy %s because your cash box is nearly empty. Nothing was bought." % item_name
+		"npc_full":
+			return "You have all the %s you can store. Nothing was bought." % item_name
+		"ill":
+			return "You are ill and not trading today. Nothing was exchanged."
 		"not_traded":
 			return "You do not trade %s. Nothing was exchanged." % item_name
 	return "The deal did not happen. Nothing was exchanged."

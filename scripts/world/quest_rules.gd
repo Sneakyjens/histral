@@ -24,7 +24,7 @@ static func status(state: WorldState, player_id: String, quest_id: String) -> St
 
 static func accept(state: WorldState, player_id: String, quest_id: String) -> void:
 	var of_player: Dictionary = state.quests.get_or_add(player_id, {})
-	of_player[quest_id] = {"status": ACTIVE, "since": state.tick, "thanked": false}
+	of_player[quest_id] = {"status": ACTIVE, "since": state.tick, "since_seq": state.events.size(), "thanked": false}
 	state.add_event("quest_started", player_id, "", "", -1, {"quest": quest_id})
 
 
@@ -36,11 +36,11 @@ static func update_all(state: WorldState, content: WorldContent) -> Array[Dictio
 			if state.quests[player_id][quest_id]["status"] != ACTIVE or not content.quests.has(quest_id):
 				continue
 			var quest: Dictionary = content.quests[quest_id]
-			if not _all(state, quest["goals"], player_id):
+			if not _all(state, quest["goals"], player_id, int(state.quests[player_id][quest_id].get("since_seq", 0))):
 				continue
 			state.quests[player_id][quest_id]["status"] = DONE
 			state.quests[player_id][quest_id]["done_tick"] = state.tick
-			TradeRules.add_coins(state, content, player_id, int(quest.get("reward_coins", 0)))
+			TradeRules.add_coins(state, content, player_id, Economy.pay(state, content, str(quest["giver"]), int(quest.get("reward_coins", 0))))  # zahlt die Kasse des Auftraggebers
 			for reward: Dictionary in quest["reward"]:
 				var old := state.relation(reward["npc"], player_id, reward["key"])
 				state.set_relation(reward["npc"], player_id, reward["key"], old + int(reward["delta"]))
@@ -83,14 +83,14 @@ static func chronicle_lines(state: WorldState, content: WorldContent, player_id:
 	return lines
 
 
-static func _all(state: WorldState, conditions: Array, player_id: String) -> bool:
+static func _all(state: WorldState, conditions: Array, player_id: String, since_seq := 0) -> bool:
 	for condition: Dictionary in conditions:
-		if not _holds(state, condition, player_id):
+		if not _holds(state, condition, player_id, since_seq):
 			return false
 	return true
 
 
-static func _holds(state: WorldState, condition: Dictionary, player_id: String) -> bool:
+static func _holds(state: WorldState, condition: Dictionary, player_id: String, since_seq := 0) -> bool:
 	match str(condition["type"]):
 		"met":
 			return int(state.encounters.get(condition["npc"], {}).get(player_id, {}).get("count", 0)) >= int(condition.get("times", 1))
@@ -99,13 +99,13 @@ static func _holds(state: WorldState, condition: Dictionary, player_id: String) 
 		"gave":
 			var total := 0
 			for event: Dictionary in state.events:
-				if event["type"] == "gift" and event["actor"] == player_id and event["target"] == condition["npc"] and event["data"]["item"] == condition["item"]:
+				if int(event["seq"]) >= since_seq and event["type"] == "gift" and event["actor"] == player_id and event["target"] == condition["npc"] and event["data"]["item"] == condition["item"]:
 					total += int(event["data"]["quantity"])
 			return total >= int(condition.get("quantity", 1))
 		"kills":
 			var killed := 0
 			for event: Dictionary in state.events:
-				if event["type"] == "loot" and event["actor"] == player_id and event["data"].get("reason", "") == "kill":
+				if int(event["seq"]) >= since_seq and event["type"] == "loot" and event["actor"] == player_id and event["data"].get("reason", "") == "kill":
 					killed += 1
 			return killed >= int(condition["count"])
 		"told_claim":
@@ -114,7 +114,7 @@ static func _holds(state: WorldState, condition: Dictionary, player_id: String) 
 				if claim["subject"] != condition["subject"] or claim["predicate"] != condition["predicate"] or claim["negated"] != condition["negated"]:
 					continue
 				for event: Dictionary in state.events:
-					if event["type"] == "claim_told" and event["claim"] == claim_id and event["actor"] == player_id:
+					if int(event["seq"]) >= since_seq and event["type"] == "claim_told" and event["claim"] == claim_id and event["actor"] == player_id:
 						var judge := str(condition.get("believed_by", ""))
 						if judge.is_empty() or int(state.knowledge.get(judge, {}).get(claim_id, {}).get("belief", 0)) >= WorldRules.BELIEVED:
 							return true

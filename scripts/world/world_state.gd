@@ -18,6 +18,10 @@ var quests: Dictionary = {}  # player_id -> {quest_id -> {status, since, thanked
 var inventory: Dictionary = {}  # player_id -> {coins, items: {item -> Anzahl}}
 var players: Dictionary = {}  # player_id -> {hp, pos} (Leben und Ort, nur lokaler Spielstand)
 var facts: Dictionary = {}  # "subject:predicate" -> Wahrheit, die Ereignisse verändert haben (sonst gilt rules.json "truths")
+var stocks: Dictionary = {}  # npc -> {item -> Anzahl} Vorrat der Läden
+var purses: Dictionary = {}  # npc -> Münzen in der Kasse
+var pressure: Dictionary = {}  # zone -> Druck 0..100 (z. B. Wölfe am Hof)
+var situations: Dictionary = {}  # id -> {status, started, ended, points, subject, since_seq}
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
@@ -50,6 +54,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
+		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations,
 	}.duplicate(true)
 
 
@@ -70,6 +75,10 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.inventory = clean.get("inventory", {})
 	state.players = clean.get("players", {})
 	state.facts = clean.get("facts", {})
+	state.stocks = clean.get("stocks", {})
+	state.purses = clean.get("purses", {})
+	state.pressure = clean.get("pressure", {})
+	state.situations = clean.get("situations", {})
 	return state
 
 
