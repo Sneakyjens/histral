@@ -45,3 +45,8 @@
 - Leben und Ort werden gespeichert (Solo/Host). „New game“ im Pausemenü setzt alles zurück.
 - Die Welt macht selbst Ereignisse: ab und zu wird ein NPC krank und die Neuigkeit macht die Runde (Chronik: J).
 - NPCs schauen dir nach, wenn du in der Nähe bist; wer wütend ist, dreht sich weg.
+
+## Grafik
+- Standard ist jetzt der Forward+-Renderer (Vulkan): Schatten, Umgebungsverdunkelung, globale Beleuchtung, Glow, Tag und Nacht.
+- Zu langsam oder Grafikfehler? Spiel mit `--rendering-method gl_compatibility` starten (einfachere Optik, kein Tag/Nacht-Glanz).
+- Ein Tag dauert etwa 12 Minuten (36 Takte). Abends und nachts brennen Lichter an den Häusern.

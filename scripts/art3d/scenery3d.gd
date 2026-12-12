@@ -29,6 +29,7 @@ func _ready() -> void:
 	_build_props()
 	_scatter_nature()
 	_build_well(Vector3(-1.2, 0, 4.2))
+	_add_night_light(Vector3(-1.2, 2.2, 4.2), Color(1.0, 0.75, 0.45))
 	_fence(Vector3(-9, 0, 7), Vector3(-3, 0, 9))
 	_fence(Vector3(5, 0, 8.5), Vector3(11, 0, 7))
 	_fence(Vector3(4, 0, 2.5), Vector3(4, 0, 6.5))
@@ -39,44 +40,105 @@ func _ground(point: Vector2) -> Vector3:
 	return Vector3(point.x * SCALE, 0.0, point.y * SCALE)
 
 
-## Licht und Himmel. Die Effekte (Umgebungsverdunkelung, globale Beleuchtung)
-## wirken nur mit dem Forward+-Renderer; im Compatibility-Renderer werden sie ignoriert.
+var _sun := DirectionalLight3D.new()
+var _env := Environment.new()
+var _night_lights: Array[OmniLight3D] = []
+
+
+## Licht und Himmel. Die Effekte (Umgebungsverdunkelung, globale Beleuchtung, Volumennebel, Glow)
+## wirken nur mit dem Forward+-Renderer (Standard des Projekts); im Compatibility-Renderer werden sie ignoriert.
 func _build_light() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -35, 0)
-	sun.shadow_enabled = true
-	sun.shadow_blur = 1.5
-	sun.light_energy = 1.2
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	add_child(sun)
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.25, 0.45, 0.8)
-	sky_material.sky_horizon_color = Color(0.7, 0.8, 0.9)
-	sky_material.ground_horizon_color = Color(0.6, 0.65, 0.6)
+	_sun.rotation_degrees = Vector3(-42, -35, 0)
+	_sun.shadow_enabled = true
+	_sun.shadow_blur = 1.5
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = 70.0
+	_sun.light_angular_distance = 0.0
+	_sun.light_volumetric_fog_energy = 1.0
+	add_child(_sun)
 	var sky := Sky.new()
 	if ResourceLoader.exists(SKY_PATH):
 		var panorama := PanoramaSkyMaterial.new()
 		panorama.panorama = load(SKY_PATH)
-		sky_material = null
 		sky.sky_material = panorama
-	if sky_material != null:
+	else:
+		var sky_material := ProceduralSkyMaterial.new()
+		sky_material.sky_top_color = Color(0.25, 0.45, 0.8)
+		sky_material.sky_horizon_color = Color(0.7, 0.8, 0.9)
+		sky_material.ground_horizon_color = Color(0.6, 0.65, 0.6)
 		sky.sky_material = sky_material
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 0.7
-	environment.ssao_enabled = true
-	environment.sdfgi_enabled = true
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.4
-	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.72, 0.8, 0.9)
-	environment.fog_density = 0.004
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.tonemap_exposure = 0.8
+	_env.ssao_enabled = true
+	_env.ssao_radius = 1.6
+	_env.ssao_intensity = 1.4
+	_env.ssil_enabled = false
+	_env.sdfgi_enabled = true
+	_env.sdfgi_use_occlusion = false
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.6
+	_env.glow_bloom = 0.08
+	_env.glow_hdr_threshold = 1.1
+	_env.fog_enabled = true
+	_env.fog_light_color = Color(0.72, 0.8, 0.9)
+	_env.fog_density = 0.003
+	_env.fog_aerial_perspective = 0.4
+	_env.volumetric_fog_enabled = false
+	_env.volumetric_fog_density = 0.006
+	_env.volumetric_fog_albedo = Color(0.9, 0.93, 1.0)
+	_env.volumetric_fog_length = 60.0
+	_env.adjustment_enabled = true
+	_env.adjustment_saturation = 1.12
+	_env.adjustment_contrast = 1.06
 	var world := WorldEnvironment.new()
-	world.environment = environment
+	world.environment = _env
 	add_child(world)
+
+
+## Sonne, Himmel, Nebel und Lichter nach Tageszeit (Stunde 0..24): Mittag hoch und hell, Abend orange, Nacht blau und dunkel.
+func apply_hour(hour: float) -> void:
+	var elevation := sin((hour - 6.0) / 12.0 * PI) * 62.0  # negativ = Nacht
+	var day := smoothstep(-4.0, 14.0, elevation)  # 0 Nacht .. 1 Tag
+	var low := 1.0 - smoothstep(4.0, 28.0, absf(elevation))  # 1 bei Auf-/Untergang
+	if elevation > -2.0:
+		_sun.rotation_degrees = Vector3(-clampf(elevation, 3.0, 52.0), 55.0 + (hour - 12.0) * 4.0, 0)
+		_sun.light_energy = lerpf(0.05, 1.5, day)
+		_sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.55, 0.3), low)
+	else:
+		_sun.rotation_degrees = Vector3(-35.0, 140.0, 0)  # Mond aus der Gegenrichtung
+		_sun.light_energy = 0.18
+		_sun.light_color = Color(0.55, 0.65, 1.0)
+	_env.background_energy_multiplier = lerpf(0.04, 1.0, day)
+	_env.ambient_light_energy = lerpf(0.35, 1.7, day)
+	_env.fog_light_color = Color(0.1, 0.13, 0.22).lerp(Color(0.72, 0.8, 0.9), day).lerp(Color(0.95, 0.65, 0.45), low * 0.5)
+	_env.volumetric_fog_albedo = Color(0.3, 0.35, 0.5).lerp(Color(0.9, 0.93, 1.0), day)
+	_env.tonemap_exposure = lerpf(1.1, 0.8, day)
+	var glow := 1.0 - day
+	for lamp in _night_lights:
+		lamp.light_energy = lerpf(0.0, 2.2, smoothstep(0.1, 0.8, glow))
+
+
+var forced_hour := -1.0  # Tests und Bilder
+
+
+func _process(_delta: float) -> void:
+	apply_hour(forced_hour if forced_hour >= 0.0 else World.hour())
+
+
+## Warmes Licht an einer Stelle (brennt nur nachts)
+func _add_night_light(at: Vector3, color := Color(1.0, 0.7, 0.4)) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = at
+	lamp.light_color = color
+	lamp.omni_range = 7.0
+	lamp.light_energy = 0.0
+	lamp.shadow_enabled = false
+	lamp.light_volumetric_fog_energy = 1.5
+	add_child(lamp)
+	_night_lights.append(lamp)
 
 
 func _build_paths() -> void:
@@ -114,6 +176,7 @@ func _build_house(house: Array) -> void:
 		var cells: Vector2i = spec["cells"]
 		var at: Vector3 = _ground(house[0]) + spec["shift"]
 		CombatObstacles.add_box(at, Vector2(cells.x * 2.0, cells.y * 2.0) + Vector2(0.6, 0.6), spec["yaw"])
+		_add_night_light(at + Vector3(0, 2.4, 0).rotated(Vector3.UP, 0.0) + Basis(Vector3.UP, spec["yaw"]) * Vector3(0, 0, cells.y + 0.6))
 		return
 	var center := _ground(house[0])
 	var size: Vector2 = house[1] * SCALE
@@ -130,6 +193,7 @@ func _build_house(house: Array) -> void:
 	add_child(roof)
 	_box(center + Vector3(0, 0.3, size.y / 2.0 + 0.05), Vector3(0.44, 0.6, 0.03), wall.darkened(0.55), false)
 	_house_details(center, size, wall)
+	_add_night_light(center + Vector3(0, 2.0, size.y / 2.0 + 0.9))
 	var sign_label := Label3D.new()
 	sign_label.text = house[4]
 	sign_label.position = center + Vector3(0, WALL_HEIGHT * 0.78, size.y / 2.0 + 0.04)

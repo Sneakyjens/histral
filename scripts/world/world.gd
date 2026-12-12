@@ -64,6 +64,13 @@ func new_game() -> void:
 
 
 ## Ein Takt: Gerüchte wandern einen Schritt.
+## Tageszeit in Stunden (0..24): ein Tag dauert "day_ticks" Takte; Start 9 Uhr. Fließend zwischen den Takten.
+func hour() -> float:
+	var tick_len := float(content.rules.get("tick_seconds", 20))
+	var fraction := clampf(1.0 - _clock.time_left / tick_len, 0.0, 1.0) if _clock.is_inside_tree() and not _clock.is_stopped() else 0.0
+	return fmod(9.0 + (float(state.tick) + fraction) * 24.0 / float(content.rules.get("day_ticks", 36)), 24.0)
+
+
 func advance() -> void:
 	if _follower:
 		return

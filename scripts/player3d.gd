@@ -3,6 +3,8 @@ extends CharacterBody3D
 ## WASD/Pfeile: laufen relativ zur Kamera. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
 
 const SPEED := 4.4  # Meter pro Sekunde (2D: 220 Pixel bei 50 Pixel pro Meter)
+const ACCEL := 26.0  # Meter pro Sekunde zum Quadrat beim Anlaufen
+const DECEL := 34.0  # beim Abbremsen
 
 const TURN_SPEED := 10.0  # wie schnell sich die Figur zur Laufrichtung dreht
 const PITCH_LIMITS := Vector2(-1.2, -0.1)  # Blick nach unten (Radiant)
@@ -102,9 +104,14 @@ func _physics_process(delta: float) -> void:
 		_figure.rotation.y = atan2(-_roll_direction.x, -_roll_direction.z)
 		return
 	var slow := 0.45 if Time.get_ticks_msec() < _swing_until_msec else 1.0
-	velocity = direction * SPEED * slow
+	# Anlaufen und Abbremsen statt sofortiger Geschwindigkeit
+	var goal := direction * SPEED * slow
+	var rate := ACCEL if goal.length() > velocity.length() else DECEL
+	velocity = velocity.move_toward(goal, rate * delta)
+	velocity.y = 0.0
 	move_and_slide()
-	_figure.set_moving(direction.length() > 0.1)
+	_figure.set_moving(velocity.length() > 0.35)
+	_figure.set_move_speed(velocity.length() / SPEED)
 	_step_distance += velocity.length() * delta
 	if _step_distance > 1.9 and not _step_sounds.is_empty() and DisplayServer.get_name() != "headless":
 		_step_distance = 0.0

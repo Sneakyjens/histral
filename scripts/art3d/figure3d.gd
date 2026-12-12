@@ -48,6 +48,14 @@ func set_moving(moving: bool) -> void:
 		_animations.play(_rest_animation(), 0.2)
 
 
+## Schrittanimation passend zur Geschwindigkeit (1 = volles Tempo)
+func set_move_speed(ratio: float) -> void:
+	if _animations != null and _moving and not _busy:
+		_animations.speed_scale = clampf(ratio, 0.5, 1.25)
+	elif _animations != null and not _moving:
+		_animations.speed_scale = 1.0
+
+
 ## Beim Sprechen "Idle_Talking" statt "Idle" (falls vorhanden)
 func set_talking(talking: bool) -> void:
 	if talking == _talking:

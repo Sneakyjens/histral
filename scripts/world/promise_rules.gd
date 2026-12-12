@@ -85,7 +85,8 @@ static func prompt_text(state: WorldState, content: WorldContent, npc: String, p
 		var what := "%d x %s" % [int(entry["quantity"]), content.items["items"][entry["item"]]["name"]]
 		match str(entry["status"]):
 			OPEN:
-				parts.append("The player promised to bring you %s (by tick %d, now tick %d). You are waiting for it." % [what, int(entry["due"]), state.tick])
+				var minutes := maxi(1, int(round(float(int(entry["due"]) - state.tick) * float(content.rules.get("tick_seconds", 20)) / 60.0)))
+				parts.append("The player promised to bring you %s within about %d more minutes. You are waiting for it. Never mention ticks." % [what, minutes])
 			KEPT:
 				if state.tick - int(entry["ended"]) <= 20:
 					parts.append("The player kept their promise and brought you %s. You trust them more." % what)
