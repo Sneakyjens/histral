@@ -9,6 +9,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 	WorldEvents.roll(state, content)
 	Economy.tick(state, content)
 	SituationRules.tick(state, content)
+	PromiseRules.tick(state, content)
 	var plans: Array = []
 	var ids: Array = content.npcs.keys()
 	ids.sort()

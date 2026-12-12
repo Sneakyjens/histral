@@ -93,6 +93,11 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 			return gift(player_id, str(cmd["npc"]), str(cmd["item"]), int(cmd["quantity"]))
 		"use":
 			return use(player_id, str(cmd["item"]))
+		"promise":
+			var before := state.events.size()
+			var made := PromiseRules.make(state, content, player_id, str(cmd["npc"]), str(cmd["item"]), int(cmd["quantity"]))
+			_report(before)
+			return {"ok": made}
 		"bark":
 			return {"line": bark(player_id, str(cmd["npc"]))}
 		_:

@@ -23,6 +23,7 @@ var purses: Dictionary = {}  # npc -> Münzen in der Kasse
 var pressure: Dictionary = {}  # zone -> Druck 0..100 (z. B. Wölfe am Hof)
 var situations: Dictionary = {}  # id -> {status, started, ended, points, subject, since_seq}
 var sit_seq := 0  # bis hierher wurden Ereignisse für Lagen ausgewertet
+var promises: Array = []  # [{player, npc, item, quantity, made, due, since_seq, status}]
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
@@ -55,7 +56,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
-		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq,
+		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises,
 	}.duplicate(true)
 
 
@@ -81,6 +82,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.pressure = clean.get("pressure", {})
 	state.situations = clean.get("situations", {})
 	state.sit_seq = int(clean.get("sit_seq", 0))
+	state.promises = clean.get("promises", [])
 	return state
 
 

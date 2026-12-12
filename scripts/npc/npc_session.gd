@@ -45,7 +45,8 @@ func reply_to(player_text: String) -> Dictionary:
 	brain.player_name = World.state.player_name(npc_id, player_id)
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id)
 	_trade_note = _handle_trade(player_text)
-	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), _quest_text, TradeRules.shop_text(World.content, npc_id, World.state), SituationRules.prompt_text(World.state, World.content, npc_id), _trade_note]).strip_edges()
+	_trade_note = " ".join([_trade_note, _handle_promise(player_text), Interrogation.note(World.state, World.content, npc_id, player_id, player_text)]).strip_edges()
+	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), _quest_text, TradeRules.shop_text(World.content, npc_id, World.state), SituationRules.prompt_text(World.state, World.content, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if not brain.player_name.is_empty():
 		World.apply(player_id, {"cmd": "learn_name", "npc": npc_id, "name": brain.player_name})
@@ -125,3 +126,14 @@ func _handle_gift(wish: Dictionary, item_name: String) -> String:
 	if result["ok"]:
 		return "The player just gave you %d x %s as a gift. You are touched and feel warmer towards them." % [wish["quantity"], item_name]
 	return "The player wanted to give you %s but does not have it. Nothing was given." % item_name
+
+
+## "I'll bring you bread": die Regeln halten das Versprechen fest, das Modell nimmt es nur zur Kenntnis.
+func _handle_promise(player_text: String) -> String:
+	var promise := PromiseRules.parse(World.content, player_text)
+	if promise.is_empty():
+		return ""
+	var result: Dictionary = World.apply(player_id, {"cmd": "promise", "npc": profile.id, "item": promise["item"], "quantity": promise["quantity"]})
+	if not result.get("ok", false):
+		return ""
+	return "The player just promised to bring you %d x %s soon. Accept it, and say you will hold them to it." % [promise["quantity"], World.content.items["items"][promise["item"]]["name"]]

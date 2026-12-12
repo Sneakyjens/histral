@@ -56,6 +56,15 @@ static func _quantity(words: PackedStringArray, from: int, to: int) -> int:
 	return 1
 
 
+static func words_of(message: String) -> PackedStringArray:
+	return _words(message)
+
+
+## Menge vor Position "to" (siehe _quantity), 1 wenn keine genannt
+static func quantity_before(words: PackedStringArray, to: int) -> int:
+	return _quantity(words, 0, to)
+
+
 static func _words(message: String) -> PackedStringArray:
 	var clean := ""
 	for ch in message.to_lower():

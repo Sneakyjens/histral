@@ -20,7 +20,7 @@ func _ready() -> void:
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
 	_check("guide: after the greeting it explains speaking", guide.hint_text().contains("Ctrl"))
 	World.apply("p1", {"cmd": "note_said", "npc": "elda", "said": "Hello there."})
-	_check("guide: after speaking it suggests telling news", guide.hint_text().contains("telling someone"))
+	_check("guide: after speaking it points to what is stirring in the valley", guide.hint_text().contains("stirring in the valley"))
 	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": {"subject": "bram", "predicate": "cheats_customers", "negated": false}})
 	_check("guide: after a rumor it points at the chronicle", guide.hint_text().contains("J"))
 	var key := InputEventKey.new()

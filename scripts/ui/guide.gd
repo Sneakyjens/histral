@@ -76,7 +76,7 @@ func hint_text() -> String:
 		1:
 			return "Hold Ctrl and speak, or type and press Enter. Esc leaves the conversation."
 		2:
-			return "Try telling someone what you have heard about another villager. News travels on its own."
+			return "Something is stirring in the valley: see the list top right. Help by fighting, trading or talking. Or tell someone what you have heard about a neighbour."
 		3:
 			return "Press J to read what the valley remembers."
 	return ""
