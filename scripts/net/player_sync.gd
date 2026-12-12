@@ -89,3 +89,12 @@ func _prune() -> void:
 	for peer_id: int in _remote.keys():
 		if not Net.players.has(peer_id):
 			_remove(peer_id)
+
+
+## Posen der anderen Spieler für den Host: player_id -> {"pos", "yaw"}
+func remote_poses() -> Dictionary:
+	var poses := {}
+	for peer_id: int in _remote:
+		var remote: RemotePlayer3D = _remote[peer_id]
+		poses[Net.player_id_of(peer_id)] = {"pos": remote.target_position, "yaw": remote.target_yaw}
+	return poses

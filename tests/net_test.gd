@@ -90,6 +90,7 @@ func _run_client() -> void:
 	Net.talk_begin("elda")
 	_check("greeting answer arrives", await _wait_until(func() -> bool: return replies.size() == 1, 10.0))
 	_check("answer is from Elda with text", replies.size() == 1 and replies[0]["npc"] == "elda" and not str(replies[0]["say"]).is_empty())
+	await get_tree().create_timer(0.5).timeout
 	Net.talk_say("elda", "How is the weather?")
 	_check("second answer arrives", await _wait_until(func() -> bool: return replies.size() == 2, 10.0))
 	Net.talk_begin("nobody")
@@ -111,6 +112,7 @@ func _run_client() -> void:
 	Net.transcribe_remote(PackedInt32Array([1, 2, 3]))
 	await _wait_until(func() -> bool: return heard.size() == 2, 10.0)
 	_check("too short recording is reported", heard.size() == 2 and not heard[1][0] and heard[1][2] == "not_heard")
+	await get_tree().create_timer(0.5).timeout
 	Net.talk_say("elda", "Tell me about the valley.")
 	_check("voice chunks arrived from the host", await _wait_until(func() -> bool: return chunks.size() >= 1, 10.0) and WavStream.from_bytes(chunks[0]) != null)
 	Net.leave()

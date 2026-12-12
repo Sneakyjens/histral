@@ -1,0 +1,12 @@
+{
+	"player": {"max_hp": 50, "damage": 10, "range": 2.4, "arc_cos": 0.3, "cooldown": 0.6, "respawn": [0.0, 0.0, 3.0], "invulnerable_seconds": 2.0},
+	"safe_radius": 6.5,
+	"enemies": {
+		"wolf": {"name": "Wolf", "max_hp": 30, "damage": 6, "speed": 3.4, "aggro": 8.0, "leash": 16.0, "range": 1.7, "cooldown": 1.2, "loot_coins": 3, "respawn_seconds": 25.0}
+	},
+	"spawns": [
+		{"kind": "wolf", "pos": [11.0, 0.0, 9.0]},
+		{"kind": "wolf", "pos": [-11.0, 0.0, 8.0]},
+		{"kind": "wolf", "pos": [10.0, 0.0, -9.0]}
+	]
+}

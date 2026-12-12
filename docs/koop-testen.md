@@ -1,20 +1,35 @@
-# Koop testen (Beta B0/B1)
+# Koop testen (Beta-Stand 12.12.2026)
 
 ## Einmalig
-- **Alle:** Tailscale installieren (tailscale.com, Konto kostenlos), im selben Tailnet anmelden. Der Host lädt die Freunde in sein Tailnet ein (Admin-Konsole → Users/Share). Danach sieht jeder die 100.x.y.z-Adresse des Hosts.
-- **Host:** Godot 4.7, Ollama mit `qwen3.5:9b`, whisper-server und Pocket-TTS wie im Solo-Spiel (läuft alles bei dir).
-- **Clients:** brauchen nur Godot und das Projekt (kein Ollama, kein Mikrofon-Server): ihre Sprache wird zum Host geschickt, die Stimme kommt von dort zurück.
+- **Alle:** Tailscale installieren (tailscale.com, Konto kostenlos), im selben Tailnet anmelden. Der Host lädt die Freunde ein (Admin-Konsole → Users/Share). Danach hat der Host eine 100.x.y.z-Adresse.
+- **Host:** Godot 4.7, Ollama mit `qwen3.5:9b`, whisper-server und Pocket-TTS (wie im Solo-Spiel, alles läuft bei dir). Braucht ca. 11 GB Grafikspeicher.
+- **Clients:** nur Godot + Projekt (`git clone`), kein Ollama. Sprache geht zum Host, Stimme kommt von dort zurück.
 
 ## Starten
 - Host: `powershell -File tools/start_host.ps1 -Name "Tom"`
 - Client: `powershell -File tools/start_join.ps1 -HostAddress 100.x.y.z -Name "Anna"`
-- Port 7777 (UDP). Im selben Netz geht auch die lokale IP statt Tailscale.
+- Port 7777 (UDP). Im selben WLAN geht auch die lokale IP.
 
-## Was geht
-- Spieler sehen einander (Figur + Name), jeder führt eigene Gespräche (Taste E, Ctrl = sprechen); Gerüchte, Namen, Stimmung gelten je Spieler.
-- Der Host hält die Welt. Wenn der Host das Spiel beendet, ist die Sitzung zu.
+## Steuerung
+- WASD laufen, rechte Maustaste halten = umsehen, Mausrad = Zoom
+- **E** sprechen (an NPC), **Ctrl halten** = per Mikrofon sprechen, Enter = senden, Esc = schließen
+- **F oder linke Maustaste** = zuschlagen (nicht im Gespräch)
+- **J** Chronik und Aufträge, **F3** Bildrate, **F9** Zeit vorspulen (Host), **F10** neues Spiel (Host)
+
+## Was es gibt
+- **Reden:** Elda, Mira und Bram merken sich Namen, Gespräche und Gerüchte, je Spieler getrennt. Gerüchte wandern zwischen den NPCs.
+- **Aufträge:** Elda gibt „Know the valley“ und (nach einem Gerücht über Bram) „Set it right“. Fortschritt unter J, Hinweis oben im Bild.
+- **Handel:** „I would like to buy two loaves of bread“ / „Can I sell fish?“ im Gespräch. Waren: Brot (Elda), Fisch (Bram), Wolle (Mira). Münzen und Gegenstände unten links.
+- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf.
+
+## Fehler melden
+- Spielprotokoll des Hosts: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\playtest\` (nur lokal, schick es nur, wenn du willst)
+- Godot-Log: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\logs\`
+- Bitte dazu schreiben: was du getan hast, was du erwartet hast, was passierte.
 
 ## Bekannte Grenzen
-- Kein Speichern bei Clients, nur der Host speichert.
-- Bewegung vertraut dem Client (Koop unter Freunden).
+- Clients speichern nichts, nur der Host (Spielstand des Hosts gilt für alle).
+- Bewegung vertraut dem Client (Koop unter Freunden); Handel, Kampf, Aufträge entscheidet der Host.
+- Gegner und Figuren sind einfach (Wolf = Grundformen, keine Angriffsanimation).
+- Es gibt noch kein Installationspaket: Godot und Git sind nötig.
 - Tailscale-Free: Nutzungsbedingungen (nicht-kommerziell) vor einem Verkauf prüfen.

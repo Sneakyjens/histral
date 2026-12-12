@@ -210,3 +210,11 @@ func give(from_id: String, to_id: String, item: String, quantity: int) -> Dictio
 	var result := TradeRules.give(state, content, from_id, to_id, item, quantity)
 	_report(before)
 	return result
+
+
+## Münzen als Beute oder Belohnung (z. B. Kampf); meldet die Änderung.
+func reward_coins(player_id: String, amount: int, reason: String) -> void:
+	var before := state.events.size()
+	TradeRules.add_coins(state, content, player_id, amount)
+	state.add_event("loot", player_id, "", "", -1, {"coins": amount, "reason": reason})
+	_report(before)

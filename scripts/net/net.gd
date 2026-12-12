@@ -171,6 +171,8 @@ signal talk_bark(npc: String, line: String)
 const MAX_TALK_LENGTH := 400
 
 var _sessions := {}  # "peer_id:npc" -> NpcSession (nur Host)
+var _last_talk_msec := {}  # peer_id -> letzte Nachricht, gegen Überflutung
+const MIN_TALK_INTERVAL_MSEC := 400
 var _profiles := {}  # npc -> NpcProfile
 
 
@@ -220,6 +222,9 @@ func _rpc_talk_say(npc: String, text: String) -> void:
 	if role != Role.HOST or not players.has(multiplayer.get_remote_sender_id()):
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
+	if Time.get_ticks_msec() - int(_last_talk_msec.get(peer_id, -10000)) < MIN_TALK_INTERVAL_MSEC:
+		return
+	_last_talk_msec[peer_id] = Time.get_ticks_msec()
 	var session := _session_for(peer_id, npc.left(32))
 	if session == null or text.strip_edges().is_empty():
 		return
