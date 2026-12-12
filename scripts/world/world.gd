@@ -14,6 +14,7 @@ var play_log := PlayLog.new()
 var save_enabled := false  # Tests (headless) fassen den echten Spielstand nicht an
 
 var _clock := Timer.new()
+var _follower := false
 
 
 func _ready() -> void:
@@ -48,6 +49,8 @@ func new_game() -> void:
 
 ## Ein Takt: Gerüchte wandern einen Schritt.
 func advance() -> void:
+	if _follower:
+		return
 	var before := state.events.size()
 	RumorSpread.tick(state, content)
 	_report(before)
@@ -84,8 +87,8 @@ func player_tells(player_id: String, npc: String, claim: Dictionary) -> void:
 func learn_player_name(player_id: String, npc: String, player_name: String) -> void:
 	var before := state.events.size()
 	WorldRules.learn_name(state, npc, player_id, player_name)
-	if state.events.size() > before:
-		save()
+	_report(before)
+
 
 
 func begin_encounter(player_id: String, npc: String) -> void:
@@ -133,3 +136,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		advance()
 	elif key.keycode == KEY_F10:  # neues Spiel
 		new_game()
+
+
+## Client im Koop: Zustand kommt vom Host (Schnappschuss), keine eigene Zeit, kein Speichern.
+func set_follower(follower: bool) -> void:
+	_follower = follower
+	if follower:
+		save_enabled = false
+		_clock.stop()
+	else:
+		save_enabled = DisplayServer.get_name() != "headless"
+		_clock.start(float(content.rules.get("tick_seconds", 20)))
+
+
+func apply_snapshot(data: Dictionary) -> void:
+	var restored := WorldState.from_dict(data)
+	if restored == null:
+		return
+	state = restored
+	changed.emit()
