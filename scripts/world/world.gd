@@ -3,6 +3,8 @@ extends Node
 ## Alle Änderungen laufen über WorldRules / RumorSpread.
 
 signal changed
+## Auftrag des lokalen Spielers hat sich geändert: status "started" oder "done"
+signal quest_event(quest_id: String, status: String)
 
 ## Spieler-ID des lokalen Spielers (Solo, und der Host im Koop). Die Welt selbst kennt viele Spieler.
 const LOCAL_PLAYER_ID := "p1"
@@ -92,7 +94,9 @@ func learn_player_name(player_id: String, npc: String, player_name: String) -> v
 
 
 func begin_encounter(player_id: String, npc: String) -> void:
+	var before := state.events.size()
 	WorldRules.begin_encounter(state, npc, player_id)
+	_report(before)
 	save()
 
 
@@ -120,10 +124,13 @@ func save() -> void:
 
 ## Neue Ereignisse protokollieren, speichern und melden.
 func _report(first_new: int) -> void:
+	_check_quests()
 	if state.events.size() == first_new:
 		return
 	for event: Dictionary in state.events.slice(first_new):
 		play_log.write(PlayLog.EVENT + "%s %s -> %s %s %s" % [event["type"], event["actor"], event["target"], event["claim"], event["data"]])
+		if event["type"] == "quest_started" and event["actor"] == Net.local_player_id():
+			quest_event.emit(event["data"]["quest"], "started")
 	save()
 	changed.emit()
 
@@ -153,5 +160,26 @@ func apply_snapshot(data: Dictionary) -> void:
 	var restored := WorldState.from_dict(data)
 	if restored == null:
 		return
+	var me := Net.local_player_id()
+	var old: Dictionary = state.quests.get(me, {})
 	state = restored
+	for quest_id: String in state.quests.get(me, {}):
+		var now := str(state.quests[me][quest_id]["status"])
+		var was := str(old.get(quest_id, {}).get("status", ""))
+		if now != was:
+			quest_event.emit(quest_id, "done" if now == QuestRules.DONE else "started")
 	changed.emit()
+
+
+## Auftragstext für den Prompt von "npc" (nimmt angebotene Aufträge an, bedankt einmalig).
+func quest_text(player_id: String, npc: String) -> String:
+	var before := state.events.size()
+	var text := QuestRules.prompt_text(state, content, npc, player_id)
+	_report(before)
+	return text
+
+
+func _check_quests() -> void:
+	for done: Dictionary in QuestRules.update_all(state, content):
+		if done["player"] == Net.local_player_id():
+			quest_event.emit(done["quest"], "done")

@@ -8,6 +8,7 @@ var npcs: Dictionary = {}  # id -> Profil aus der JSON-Datei
 var predicates: Dictionary = {}
 var rules: Dictionary = {}
 var texts: Dictionary = {}
+var quests: Dictionary = {}
 
 
 static func load_default() -> WorldContent:
@@ -15,6 +16,7 @@ static func load_default() -> WorldContent:
 	content.predicates = _read("res://data/world/predicates.json")
 	content.rules = _read("res://data/world/rules.json")
 	content.texts = _read("res://data/world/texts.json")
+	content.quests = _read("res://data/world/quests.json")
 	for file_name in DirAccess.get_files_at(NPC_DIR):
 		if file_name.ends_with(".json"):
 			var profile := _read("%s/%s" % [NPC_DIR, file_name])

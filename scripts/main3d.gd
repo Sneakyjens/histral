@@ -12,6 +12,7 @@ var _net_port := Net.DEFAULT_PORT
 
 func _ready() -> void:
 	print("The Valley That Remembers (3D): started")
+	_setup_toast()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
 			Net.host(_net_port)
@@ -48,3 +49,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F3:
 		_stats.visible = not _stats.visible
+
+
+# --- Hinweis bei neuem/erledigtem Auftrag ---
+
+var _toast := Label.new()
+
+
+func _setup_toast() -> void:
+	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast.position.y = 60.0
+	_toast.add_theme_font_size_override("font_size", 22)
+	_toast.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toast.add_theme_constant_override("outline_size", 6)
+	_toast.visible = false
+	$HUD.add_child(_toast)
+	World.quest_event.connect(_on_quest_event)
+
+
+func _on_quest_event(quest_id: String, status: String) -> void:
+	var title := str(World.content.quests.get(quest_id, {}).get("title", quest_id))
+	_toast.text = ("New task: " if status == "started" else "Task done: ") + title + "   (J = chronicle)"
+	_toast.visible = true
+	await get_tree().create_timer(5.0).timeout
+	_toast.visible = false

@@ -13,6 +13,7 @@ var brain: NpcBrain = null
 
 var _replies := 0  # Antworten in diesem Gespräch (feindselige brechen ab)
 var _claims_told := 0
+var _quest_text := ""  # Auftragssatz für den Prompt, gilt für dieses Gespräch
 
 
 func _init(p_profile: NpcProfile, p_player_id: String) -> void:
@@ -32,6 +33,7 @@ func begin() -> void:
 	# Erinnerung festhalten, bevor dieses Gespräch dazuzählt
 	brain.past_talk = NpcView.past_talk_text(World.state, World.content, profile.id, player_id)
 	World.apply(player_id, {"cmd": "begin_encounter", "npc": profile.id})
+	_quest_text = World.quest_text(player_id, profile.id)
 	_replies = 0
 	_claims_told = 0
 
@@ -41,7 +43,7 @@ func reply_to(player_text: String) -> Dictionary:
 	var npc_id := profile.id
 	brain.player_name = World.state.player_name(npc_id, player_id)
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id)
-	brain.attitude = NpcView.attitude_text(World.state, World.content, npc_id, player_id)
+	brain.attitude = (NpcView.attitude_text(World.state, World.content, npc_id, player_id) + " " + _quest_text).strip_edges()
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if not brain.player_name.is_empty():
 		World.apply(player_id, {"cmd": "learn_name", "npc": npc_id, "name": brain.player_name})

@@ -1,0 +1,37 @@
+{
+	"know_valley": {
+		"giver": "elda",
+		"title": "Know the valley",
+		"offer": "You would like this newcomer to get to know your neighbours. Ask them to go and say hello to Mira and to Bram.",
+		"open": "You are waiting for the newcomer to say hello to Mira and to Bram.",
+		"thanks": "The newcomer has met Mira and Bram, as you asked. Thank them kindly.",
+		"requires": [],
+		"goals": [
+			{"type": "met", "npc": "mira"},
+			{"type": "met", "npc": "bram"}
+		],
+		"reward": [
+			{"npc": "elda", "key": "regard", "delta": 15},
+			{"npc": "elda", "key": "trust", "delta": 10}
+		],
+		"summary": "Meet Mira and Bram for Elda."
+	},
+	"set_it_right": {
+		"giver": "elda",
+		"title": "Set it right",
+		"offer": "You heard that this person spread word that Bram cheats his customers. You think that is unfair. Ask them to set it right by telling Mira that Bram is honest.",
+		"open": "You are waiting for this person to tell Mira that Bram does not cheat anyone.",
+		"thanks": "This person set things right about Bram. Thank them warmly.",
+		"requires": [
+			{"type": "told_claim", "subject": "bram", "predicate": "cheats_customers", "negated": false}
+		],
+		"goals": [
+			{"type": "told_claim", "subject": "bram", "predicate": "cheats_customers", "negated": true, "believed_by": "mira"}
+		],
+		"reward": [
+			{"npc": "elda", "key": "regard", "delta": 25},
+			{"npc": "bram", "key": "regard", "delta": 25}
+		],
+		"summary": "Tell Mira that Bram is honest."
+	}
+}

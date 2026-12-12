@@ -13,6 +13,7 @@ var knowledge: Dictionary = {}  # npc -> {claim_id -> {belief, heard_from, origi
 var relations: Dictionary = {}  # npc -> {person -> {trust, regard}}
 var player_names: Dictionary = {}  # npc -> {player_id -> name}
 var encounters: Dictionary = {}  # npc -> {player_id -> {count, last_tick, last_said}}
+var quests: Dictionary = {}  # player_id -> {quest_id -> {status, since, thanked, done_tick}}
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
@@ -44,7 +45,7 @@ func to_dict() -> Dictionary:
 	return {
 		"format": FORMAT, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
-		"encounters": encounters,
+		"encounters": encounters, "quests": quests,
 	}.duplicate(true)
 
 
@@ -60,6 +61,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.relations = clean["relations"]
 	state.player_names = clean["player_names"]
 	state.encounters = clean.get("encounters", {})
+	state.quests = clean.get("quests", {})
 	return state
 
 
