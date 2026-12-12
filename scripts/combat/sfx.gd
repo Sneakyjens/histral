@@ -63,3 +63,25 @@ static func _wav(data: PackedByteArray) -> AudioStreamWAV:
 	stream.mix_rate = RATE
 	stream.data = data
 	return stream
+
+
+## Echte Aufnahmen (Kenney, CC0), wo vorhanden; sonst der berechnete Platzhalter.
+const FILES := {
+	"hit": "impactPunch_medium",
+	"hurt": "impactPunch_heavy",
+	"die": "impactSoft_heavy",
+	"step": "footstep_grass",
+}
+const SOUND_DIR := "res://assets/audio/kenney_impact/%s_%03d.ogg"
+
+
+static func variants(kind: String) -> Array:
+	var found: Array = []
+	if FILES.has(kind):
+		for i in 5:
+			var path: String = SOUND_DIR % [FILES[kind], i]
+			if ResourceLoader.exists(path):
+				found.append(load(path))
+	if found.is_empty() and kind != "step":
+		found.append(make(kind))
+	return found

@@ -30,7 +30,7 @@ func _ready() -> void:
 	_setup_hud.call_deferred()
 	Net.player_left.connect(_on_peer_left)
 	for kind in ["swing", "hit", "hurt", "roll", "die", "coin"]:
-		_sounds[kind] = Sfx.make(kind)
+		_sounds[kind] = Sfx.variants(kind)
 	for i in 6:
 		var speaker := AudioStreamPlayer.new()
 		add_child(speaker)
@@ -359,7 +359,8 @@ func _sound(kind: String) -> void:
 		return
 	for speaker in _speakers:
 		if not speaker.playing:
-			speaker.stream = _sounds[kind]
+			var choices: Array = _sounds[kind]
+			speaker.stream = choices[randi() % choices.size()]
 			speaker.volume_db = -6.0
 			speaker.play()
 			return

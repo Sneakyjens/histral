@@ -4,6 +4,9 @@ extends Node3D
 ## Zeigt Treffer (Blitz), Ausholen (Ducken, dann Sprung) und Tod (Umfallen).
 
 const DEATH_VISIBLE_SECONDS := 2.0
+const WOLF_MODEL := "res://assets/animals/Wolf.gltf"
+const WOLF_SCALE := 0.42
+const LOOPING := ["Idle", "Idle_2", "Walk", "Gallop"]
 
 var target_position := Vector3.ZERO
 var _label := Label3D.new()
@@ -15,6 +18,9 @@ var _dead := false
 var _walk_phase := 0.0
 var _flash_tween: Tween
 var _pose_tween: Tween
+var _anim: AnimationPlayer = null
+var _overlay: StandardMaterial3D = null
+var _current := ""
 
 
 func setup(kind_name: String, max_hp: int) -> void:
@@ -26,13 +32,10 @@ func _ready() -> void:
 	add_child(_body)
 	_fur.albedo_color = Color(0.32, 0.31, 0.3)
 	_fur.roughness = 1.0
-	_add_box(Vector3(0.45, 0.45, 1.0), Vector3(0, 0.62, 0))  # Rumpf
-	_add_box(Vector3(0.32, 0.3, 0.38), Vector3(0, 0.78, -0.62))  # Kopf
-	_add_box(Vector3(0.14, 0.12, 0.2), Vector3(0, 0.72, -0.9))  # Schnauze
-	_add_box(Vector3(0.1, 0.1, 0.55), Vector3(0, 0.7, 0.72))  # Schwanz
-	for x in [-0.15, 0.15]:
-		for z in [-0.35, 0.35]:
-			_add_box(Vector3(0.12, 0.42, 0.12), Vector3(x, 0.21, z))
+	if ResourceLoader.exists(WOLF_MODEL):
+		_build_model()
+	else:
+		_build_primitive()
 	_label.pixel_size = 0.004
 	_label.font_size = 48
 	_label.outline_size = 8
@@ -41,6 +44,16 @@ func _ready() -> void:
 	_label.position.y = 1.5
 	add_child(_label)
 	position = target_position
+
+
+func _build_primitive() -> void:
+	_add_box(Vector3(0.45, 0.45, 1.0), Vector3(0, 0.62, 0))  # Rumpf
+	_add_box(Vector3(0.32, 0.3, 0.38), Vector3(0, 0.78, -0.62))  # Kopf
+	_add_box(Vector3(0.14, 0.12, 0.2), Vector3(0, 0.72, -0.9))  # Schnauze
+	_add_box(Vector3(0.1, 0.1, 0.55), Vector3(0, 0.7, 0.72))  # Schwanz
+	for x in [-0.15, 0.15]:
+		for z in [-0.35, 0.35]:
+			_add_box(Vector3(0.12, 0.42, 0.12), Vector3(x, 0.21, z))
 
 
 func _add_box(size: Vector3, at: Vector3) -> void:
@@ -70,6 +83,12 @@ func show_state(pos: Vector3, hp: int, dead: bool) -> void:
 func flash() -> void:
 	if _flash_tween != null:
 		_flash_tween.kill()
+	if _overlay != null:
+		_overlay.albedo_color.a = 0.55
+		_flash_tween = create_tween()
+		_flash_tween.tween_property(_overlay, "albedo_color:a", 0.0, 0.3)
+		_play("Idle_HitReact1", 1.3)
+		return
 	_fur.albedo_color = Color(1.0, 0.25, 0.2)
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(_fur, "albedo_color", Color(0.32, 0.31, 0.3), 0.25)
@@ -84,6 +103,7 @@ func windup(seconds: float) -> void:
 	_pose_tween = create_tween()
 	_pose_tween.tween_property(_body, "position:z", 0.3, seconds * 0.9)
 	_pose_tween.parallel().tween_property(_body, "rotation:x", -0.25, seconds * 0.9)
+	_pose_tween.tween_callback(func() -> void: _play("Attack", 1.6))
 	_pose_tween.tween_property(_body, "position:z", -0.45, 0.07)
 	_pose_tween.parallel().tween_property(_body, "rotation:x", 0.12, 0.07)
 	_pose_tween.tween_property(_body, "position:z", 0.0, 0.2)
@@ -96,14 +116,20 @@ func _die() -> void:
 		_pose_tween.kill()
 	_label.visible = false
 	_pose_tween = create_tween()
-	_pose_tween.tween_property(_body, "rotation:z", PI / 2.0, 0.35)
-	_pose_tween.parallel().tween_property(_body, "position:y", -0.15, 0.35)
+	if _anim != null and _anim.has_animation("Death"):
+		_current = "Death"
+		_anim.play("Death", 0.1)
+	else:
+		_pose_tween.tween_property(_body, "rotation:z", PI / 2.0, 0.35)
+		_pose_tween.parallel().tween_property(_body, "position:y", -0.15, 0.35)
 	_pose_tween.tween_interval(DEATH_VISIBLE_SECONDS)
 	_pose_tween.tween_callback(func() -> void: visible = false)
 
 
 func _revive() -> void:
 	_dead = false
+	_current = ""
+	_play("Idle")
 	if _pose_tween != null:
 		_pose_tween.kill()
 	_body.rotation = Vector3.ZERO
@@ -118,4 +144,34 @@ func _process(delta: float) -> void:
 	if not _dead and (_pose_tween == null or not _pose_tween.is_running()):
 		var speed := (position - before).length() / maxf(delta, 0.0001)
 		_walk_phase += delta * 11.0 * clampf(speed / 3.0, 0.0, 1.5)
-		_body.position.y = absf(sin(_walk_phase)) * 0.06 * clampf(speed, 0.0, 1.0)
+		if _anim != null:
+			_play("Gallop" if speed > 2.6 else ("Walk" if speed > 0.35 else "Idle"))
+		else:
+			_body.position.y = absf(sin(_walk_phase)) * 0.06 * clampf(speed, 0.0, 1.0)
+
+
+## Echtes Modell (Quaternius, CC0) mit Animationen; Rot-Überzug für den Trefferblitz
+func _build_model() -> void:
+	var model := (load(WOLF_MODEL) as PackedScene).instantiate() as Node3D
+	model.rotation.y = PI  # Modell blickt nach +z, wir laufen entlang -z
+	model.scale = Vector3.ONE * WOLF_SCALE
+	_body.add_child(model)
+	_overlay = StandardMaterial3D.new()
+	_overlay.albedo_color = Color(1.0, 0.1, 0.1, 0.0)
+	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for mesh: Node in model.find_children("*", "MeshInstance3D"):
+		(mesh as MeshInstance3D).material_overlay = _overlay
+	_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim != null:
+		for animation_name: String in LOOPING:
+			if _anim.has_animation(animation_name):
+				_anim.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
+		_play("Idle")
+
+
+func _play(animation_name: String, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(animation_name) or _current == animation_name and animation_name in LOOPING:
+		return
+	_current = animation_name
+	_anim.play(animation_name, 0.15, speed)

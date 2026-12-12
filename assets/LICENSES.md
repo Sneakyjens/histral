@@ -19,3 +19,7 @@ Das Paket selbst liegt nicht im Repo; es wird nach `%APPDATA%\Blender Foundation
 Blender und MPFB2 sind nur Werkzeuge (GPL), ihre Lizenz gilt nicht für die erzeugten Figuren.
 Kleidung zusätzlich aus den CC0-Paketen dress01, pants01, shirts01 (gleiche Quelle).
 Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Dateien (`tools/bonemap_*.tres`).
+
+## Kampf-Politur (13.12.2026)
+- **Wolf** (assets/animals/Wolf.gltf): Quaternius, "Ultimate Animated Animal Pack" (Juli 2021), CC0 1.0. Lizenztext: assets/animals/License_Quaternius.txt. Heruntergeladen von quaternius.com (vom Entwickler).
+- **Kampf- und Schrittgeraeusche** (assets/audio/kenney_impact/): Kenney, "Impact Sounds" 1.0, CC0 1.0, kenney.nl. Verwendet: impactPunch_medium (Treffer), impactPunch_heavy (Schaden), impactSoft_heavy (Tod), footstep_grass (Schritte). Lizenztext liegt daneben.

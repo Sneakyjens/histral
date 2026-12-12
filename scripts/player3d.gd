@@ -23,10 +23,16 @@ var _roll_direction := Vector3.ZERO
 var _roll_ready_msec := 0
 var _swing_until_msec := 0
 var _shake := 0.0
+var _step_distance := 0.0
+var _step_sounds: Array = []
+var _step_player := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	InputBindings.register()
+	_step_sounds = Sfx.variants("step")
+	_step_player.volume_db = -14.0
+	add_child(_step_player)
 	add_to_group("player")
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -95,6 +101,11 @@ func _physics_process(delta: float) -> void:
 	velocity = direction * SPEED * slow
 	move_and_slide()
 	_figure.set_moving(direction.length() > 0.1)
+	_step_distance += velocity.length() * delta
+	if _step_distance > 1.9 and not _step_sounds.is_empty() and DisplayServer.get_name() != "headless":
+		_step_distance = 0.0
+		_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
+		_step_player.play()
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)  # Figur blickt entlang -z
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, TURN_SPEED * delta))
