@@ -29,6 +29,7 @@ func _ready() -> void:
 	_test_barks()
 	_test_playtest_analysis()
 	_test_two_players()
+	_test_seed()
 	await _test_extractor()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -207,4 +208,27 @@ func _test_two_players() -> void:
 	_check("2P: Bram is not angry with p2", NpcView.mood(World.state, World.content, "bram", "p2") != "hostile")
 	var bark := World.apply("p1", {"cmd": "bark", "npc": "bram"})
 	_check("2P: bark returns a result dictionary", bark.has("line"))
+	World.reset()
+
+
+## Seed: gleicher Seed = gleicher Verlauf, verschiedene Seeds = verschiedene Verläufe
+func _spread_signature(seed_value: int) -> String:
+	World.reset()
+	World.state.seed = seed_value
+	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": {"subject": "bram", "predicate": "cheats_customers", "negated": false}})
+	var sig := ""
+	for i in 8:
+		World.advance()
+		sig += "E" if World.state.knowledge.has("elda") else "-"
+		sig += "B" if World.state.knowledge.has("bram") else "-"
+		sig += ","
+	return sig
+
+
+func _test_seed() -> void:
+	var seen := {}
+	for s in range(1, 25):
+		seen[_spread_signature(s)] = true
+	_check("seed: same seed gives the same course", _spread_signature(7) == _spread_signature(7))
+	_check("seed: different seeds give different courses", seen.size() >= 3)
 	World.reset()

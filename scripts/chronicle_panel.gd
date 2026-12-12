@@ -25,6 +25,7 @@ func _ready() -> void:
 	margin.add_child(scroll)
 	_panel.add_child(margin)
 	_panel.visible = false
+	_panel.add_to_group("blocks_pause")
 	add_child(_panel)
 	_notice.position = Vector2(16, 44)
 	_notice.text = NOTICE_TEXT
@@ -59,6 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var toggle := key != null and key.pressed and not key.echo and key.keycode == KEY_J
 	if toggle or (_panel.visible and event.is_action_pressed("ui_cancel")):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
 		_panel.visible = toggle and not _panel.visible
 		if _panel.visible:
 			World.play_log.write(PlayLog.CHRONICLE)

@@ -7,6 +7,7 @@ const FORMAT := "world.v2"
 const LOADABLE := ["world.v1", "world.v2"]  # v1 kennt noch keine Begegnungen
 
 var tick := 0
+var seed := 1  # Würfel der Gerüchteküche: gleicher Seed, gleicher Verlauf
 var events: Array = []  # nur anhängen, nie ändern
 var claims: Dictionary = {}  # id -> {subject, predicate, negated, origin}
 var knowledge: Dictionary = {}  # npc -> {claim_id -> {belief, heard_from, origin, event, told_to}}
@@ -44,7 +45,7 @@ func set_initial_relations(initial: Dictionary) -> void:
 
 func to_dict() -> Dictionary:
 	return {
-		"format": FORMAT, "tick": tick, "events": events, "claims": claims,
+		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory,
 	}.duplicate(true)
@@ -56,6 +57,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 		return state
 	var clean: Dictionary = _ints(data)
 	state.tick = clean["tick"]
+	state.seed = int(clean.get("seed", 1))
 	state.events = clean["events"]
 	state.claims = clean["claims"]
 	state.knowledge = clean["knowledge"]

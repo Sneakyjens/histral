@@ -20,7 +20,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 
 static func _next_telling(state: WorldState, content: WorldContent, npc: String) -> Dictionary:
 	var profile: Dictionary = content.npcs[npc]
-	if int(profile.get("gossip", 0)) < 50:
+	if not _feels_like_talking(state, npc, int(profile.get("gossip", 0))):
 		return {}
 	var known: Dictionary = state.knowledge.get(npc, {})
 	for claim: String in known:
@@ -32,3 +32,11 @@ static func _next_telling(state: WorldState, content: WorldContent, npc: String)
 				continue
 			return {"source": npc, "target": target, "claim": claim}
 	return {}
+
+
+## Pro Takt würfelt jeder NPC mit "gossip" Prozent Wahrscheinlichkeit, ob er etwas erzählt.
+## Der Würfel hängt nur an Seed, Takt und Name: reproduzierbar, aber jede Partie anders.
+static func _feels_like_talking(state: WorldState, npc: String, gossip: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([state.seed, state.tick, npc])
+	return rng.randi_range(0, 99) < gossip

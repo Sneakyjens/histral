@@ -14,13 +14,13 @@
 - WASD laufen, rechte Maustaste halten = umsehen, Mausrad = Zoom
 - **E** sprechen (an NPC), **Ctrl halten** = per Mikrofon sprechen, Enter = senden, Esc = schließen
 - **F oder linke Maustaste** = zuschlagen (nicht im Gespräch)
-- **J** Chronik und Aufträge, **F3** Bildrate, **F9** Zeit vorspulen (Host), **F10** neues Spiel (Host)
+- **J** Chronik und Aufträge, **F3** Bildrate, **Esc** Pausemenü (Lautstärke, Maus, Sichtfeld, Mikrofon, Neues Spiel mit Rückfrage, Hauptmenü, Beenden)
 
 ## Was es gibt
 - **Reden:** Elda, Mira und Bram merken sich Namen, Gespräche und Gerüchte, je Spieler getrennt. Gerüchte wandern zwischen den NPCs.
 - **Aufträge:** Elda gibt „Know the valley“ und (nach einem Gerücht über Bram) „Set it right“. Fortschritt unter J, Hinweis oben im Bild.
 - **Handel:** „I would like to buy two loaves of bread“ / „Can I sell fish?“ im Gespräch. Waren: Brot (Elda), Fisch (Bram), Wolle (Mira). Münzen und Gegenstände unten links.
-- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf.
+- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **Leertaste** = Ausweichrolle (kurz unverwundbar), **F**/Linksklick = Angriff.
 
 ## Fehler melden
 - Spielprotokoll des Hosts: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\playtest\` (nur lokal, schick es nur, wenn du willst)
@@ -30,6 +30,6 @@
 ## Bekannte Grenzen
 - Clients speichern nichts, nur der Host (Spielstand des Hosts gilt für alle).
 - Bewegung vertraut dem Client (Koop unter Freunden); Handel, Kampf, Aufträge entscheidet der Host.
-- Gegner und Figuren sind einfach (Wolf = Grundformen, keine Angriffsanimation).
-- Es gibt noch kein Installationspaket: Godot und Git sind nötig.
+- Figuren und Gegner sind noch nicht fertig poliert (Wolf animiert, Figuren teils starr).
+- Es gibt ein Paket (`tools/build_package.ps1`, ohne KI-Modelle); der Host braucht Ollama, whisper und TTS (siehe Anleitung).
 - Tailscale-Free: Nutzungsbedingungen (nicht-kommerziell) vor einem Verkauf prüfen.

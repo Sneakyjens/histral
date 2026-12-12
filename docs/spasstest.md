@@ -4,13 +4,13 @@ Frage, die der Test beantworten soll: **Merken Spieler von selbst, dass ihre Wor
 
 ## Vorbereitung
 - Ollama läuft, Spiel mit F5 starten, warten bis „The valley is waking up...“ verschwindet
-- **F10** = neues Spiel (vor jeder Testperson)
+- Neues Spiel: Esc → „New game“ (vor jeder Testperson)
 - Mikrofon prüfen; Kopfhörer empfohlen, damit die NPC-Stimmen nicht ins Mikrofon gehen
 
 ## Der Testperson nur das sagen
 > „This is a small valley. Walk around and talk to the people, by typing or by holding Ctrl and speaking. E talks, J shows the chronicle. Do whatever you like for ten minutes.“
 
-Nichts über Gerüchte erklären. Nicht helfen. F9 (Zeit vorspulen) nicht verraten.
+Nichts über Gerüchte erklären. Nicht helfen. F9 (Zeit vorspulen, nur Entwickler-Builds) nicht verraten.
 
 ## Beobachten und notieren
 | Frage | Person 1 | Person 2 |

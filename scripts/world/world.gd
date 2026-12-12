@@ -17,6 +17,9 @@ var save_enabled := false  # Tests (headless) fassen den echten Spielstand nicht
 
 var _clock := Timer.new()
 var _follower := false
+var _dirty := false
+var _save_wait := 0.0
+const SAVE_INTERVAL := 5.0
 
 
 func _ready() -> void:
@@ -37,11 +40,15 @@ func _ready() -> void:
 
 func reset() -> void:
 	state = WorldState.new()
+	# Im Spiel zufälliger Seed; in Tests bleibt er 1 (reproduzierbar)
+	if DisplayServer.get_name() != "headless":
+		state.seed = randi()
 	state.set_initial_relations(content.rules.get("relations", {}))
 
 
 ## Spielstand löschen und von vorn beginnen (F10).
 func new_game() -> void:
+	_dirty = false
 	if save_enabled:
 		SaveGame.delete()
 	reset()
@@ -121,9 +128,28 @@ func bark(player_id: String, npc: String) -> String:
 	return content.variant(chosen["key"], state.tick, chosen["values"])
 
 
+## Speichern wird gebündelt: höchstens alle SAVE_INTERVAL Sekunden und beim Beenden.
 func save() -> void:
 	if save_enabled:
+		_dirty = true
+
+
+func flush_save() -> void:
+	if save_enabled and _dirty:
+		_dirty = false
 		SaveGame.save(state)
+
+
+func _process(delta: float) -> void:
+	_save_wait += delta
+	if _save_wait >= SAVE_INTERVAL:
+		_save_wait = 0.0
+		flush_save()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		flush_save()
 
 
 ## Neue Ereignisse protokollieren, speichern und melden.
@@ -143,10 +169,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_F9:  # Zeit vorspulen (zum Testen)
+	if key.keycode == KEY_F9 and OS.is_debug_build():  # Zeit vorspulen (nur Entwickler-Builds)
 		advance()
-	elif key.keycode == KEY_F10:  # neues Spiel
-		new_game()
 
 
 ## Client im Koop: Zustand kommt vom Host (Schnappschuss), keine eigene Zeit, kein Speichern.

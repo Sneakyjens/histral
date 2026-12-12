@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## WASD/Pfeile: laufen relativ zur Kamera. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
 
 const SPEED := 4.4  # Meter pro Sekunde (2D: 220 Pixel bei 50 Pixel pro Meter)
-const LOOK_SPEED := 0.005
+
 const TURN_SPEED := 10.0  # wie schnell sich die Figur zur Laufrichtung dreht
 const PITCH_LIMITS := Vector2(-1.2, -0.1)  # Blick nach unten (Radiant)
 var DISTANCE_LIMITS := Vector2(2.5, 10.0)
@@ -62,8 +62,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		_yaw -= motion.relative.x * LOOK_SPEED
-		_pitch = clampf(_pitch - motion.relative.y * LOOK_SPEED, PITCH_LIMITS.x, PITCH_LIMITS.y)
+		_yaw -= motion.relative.x * Settings.look_speed()
+		_pitch = clampf(_pitch - motion.relative.y * Settings.look_speed(), PITCH_LIMITS.x, PITCH_LIMITS.y)
 		_apply_camera()
 		return
 	var button := event as InputEventMouseButton
@@ -115,6 +115,7 @@ func _physics_process(delta: float) -> void:
 func _apply_camera() -> void:
 	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
 	_arm.spring_length = _distance
+	_camera.fov = float(Settings.get_value("fov"))
 
 
 ## Pose für das Netz (PlayerSync)

@@ -18,6 +18,7 @@ const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
 const CLIENT_COMMANDS: Array[String] = ["give"]  # Handel mit NPCs läuft über das Gespräch (Host)
 
+var _snapshot_queued := false
 var role := Role.OFFLINE
 var players := {}  # peer_id -> {"id": player_id, "name": Anzeigename} (nur Host; Client: Kopie der Liste)
 var local_name := "Player"
@@ -140,6 +141,14 @@ func _rpc_snapshot(json: String) -> void:
 
 
 func _broadcast_snapshot() -> void:
+	if _snapshot_queued or role != Role.HOST or multiplayer.get_peers().is_empty():
+		return
+	_snapshot_queued = true  # mehrere Änderungen im selben Frame = ein Versand
+	_send_snapshot.call_deferred()
+
+
+func _send_snapshot() -> void:
+	_snapshot_queued = false
 	if role != Role.HOST or multiplayer.get_peers().is_empty():
 		return
 	_rpc_snapshot.rpc(JSON.stringify(World.state.to_dict()))
