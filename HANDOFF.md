@@ -338,3 +338,4 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - `scripts/ui/menu_camera.gd` plant beim Öffnen des Menüs einmal die ganze Runde (rund 25 ms). Vor Kronen rückt die Kamera näher heran oder steigt an. Tempo, Blickpunkt, Licht und Menüaufbau sind unverändert. Die Planung nutzt die tatsächlichen Bäume, also auch gewachsene.
 - `menu_view_test` misst die Verdeckung an den echten Dreiecken: höchstens 10 % des Bildes, vorher bis 68 %. Grenze im Test 12,5 %. `screenshot_menu` liefert einen Kontaktbogen der Runde.
 - Gesamtlauf 40 von 40. `Histral-Well.exe` neu gebaut und im Menü gestartet.
+- **Sprung vom Menü ins Dorf beim Prüfen der EXE:** Protokoll der Eingaben zeigt echte Mausklicks des laufenden Rechners im Testfenster. Ohne Eingabe blieb das Menü in allen Läufen 25 Sekunden stehen. Kein Spielfehler.
