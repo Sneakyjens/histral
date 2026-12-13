@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		_hour = -1
 		for id in people:
 			people[id].global_position = homes[id]
-			people[id].set_errand("",false,0.0)
+			people[id].set_errand("",false,PI)
 	_plan(delta)
 	for id in _runs.keys():
 		_follow(_runs[id],delta)
@@ -117,8 +117,8 @@ func _meet_at_well() -> void:
 	mira.linger = 8.5
 	elda.title = "Talking to Mira"
 	mira.title = "Talking to Elda"
-	people.elda._figure.rotation.y = atan2(-offset.x,-offset.z)
-	people.mira._figure.rotation.y = atan2(offset.x,offset.z)
+	people.elda.face(atan2(-offset.x,-offset.z))
+	people.mira.face(atan2(offset.x,offset.z))
 	_outcome = {"run":elda,"talk":int(_world.facts["well:conversation"]),"action":""}
 	_ask_outcome(_outcome)
 
@@ -459,7 +459,7 @@ func _follow(run: Trip,delta: float) -> void:
 				World.bakery_arrived("mill")
 				run.title = "Collecting grain" if _world.facts[MILL_RUN].phase=="carrying" else "No purchase"
 				run.linger = 2.0
-				npc._figure.rotation.y = 0.0
+				npc.face(0.0)
 			elif not run.task.is_empty():
 				run.linger = 8.5
 				if not World.resident_arrived(run.task):
@@ -468,7 +468,7 @@ func _follow(run: Trip,delta: float) -> void:
 				run.title = "Grain delivered" if run.task == Plans.BREAD else "Herbs delivered"
 				var pair := Plans.participants(_world.situations[run.task],run.task)
 				var offset: Vector3 = homes[pair[1]]-npc.global_position
-				npc._figure.rotation.y = atan2(-offset.x,-offset.z)
+				npc.face(atan2(-offset.x,-offset.z))
 			if run.title == "Fetching water":
 				var well := get_tree().get_first_node_in_group("village_well")
 				if well != null:

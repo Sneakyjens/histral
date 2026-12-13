@@ -119,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (journal != null and journal.visible) or (pause != null and pause.is_open()):
 		return
 	var attack := false
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE and not _in_dialogue():
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R and not _in_dialogue():
 		roll_local()
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F:
@@ -342,7 +342,7 @@ func _show_enemies(list: Array) -> void:
 		_views[id].show_state(entry["pos"], int(entry["hp"]), entry["dead"])
 	if _hud.is_inside_tree():
 		_bar.visible = (danger or _my_hp < _max_hp) and not _in_dialogue()
-		var line := "F   Attack      Space   Roll      Q   Eat" if danger else "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
+		var line := "F   Attack      R   Roll      Space   Jump      Q   Eat" if danger else "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
 		if _hud.text != line:
 			_hud.text = line
 			_hud.visible = not _in_dialogue()

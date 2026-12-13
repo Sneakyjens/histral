@@ -6,6 +6,8 @@ const SMOOTHING := 12.0
 
 var target_position := Vector3.ZERO
 var target_yaw := 0.0
+var _pose_msec := 0
+var _air_until := 0
 var _figure := Figure3D.new()
 var _label := Label3D.new()
 
@@ -29,12 +31,22 @@ func set_player_name(text: String) -> void:
 
 
 func set_pose(pos: Vector3, yaw: float, moving: bool) -> void:
+	# Den Sprung an der Höhe erkennen. Hänge ändern sie langsamer, ein weiter Satz ist ein Ortswechsel.
+	var now := Time.get_ticks_msec()
+	var climb := (pos.y - target_position.y) * 1000.0 / maxf(now - _pose_msec, 66.0)
+	if pos.distance_to(target_position) < 2.0:
+		if climb > 3.5:
+			_air_until = now + 450
+		elif climb < -3.5:
+			_air_until = now + 120
+	_pose_msec = now
 	target_position = pos
 	target_yaw = yaw
 	_figure.set_moving(moving)
 
 
 func _process(delta: float) -> void:
+	_figure.set_airborne(Time.get_ticks_msec() < _air_until)
 	var weight := minf(1.0, SMOOTHING * delta)
 	position = position.lerp(target_position, weight)
 	_figure.rotation.y = lerp_angle(_figure.rotation.y, target_yaw, weight)

@@ -211,7 +211,7 @@ func _build_borders() -> void:
 		body.position = side
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(2, 40, BORDER * 2.0 + 2.0) if side.x != 0 else Vector3(BORDER * 2.0 + 2.0, 40, 2)
+		box.size = Vector3(2, 120, BORDER * 2.0 + 2.0) if side.x != 0 else Vector3(BORDER * 2.0 + 2.0, 120, 2)
 		shape.shape = box
 		body.add_child(shape)
 		add_child(body)

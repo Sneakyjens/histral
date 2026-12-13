@@ -69,7 +69,7 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 - **Reden:** Elda, Mira und Bram merken sich Namen, Gespräche und Gerüchte, je Spieler getrennt. Gerüchte wandern zwischen den NPCs.
 - **Aufträge:** Elda gibt „Know the valley“ und (nach einem Gerücht über Bram) „Set it right“. Fortschritt unter J, Hinweis oben im Bild.
 - **Handel:** „I would like to buy two loaves of bread“ / „Can I sell fish?“ im Gespräch. Waren: Brot (Elda), Fisch (Bram), Wolle (Mira). Münzen und Gegenstände unten links.
-- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **Leertaste** = Ausweichrolle (kurz unverwundbar), **F**/Linksklick = Angriff, **Q** = essen (Brot/Fisch heilen), in der Dorfmitte erholt sich das Leben langsam.
+- **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **R** = Ausweichrolle (kurz unverwundbar), **Leertaste** = springen (auch über Zäune), **F**/Linksklick = Angriff, **Q** = essen (Brot/Fisch heilen), in der Dorfmitte erholt sich das Leben langsam.
 
 ## Fehler melden
 - Bei der Vorschau mit `override.cfg` liegen beide Ordner stattdessen unter `%APPDATA%\Histral Preview\`.

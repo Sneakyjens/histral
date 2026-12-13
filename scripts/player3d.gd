@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Spielfigur in 3D mit Verfolgerkamera (Blick hinter der Figur).
-## WASD/Pfeile: laufen relativ zur Kamera. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
+## WASD/Pfeile: laufen relativ zur Kamera. Leertaste: springen. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
 
 const SPEED := 4.4  # Meter pro Sekunde (2D: 220 Pixel bei 50 Pixel pro Meter)
 const ACCEL := 26.0  # Meter pro Sekunde zum Quadrat beim Anlaufen
@@ -9,6 +9,9 @@ const DECEL := 34.0  # beim Abbremsen
 const TURN_SPEED := 10.0  # wie schnell sich die Figur zur Laufrichtung dreht
 const PITCH_LIMITS := Vector2(-1.2, -0.1)  # Blick nach unten (Radiant)
 var DISTANCE_LIMITS := Vector2(2.5, 10.0)
+const GRAVITY := 24.0
+const JUMP_SPEED := 6.75  # ergibt knapp einen Meter Höhe, genug für die Zäune
+const JUMP_GRACE := 0.12  # so lange zählt ein Druck kurz vor der Landung oder nach einer Kante
 const ROLL_SPEED := 8.5
 const ROLL_TIME := 0.42
 const ROLL_COOLDOWN_MSEC := 1100  # wie combat.json (roll_cooldown)
@@ -22,6 +25,9 @@ var _figure := Figure3D.new()
 var _pivot := Node3D.new()
 var _arm := SpringArm3D.new()
 var _camera := Camera3D.new()
+var _jump_wanted := 0.0
+var _jumped := false
+var _air_time := 0.0
 var _roll_left := 0.0
 var _roll_direction := Vector3.ZERO
 var _roll_ready_msec := 0
@@ -86,6 +92,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var window := get_tree().get_first_node_in_group("blocks_pause") as Control
 	if AI.preview or (window and window.visible):
 		return
+	if event.is_action_pressed("jump") and not event.is_echo() and not _interface_open():
+		_jump_wanted = JUMP_GRACE
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_yaw -= motion.relative.x * Settings.look_speed()
@@ -104,6 +113,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	_apply_camera()
 
 
+func _interface_open() -> bool:
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
+	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	return (box != null and box.is_open) or (journal != null and journal.visible) or (pause != null and pause.is_open())
+
+
 func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button != null and not button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
@@ -114,14 +130,18 @@ func _physics_process(delta: float) -> void:
 	# Im Gespräch bleibt die Figur stehen
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	_frame_conversation(box, delta)
-	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
-	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
-	if (box != null and box.is_open) or (journal != null and journal.visible) or (pause != null and pause.is_open()):
+	if _interface_open():
 		_figure.set_moving(false)
-		velocity = Vector3.ZERO
+		_jump_wanted = 0.0
+		# Wer mitten im Sprung ein Gespräch oder Fenster öffnet, landet trotzdem.
+		velocity = Vector3.ZERO if _air_time <= 0.0 else Vector3(0.0, velocity.y - GRAVITY * delta, 0.0)
+		if _air_time > 0.0:
+			move_and_slide()
+			_track_air(delta)
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
+	_jump_wanted -= delta
 	if _roll_left > 0.0:
 		_roll_left -= delta
 		velocity = _roll_direction * ROLL_SPEED
@@ -131,11 +151,17 @@ func _physics_process(delta: float) -> void:
 	var slow := 0.45 if Time.get_ticks_msec() < _swing_until_msec else 1.0
 	# Anlaufen und Abbremsen statt sofortiger Geschwindigkeit
 	var goal := direction * SPEED * slow
-	var rate := ACCEL if goal.length() > velocity.length() else DECEL
 	var fall := velocity.y
+	velocity.y = 0.0  # sonst bremst der Fall die Laufrichtung in der Luft
+	var rate := ACCEL if goal.length() > velocity.length() else DECEL
 	velocity = velocity.move_toward(goal, rate * delta)
-	velocity.y = -2.0 if is_on_floor() else fall - 24.0 * delta  # Schwerkraft (Hänge)
+	velocity.y = -2.0 if is_on_floor() else fall - GRAVITY * delta  # Schwerkraft (Hänge)
+	if _jump_wanted > 0.0 and not _jumped and _air_time < JUMP_GRACE:
+		_jump_wanted = 0.0
+		_jumped = true
+		velocity.y = JUMP_SPEED
 	move_and_slide()
+	_track_air(delta)
 	var ground_speed := Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0
 	_figure.set_moving(ground_speed > 0.35)
 	_figure.set_move_speed(ground_speed / SPEED)
@@ -153,6 +179,19 @@ func _physics_process(delta: float) -> void:
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)  # Figur blickt entlang -z
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, TURN_SPEED * delta))
+
+
+func _track_air(delta: float) -> void:
+	if is_on_floor():
+		if _air_time > 0.25 and DisplayServer.get_name() != "headless" and not _step_sounds.is_empty():
+			_step_player.stream = _wood_step if indoors else _step_sounds[0]
+			_step_player.pitch_scale = 0.8
+			_step_player.play()
+		_air_time = 0.0
+		_jumped = false
+	else:
+		_air_time += delta
+	_figure.set_airborne(_jumped or _air_time > 0.25)
 
 
 ## Beide Figuren im Bild halten und danach den alten Blickwinkel wiederherstellen.
@@ -202,7 +241,7 @@ func figure() -> Figure3D:
 
 ## Ausweichrolle in Laufrichtung (ohne Eingabe: Blickrichtung). Gibt false zurück, solange sie wartet.
 func try_roll() -> bool:
-	if _roll_left > 0.0 or Time.get_ticks_msec() < _roll_ready_msec:
+	if _roll_left > 0.0 or _jumped or Time.get_ticks_msec() < _roll_ready_msec:
 		return false
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)

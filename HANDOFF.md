@@ -304,3 +304,13 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung:** node tools/verify_histral.cjs all 36 von 36.
 - **Offen für Codex:** Die Tastenliste im Pausemenü habe ich nicht angefasst, dort fehlen Pfeiltasten, Linksklick und Esc. Histral-Well.exe enthält die Korrektur an J noch nicht.
 - **Nächster Schritt:** Kein zugeteiltes Paket mehr offen. C6 und C7 brauchen eine eigene Zuteilung.
+
+## 13.12.2026 · Vertretung: Schwert, Blick der Dorfbewohner, Springen (Auftrag des Entwicklers)
+
+- **Schwert:** Der Griff liegt jetzt in der Faust, die Klinge tritt zwischen Daumen und Zeigefinger aus. Vorher stand sie in Verlängerung der Finger. Rolle und Treffer öffnen die Faust nicht mehr (`Figure3D._attach_sword`, `_keep_grip`).
+- **Dorfbewohner:** Beim Vorbeigehen bleibt der Körper stehen, Brust, Hals und Kopf folgen bis etwa 66 Grad (`scripts/art3d/gaze.gd`). Wer wütend ist, schaut weg. Im Gespräch drehen sie sich mit Schritten ganz um, danach zurück an den Platz.
+- **Wolfsschild:** erst ab 18 Metern sichtbar. Vorher stand es als heller Strich am Horizont.
+- **Springen:** Leertaste, 0,84 Meter, reicht über die Zäune. Gespräch und offene Fenster sperren es, ein laufender Sprung landet trotzdem. Mitspieler erkennen den Sprung an der Höhe, das Netzprotokoll ist unverändert.
+- **Tastenwechsel:** Die Ausweichrolle liegt jetzt auf **R**. Tastenleiste, Pausemenü und `docs/koop-testen.md` sind angepasst. Codex kann eine andere Belegung festlegen.
+- **Randwand:** Sie endete unter den höchsten Hängen am Rand (Gelände bis 32,6, Wand bis 21). Sie ist jetzt höher, sonst wäre man mit Sprüngen darüber gekommen.
+- **Prüfung:** neue Szenen `poses_test` und `jump_test` (echte Tastendrücke), Gesamtlauf 38 von 38, `coop3d`, `coop_bakery` und `coop_herbs` ohne Fehler. Bilder von Stand, Schlag, Rolle und Vorbeigehen angesehen. Im Koop mit zwei Menschen nicht geprüft.

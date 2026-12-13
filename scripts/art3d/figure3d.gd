@@ -21,7 +21,7 @@ const LOOKS := {
 	"bram": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_Buzzed", "Hair_Beard", "Eyebrows_Regular"], "hair_tint": Color(0.3, 0.2, 0.12), "cloth": Color(1.1, 0.9, 0.7)},
 	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.46, 0.83, 0.95)},
 }
-const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
+const LOOPING := ["Idle", "Walk", "Jump", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
 	set(value):
@@ -36,6 +36,10 @@ var _moving := false
 var _busy := false  # Einmal-Animation läuft
 var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 var _talking := false
+var _turning := false
+var _airborne := false
+var _gaze: SkeletonModifier3D
+var _gaze_goal := 0.0
 var _shawl: MeshInstance3D
 var _face: MeshInstance3D
 var _brows: MeshInstance3D
@@ -71,7 +75,42 @@ func set_move_speed(ratio: float) -> void:
 	if _animations != null and _moving and not _busy:
 		_animations.speed_scale = clampf(ratio, 0.5, 1.25)
 	elif _animations != null and not _moving:
+		_animations.speed_scale = 0.8 if _turning and not _busy else 1.0
+
+
+## Schritte auf der Stelle, solange sich der Körper dreht
+func set_turning(turning: bool) -> void:
+	if _animations == null or turning == _turning:
+		return
+	_turning = turning
+	if not _busy and not _moving:
+		_animations.play(_rest_animation(), 0.2)
+	set_move_speed(1.0)
+
+
+## Kopf und Hals zur Seite, in Bogenmaß gegenüber der Blickrichtung des Körpers
+func look_aside(angle: float) -> void:
+	_gaze_goal = clampf(angle, -1.15, 1.15)
+
+
+## Sprungpose in der Luft. Beim Landen im Stand federt die Figur kurz nach.
+func set_airborne(airborne: bool) -> void:
+	if _animations == null or airborne == _airborne:
+		return
+	_airborne = airborne
+	if airborne:
+		_busy = false
+		_animations.play(_rest_animation(), 0.1)
 		_animations.speed_scale = 1.0
+	elif not _busy:
+		if _moving:
+			_animations.play("Walk", 0.12)
+		else:
+			play_once("Jump_Land", 1.6)
+
+
+func is_busy() -> bool:
+	return _busy
 
 
 ## Beim Sprechen "Idle_Talking" statt "Idle" (falls vorhanden)
@@ -84,7 +123,9 @@ func set_talking(talking: bool) -> void:
 
 
 func _rest_animation() -> String:
-	if _moving:
+	if _airborne and _animations != null and _animations.has_animation("Jump"):
+		return "Jump"
+	if _moving or _turning:
 		return "Walk"
 	if _talking and _animations != null and _animations.has_animation("Idle_Talking"):
 		return "Idle_Talking"
@@ -201,7 +242,28 @@ func _build_modular() -> void:
 		library.add_animation(animation_name, animation)
 	_animations.add_animation_library("", library)
 	source.free()
+	if armed:
+		_keep_grip(library)
+	_gaze = preload("res://scripts/art3d/gaze.gd").new()
+	skeleton.add_child(_gaze)
 	_start_animations()
+
+
+## Rolle und Treffer öffnen sonst die Faust um den Griff.
+func _keep_grip(library: AnimationLibrary) -> void:
+	var fist := {}
+	var idle := library.get_animation("Idle")
+	for track in idle.get_track_count():
+		var path := str(idle.track_get_path(track))
+		if ":Right" in path and _is_finger(path) and idle.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			fist[path] = idle.track_get_key_value(track, 0)
+	for title in library.get_animation_list():
+		var animation := library.get_animation(title)
+		for track in animation.get_track_count():
+			var path := str(animation.track_get_path(track))
+			if fist.has(path) and animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				for key in animation.track_get_key_count(track):
+					animation.track_set_key_value(track, key, fist[path])
 
 
 ## Den weiten Ausfallschritt nur beim Stehen und Sprechen lösen.
@@ -316,6 +378,8 @@ func set_expression(mood: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _gaze != null:
+		_gaze.yaw = lerpf(_gaze.yaw, _gaze_goal, 1.0-exp(-5.0*delta))
 	if _face == null or not is_visible_in_tree():
 		return
 	_face_time += delta
@@ -462,7 +526,11 @@ func _attach_sword() -> void:
 	attachment.bone_name = "RightHand"
 	skeleton.add_child(attachment)
 	var sword := Node3D.new()
-	sword.rotation_degrees = Vector3(0, 0, 0)
+	# Die Faust schließt sich um die x-Achse der Hand. Die Klinge tritt zwischen Daumen und Zeigefinger aus,
+	# die Schneide zeigt in Richtung der Knöchel. Maße am Spielerskelett genommen.
+	var blade := Vector3(0.966, 0.259, 0.0)
+	sword.basis = Basis(Vector3(-0.259, 0.966, 0.0), blade, Vector3(-0.259, 0.966, 0.0).cross(blade))
+	sword.position = Vector3(0.003, 0.086, 0.027)
 	attachment.add_child(sword)
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.72, 0.74, 0.78)
@@ -470,9 +538,10 @@ func _attach_sword() -> void:
 	steel.roughness = 0.35
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.35, 0.22, 0.12)
-	_sword_part(sword, Vector3(0.05, 0.8, 0.014), Vector3(0, 0.55, 0), steel)  # Klinge
-	_sword_part(sword, Vector3(0.22, 0.035, 0.04), Vector3(0, 0.13, 0), wood)  # Parierstange
-	_sword_part(sword, Vector3(0.035, 0.16, 0.035), Vector3(0, 0.03, 0), wood)  # Griff
+	_sword_part(sword, Vector3(0.05, 0.8, 0.014), Vector3(0, 0.49, 0), steel)  # Klinge
+	_sword_part(sword, Vector3(0.19, 0.03, 0.036), Vector3(0, 0.08, 0), wood)  # Parierstange
+	_sword_part(sword, Vector3(0.028, 0.17, 0.024), Vector3(0, -0.01, 0), wood)  # Griff
+	_sword_part(sword, Vector3(0.042, 0.034, 0.036), Vector3(0, -0.105, 0), steel)  # Knauf
 
 
 func _sword_part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:

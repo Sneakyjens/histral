@@ -52,8 +52,11 @@ func _ready() -> void:
 	_show_mood()
 
 
-var _base_yaw := 0.0
-var _facing := false
+var _rest_yaw := PI  # Blickrichtung am eigenen Platz
+var _stand_yaw := NAN  # Blickrichtung bei einem Halt unterwegs
+var _turning := false
+var _settled := 0.0
+var _look_side := 1.0
 var overheard := false
 var errand := ""
 var _grain_pack: Node3D
@@ -164,10 +167,21 @@ func set_errand(title: String, moving: bool, yaw: float) -> void:
 	errand = title
 	_figure.set_moving(moving)
 	_figure.set_move_speed(0.94 if moving else 1.0)
-	if moving or title.is_empty():
-		_facing = false
+	if moving:
+		_stand_yaw = NAN
+		_stop_turning()
 		_figure.set_talking(false)
-		_figure.rotation.y = lerp_angle(_figure.rotation.y,yaw,minf(1.0,12.0*get_physics_process_delta_time())) if moving else yaw
+		_figure.rotation.y = lerp_angle(_figure.rotation.y,yaw,minf(1.0,12.0*get_physics_process_delta_time()))
+	elif title.is_empty():
+		_stand_yaw = NAN
+		_rest_yaw = yaw
+	elif not Net.is_authority():
+		_stand_yaw = yaw
+
+
+## Bei einem Halt unterwegs umdrehen
+func face(yaw: float) -> void:
+	_stand_yaw = yaw
 
 
 func npc_id() -> String:
@@ -177,11 +191,11 @@ func npc_id() -> String:
 func _process(delta: float) -> void:
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	var player := get_tree().get_first_node_in_group("player") as Node3D
+	_turn_and_talk(box, delta)
 	if player != null and player.indoors:
 		for tag in [_name_tag, _prompt, _cue, _bark]:
 			tag.hide()
 		return
-	_turn_and_talk(box, delta)
 	_name_tag.visible = player != null and global_position.distance_to(player.global_position) < 7.5 and (box == null or not box.is_open)
 	if player != null:
 		_name_tag.text = _actor.display_name + ("  ·  ill" if Economy.is_ill(World.state, _actor.id) else ("\n" + errand if not errand.is_empty() else ""))
@@ -268,34 +282,63 @@ static func _label(text: String, height: float, size: int) -> Label3D:
 	return label
 
 
-## Im Gespräch dreht sich der NPC zum Spieler und bewegt sich beim Sprechen; danach zurück.
+## Im Gespräch wendet sich der NPC dem Spieler ganz zu, sonst schaut er ihm nur nach. Danach zurück an den Platz.
 func _turn_and_talk(box: DialogueBox, delta: float) -> void:
 	var talking_with_me: bool = box != null and box.is_open and box.focus_3d == self
 	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var gaze := 0.0
 	if talking_with_me and player != null:
-		if not _facing:
-			_facing = true
-			_base_yaw = _figure.rotation.y
-		var offset := player.global_position - global_position
-		var target := atan2(-offset.x, -offset.z)
-		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, 6.0 * delta))
+		_turn_body(_yaw_to(player), delta, 0.35)
+		gaze = angle_difference(_figure.rotation.y, _yaw_to(player))
 		var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 		_figure.set_talking(speech != null and speech.is_speaking())
-	elif overheard:
-		_figure.set_talking(true)
-	elif not errand.is_empty():
-		_figure.set_talking(false)
-	elif player != null and player.global_position.distance_to(global_position) < NOTICE_RANGE:
-		# Ohne Gespräch: schaut dem Vorbeigehenden nach; wer wütend ist, dreht sich weg
-		if not _facing:
-			_facing = true
-			_base_yaw = _figure.rotation.y
-		var away := -1.0 if _actor.is_hostile() else 1.0
-		var offset := (player.global_position - global_position) * away
-		_figure.rotation.y = lerp_angle(_figure.rotation.y, atan2(-offset.x, -offset.z), minf(1.0, 2.5 * delta))
-		_figure.set_talking(false)
-	elif _facing:
-		_figure.rotation.y = lerp_angle(_figure.rotation.y, _base_yaw, minf(1.0, 3.0 * delta))
-		_figure.set_talking(false)
-		if absf(angle_difference(_figure.rotation.y, _base_yaw)) < 0.02:
-			_facing = false
+	else:
+		_figure.set_talking(overheard)
+		if errand.is_empty() and not overheard:
+			_turn_body(_rest_yaw, delta, 0.05)
+			gaze = _glance(player)
+		elif not is_nan(_stand_yaw):
+			_turn_body(_stand_yaw, delta, 0.05)
+		else:
+			_stop_turning()
+	_figure.look_aside(gaze)
+
+
+func _yaw_to(other: Node3D) -> float:
+	var offset := other.global_position - global_position
+	return atan2(-offset.x, -offset.z)
+
+
+## Dreht erst ab "slack" Abstand und setzt dabei Schritte. Eine Handbewegung läuft vorher zu Ende.
+func _turn_body(target: float, delta: float, slack: float) -> void:
+	var gap := absf(angle_difference(_figure.rotation.y, target))
+	if not _turning and gap > slack and not _figure.is_busy():
+		_turning = true
+		_figure.set_turning(gap > 0.3)
+	if not _turning:
+		return
+	_figure.rotation.y = rotate_toward(_figure.rotation.y, target, 2.8 * delta)
+	# Kurz nachlaufen: beim Gast kommt die Zielrichtung in kleinen Schritten an.
+	_settled = _settled + delta if absf(angle_difference(_figure.rotation.y, target)) < 0.01 else 0.0
+	if _settled > 0.15:
+		_stop_turning()
+
+
+func _stop_turning() -> void:
+	_turning = false
+	_settled = 0.0
+	_figure.set_turning(false)
+
+
+## Blick zum Vorbeigehenden, soweit der Hals reicht. Wer wütend ist, schaut weg.
+func _glance(player: Node3D) -> float:
+	if player == null or player.global_position.distance_to(global_position) > NOTICE_RANGE:
+		return 0.0
+	var angle := angle_difference(_figure.rotation.y, _yaw_to(player))
+	if absf(angle) > 1.8:
+		return 0.0
+	if not _actor.is_hostile():
+		return angle
+	if absf(angle) > 0.15:
+		_look_side = signf(angle)
+	return -0.7 * _look_side if absf(angle) < 1.2 else 0.0

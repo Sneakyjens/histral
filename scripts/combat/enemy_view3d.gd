@@ -9,6 +9,7 @@ const WOLF_SCALE := 0.42
 const LOOPING := ["Idle", "Idle_2", "Walk", "Gallop"]
 
 var target_position := Vector3.ZERO
+const LABEL_RANGE := 18.0
 var _label := Label3D.new()
 var _body := Node3D.new()
 var _fur := StandardMaterial3D.new()
@@ -121,7 +122,6 @@ func _die() -> void:
 	_dead = true
 	if _pose_tween != null:
 		_pose_tween.kill()
-	_label.visible = false
 	_pose_tween = create_tween()
 	if _anim != null and _anim.has_animation("Death"):
 		_current = "Death"
@@ -141,11 +141,13 @@ func _revive() -> void:
 		_pose_tween.kill()
 	_body.rotation = Vector3.ZERO
 	_body.position = Vector3.ZERO
-	_label.visible = true
 	visible = true
 
 
 func _process(delta: float) -> void:
+	# Aus der Ferne wäre das Schild nur ein heller Strich am Horizont.
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	_label.visible = not _dead and player != null and global_position.distance_to(player.global_position) < LABEL_RANGE
 	var before := position
 	position = position.lerp(target_position, minf(1.0, 12.0 * delta))
 	if not _dead and (_pose_tween == null or not _pose_tween.is_running()):
