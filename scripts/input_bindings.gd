@@ -9,6 +9,7 @@ const KEY_BINDINGS := {
 	"move_down": [KEY_S, KEY_DOWN],
 	"interact": [KEY_E],
 	"jump": [KEY_SPACE],
+	"sprint": [KEY_SHIFT],
 }
 
 

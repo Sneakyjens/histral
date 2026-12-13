@@ -166,7 +166,8 @@ func set_errand(title: String, moving: bool, yaw: float) -> void:
 		_grain_pack.visible = carrying
 	errand = title
 	_figure.set_moving(moving)
-	_figure.set_move_speed(0.94 if moving else 1.0)
+	if moving:
+		_figure.set_ground_speed(1.42)  # Gehtempo aus resident_director
 	if moving:
 		_stand_yaw = NAN
 		_stop_turning()

@@ -1,10 +1,11 @@
 extends CharacterBody3D
 ## Spielfigur in 3D mit Verfolgerkamera (Blick hinter der Figur).
-## WASD/Pfeile: laufen relativ zur Kamera. Leertaste: springen. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
+## WASD/Pfeile: laufen relativ zur Kamera. Leertaste: springen. Umschalt: rennen. Rechte Maustaste halten: umsehen. Mausrad: Zoom.
 
-const SPEED := 4.4  # Meter pro Sekunde (2D: 220 Pixel bei 50 Pixel pro Meter)
-const ACCEL := 26.0  # Meter pro Sekunde zum Quadrat beim Anlaufen
-const DECEL := 34.0  # beim Abbremsen
+const SPEED := 3.7  # Meter pro Sekunde, lockerer Trab
+const SPRINT := 5.4  # mit Umschalt
+const ACCEL := 16.0  # Meter pro Sekunde zum Quadrat beim Anlaufen
+const DECEL := 22.0  # beim Abbremsen
 
 const TURN_SPEED := 10.0  # wie schnell sich die Figur zur Laufrichtung dreht
 const PITCH_LIMITS := Vector2(-1.2, -0.1)  # Blick nach unten (Radiant)
@@ -33,7 +34,6 @@ var _roll_direction := Vector3.ZERO
 var _roll_ready_msec := 0
 var _swing_until_msec := 0
 var _shake := 0.0
-var _step_distance := 0.0
 var _step_sounds: Array = []
 var _wood_step := Sfx._thump(0.145,173,71,0.35,0.22)
 var _stone_step := Sfx._noise(0.096,2200,0.10,0.34)
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_figure.character = "player"
 	_figure.armed = true
 	add_child(_figure)
+	_figure.stepped.connect(_step_sound)
 	# Kamera hängt an einem Arm, der vor Wänden und Bäumen zurückweicht
 	_pivot.position.y = 1.5
 	add_child(_pivot)
@@ -150,7 +151,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var slow := 0.45 if Time.get_ticks_msec() < _swing_until_msec else 1.0
 	# Anlaufen und Abbremsen statt sofortiger Geschwindigkeit
-	var goal := direction * SPEED * slow
+	var goal := direction * (SPRINT if Input.is_action_pressed("sprint") else SPEED) * slow
 	var fall := velocity.y
 	velocity.y = 0.0  # sonst bremst der Fall die Laufrichtung in der Luft
 	var rate := ACCEL if goal.length() > velocity.length() else DECEL
@@ -164,21 +165,24 @@ func _physics_process(delta: float) -> void:
 	_track_air(delta)
 	var ground_speed := Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0
 	_figure.set_moving(ground_speed > 0.35)
-	_figure.set_move_speed(ground_speed / SPEED)
-	_step_distance += ground_speed * delta
-	if _step_distance > 1.9 and not _step_sounds.is_empty() and DisplayServer.get_name() != "headless":
-		_step_distance = 0.0
-		if indoors:
-			_step_player.stream = _wood_step
-		elif Terrain3D.trail_edge(Vector2(global_position.x,global_position.z)) < 0:
-			_step_player.stream = _stone_step
-		else:
-			_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
-		_step_player.pitch_scale = randf_range(0.92,1.08)
-		_step_player.play()
+	_figure.set_ground_speed(ground_speed)
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)  # Figur blickt entlang -z
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, TURN_SPEED * delta))
+
+
+## Das Geräusch kommt genau dann, wenn ein Fuß aufsetzt.
+func _step_sound() -> void:
+	if _step_sounds.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	if indoors:
+		_step_player.stream = _wood_step
+	elif Terrain3D.trail_edge(Vector2(global_position.x,global_position.z)) < 0:
+		_step_player.stream = _stone_step
+	else:
+		_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
+	_step_player.pitch_scale = randf_range(0.92,1.08)
+	_step_player.play()
 
 
 func _track_air(delta: float) -> void:

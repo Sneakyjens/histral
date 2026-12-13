@@ -5,6 +5,7 @@ extends Node3D
 ## umbenannt (siehe tools/blender/README), darum passen die Animationen. Spiellogik kennt nur "color", "character", set_moving().
 
 const CHARACTER_DIR := "res://assets/characters/%s.glb"
+signal stepped  # ein Fuß setzt auf
 const MANNEQUIN := "res://assets/quaternius/ual1_standard/Godot/AnimationLibrary_Godot_Standard.glb"
 const TOE_HEIGHT := 0.03  # Zehenknochen liegen etwa so hoch über dem Boden
 const CLOTHES_TINTS := {  # dämpft grelle Stoffe zu erdigen Tönen, je Figur
@@ -21,7 +22,13 @@ const LOOKS := {
 	"bram": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_Buzzed", "Hair_Beard", "Eyebrows_Regular"], "hair_tint": Color(0.3, 0.2, 0.12), "cloth": Color(1.1, 0.9, 0.7)},
 	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.46, 0.83, 0.95)},
 }
-const LOOPING := ["Idle", "Walk", "Jump", "Jog_Fwd", "Idle_Talking"]
+## Gangarten: Anteil der Laufanimation, Meter je Zyklus (am Skelett gemessen, siehe tests/gait_test), ab welchem Tempo
+const GAITS := {
+	"Walk": {"run": 0.0, "stride": 1.39, "from": 0.0},
+	"Trot": {"run": 0.35, "stride": 2.9, "from": 2.3},
+	"Run": {"run": 0.6, "stride": 3.95, "from": 4.5},
+}
+const LOOPING := ["Idle", "Walk", "Trot", "Run", "Jump", "Jog_Fwd", "Idle_Talking"]
 
 @export var color := Color(0.93, 0.75, 0.3):
 	set(value):
@@ -38,6 +45,9 @@ var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 var _talking := false
 var _turning := false
 var _airborne := false
+var _gait := "Walk"
+var _step_half := 0
+var _feet: SkeletonModifier3D
 var _gaze: SkeletonModifier3D
 var _gaze_goal := 0.0
 var _shawl: MeshInstance3D
@@ -50,6 +60,7 @@ var _blink_in := 2.0
 
 
 func _ready() -> void:
+	add_to_group("treads")  # das Gras weicht aus
 	if LOOKS.has(character) and ResourceLoader.exists(PARTS_DIR % "Male_Peasant") and ResourceLoader.exists(MANNEQUIN):
 		_build_modular()
 	elif character != "" and ResourceLoader.exists(CHARACTER_DIR % character) and ResourceLoader.exists(MANNEQUIN):
@@ -70,12 +81,35 @@ func set_moving(moving: bool) -> void:
 		_animations.play(_rest_animation(), 0.2)
 
 
-## Schrittanimation passend zur Geschwindigkeit (1 = volles Tempo)
-func set_move_speed(ratio: float) -> void:
-	if _animations != null and _moving and not _busy:
-		_animations.speed_scale = clampf(ratio, 0.5, 1.25)
-	elif _animations != null and not _moving:
-		_animations.speed_scale = 0.8 if _turning and not _busy else 1.0
+## Gangart und Schrittfolge passend zum Tempo in Metern pro Sekunde, damit die Füße nicht rutschen.
+func set_ground_speed(speed: float) -> void:
+	if _animations == null or _busy or _airborne:
+		return
+	if not _moving:
+		_animations.speed_scale = 0.8 if _turning else 1.0
+		return
+	var gait := _gait
+	for title: String in GAITS:
+		# Etwas Spielraum, damit die Gangart an der Grenze nicht flackert
+		var from: float = GAITS[title]["from"]
+		if speed > from + (0.15 if title != _gait else -0.15) or from == 0.0:
+			gait = title
+	if not _animations.has_animation(gait):
+		gait = "Walk"
+	if gait != _gait:
+		_gait = gait
+		_play_gait(0.2)
+	var length := _animations.get_animation(_gait).length
+	_animations.speed_scale = clampf(speed * length / float(GAITS[_gait]["stride"]), 0.4, 1.7)
+
+
+## Wechselt die Gangart im selben Schritt
+func _play_gait(blend: float) -> void:
+	var phase := 0.0
+	if _animations.current_animation in GAITS:
+		phase = _animations.current_animation_position / _animations.current_animation_length
+	_animations.play(_gait, blend)
+	_animations.seek(phase * _animations.current_animation_length)
 
 
 ## Schritte auf der Stelle, solange sich der Körper dreht
@@ -84,8 +118,9 @@ func set_turning(turning: bool) -> void:
 		return
 	_turning = turning
 	if not _busy and not _moving:
+		_gait = "Walk"
 		_animations.play(_rest_animation(), 0.2)
-	set_move_speed(1.0)
+		_animations.speed_scale = 0.8 if turning else 1.0
 
 
 ## Kopf und Hals zur Seite, in Bogenmaß gegenüber der Blickrichtung des Körpers
@@ -104,7 +139,8 @@ func set_airborne(airborne: bool) -> void:
 		_animations.speed_scale = 1.0
 	elif not _busy:
 		if _moving:
-			_animations.play("Walk", 0.12)
+			_animations.play(_gait, 0.12)
+			stepped.emit()
 		else:
 			play_once("Jump_Land", 1.6)
 
@@ -126,7 +162,7 @@ func _rest_animation() -> String:
 	if _airborne and _animations != null and _animations.has_animation("Jump"):
 		return "Jump"
 	if _moving or _turning:
-		return "Walk"
+		return _gait if _moving else "Walk"
 	if _talking and _animations != null and _animations.has_animation("Idle_Talking"):
 		return "Idle_Talking"
 	return "Idle"
@@ -137,6 +173,7 @@ func play_once(animation_name: String, speed := 1.0) -> void:
 	if _animations == null or not _animations.has_animation(animation_name):
 		return
 	_busy = true
+	_animations.speed_scale = 1.0
 	_animations.get_animation(animation_name).loop_mode = Animation.LOOP_NONE
 	_animations.play(animation_name, 0.06, speed)
 
@@ -236,17 +273,51 @@ func _build_modular() -> void:
 		var animation := source_player.get_animation_library("").get_animation(animation_name).duplicate() as Animation
 		for track in range(animation.get_track_count() - 1, -1, -1):
 			if animation.track_get_type(track) == Animation.TYPE_POSITION_3D:
-				animation.remove_track(track)
+				# Die Hüfte trägt Schritt, Ausfallschritt, Rolle und Landung. Der gelöste Stand braucht sie nicht.
+				if animation_name in ["Idle", "Idle_Talking"] or not str(animation.track_get_path(track)).ends_with(":Hips"):
+					animation.remove_track(track)
 			elif animation_name in ["Idle", "Idle_Talking"] and animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
 				_relax_stance(animation, track, skeleton)
 		library.add_animation(animation_name, animation)
+	for gait: String in GAITS:
+		if GAITS[gait]["run"] > 0.0:
+			library.add_animation(gait, _mixed_gait(library.get_animation("Walk"), library.get_animation("Jog_Fwd"), GAITS[gait]["run"]))
 	_animations.add_animation_library("", library)
 	source.free()
 	if armed:
 		_keep_grip(library)
+	_feet = preload("res://scripts/art3d/ground_feet.gd").new()
+	_feet.figure = self
+	skeleton.add_child(_feet)
 	_gaze = preload("res://scripts/art3d/gaze.gd").new()
 	skeleton.add_child(_gaze)
 	_start_animations()
+
+
+## Mischt Gehen und Laufen zu einer neuen Gangart. Beide stehen dabei im selben Moment auf demselben Fuß.
+func _mixed_gait(walk: Animation, run: Animation, weight: float) -> Animation:
+	const KEYS := 28
+	const OFFSET := -0.125  # linkes Standbein: Gehen bei 0,233 des Zyklus, Laufen bei 0,108
+	var mixed := Animation.new()
+	mixed.length = lerpf(walk.length, run.length, weight)
+	mixed.loop_mode = Animation.LOOP_LINEAR
+	for track in walk.get_track_count():
+		var kind := walk.track_get_type(track)
+		var other := run.find_track(walk.track_get_path(track), kind)
+		if other < 0 or kind not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var target := mixed.add_track(kind)
+		mixed.track_set_path(target, walk.track_get_path(track))
+		for key in KEYS + 1:
+			var phase := fposmod(float(key) / KEYS, 1.0)
+			var from := phase * walk.length
+			var to := fposmod(phase + OFFSET, 1.0) * run.length
+			var at := mixed.length * key / KEYS
+			if kind == Animation.TYPE_ROTATION_3D:
+				mixed.rotation_track_insert_key(target, at, walk.rotation_track_interpolate(track, from).slerp(run.rotation_track_interpolate(other, to), weight))
+			else:
+				mixed.position_track_insert_key(target, at, walk.position_track_interpolate(track, from).lerp(run.position_track_interpolate(other, to), weight))
+	return mixed
 
 
 ## Rolle und Treffer öffnen sonst die Faust um den Griff.
@@ -378,6 +449,15 @@ func set_expression(mood: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _feet != null:
+		_feet.active_goal = 0.0 if _airborne or (_busy and _animations.current_animation in ["Roll", "Death01"]) else 1.0
+	if _animations != null and _moving and not _busy and not _airborne and _animations.current_animation in GAITS:
+		# Die Füße setzen bei etwa 0,15 und 0,65 des Zyklus auf
+		var half := int(floorf((_animations.current_animation_position / _animations.current_animation_length - 0.15) * 2.0))
+		if half != _step_half:
+			_step_half = half
+			if half >= 0:
+				stepped.emit()
 	if _gaze != null:
 		_gaze.yaw = lerpf(_gaze.yaw, _gaze_goal, 1.0-exp(-5.0*delta))
 	if _face == null or not is_visible_in_tree():

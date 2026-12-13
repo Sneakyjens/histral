@@ -1,6 +1,8 @@
 extends Node3D
 ## Pinselartige Grasbüschel und flache Kiesel. Der Abstand zum Pfad bestimmt die Dichte.
+const TREADS := 6
 var _rng := RandomNumberGenerator.new()
+var _grass_material := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -51,6 +53,17 @@ func _ready() -> void:
 	_draw_batch(stone, slabs, Color("907760"), Color("c9af8b"))
 
 
+## Das Gras weicht den nächsten Figuren aus.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var near: Array = get_tree().get_nodes_in_group("treads").map(func(node): return (node as Node3D).global_position)
+	near.sort_custom(func(a: Vector3,b: Vector3) -> bool: return a.distance_squared_to(camera.global_position) < b.distance_squared_to(camera.global_position))
+	near.resize(TREADS)
+	_grass_material.set_shader_parameter("treads",PackedVector3Array(near.map(func(p): return p if p != null else Vector3(0,-99,0))))
+
+
 func _draw_batch(mesh: Mesh, transforms: Array[Transform3D], low: Color, high: Color) -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -78,7 +91,6 @@ func _tuft() -> Mesh:
 		for point: Vector3 in [base - side, tip, base + side]:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(point)
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://scripts/art3d/meadow.gdshader")
-	st.set_material(material)
+	_grass_material.shader = preload("res://scripts/art3d/meadow.gdshader")
+	st.set_material(_grass_material)
 	return st.commit()

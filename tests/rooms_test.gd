@@ -34,7 +34,7 @@ func _ready() -> void:
 		player.global_position = room.to_global(Vector3(room.door_x,0,3.8))
 		player._yaw = room.global_rotation.y
 		player._apply_camera()
-		await walk("move_up",52)
+		await walk("move_up",roundi(229.0/player.SPEED))  # gleicher Weg bei jedem Lauftempo
 		var spot: Vector3 = room.to_local(player.global_position)
 		check("%s inside %s" % [room.shop,spot], player.indoors and spot.z < 0.6 and spot.z > -0.8 and not player.figure().visible)
 		var e := InputEventAction.new()

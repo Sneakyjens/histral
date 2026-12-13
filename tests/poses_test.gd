@@ -55,8 +55,11 @@ func _ready() -> void:
 		var side := figure.global_basis
 		# Der Griff muss zwischen Handfläche und Fingerkuppen liegen, in jeder Bewegung gleich.
 		var grip := rig.find_children("*","BoneAttachment3D",true,false).filter(func(n): return n.bone_name=="RightHand")[0].get_child(0) as Node3D
-		var tips := (rig.global_transform*rig.get_bone_global_pose(rig.find_bone("RightMiddleDistal"))).origin
-		check("grip inside the fist, "+item[0],grip.global_position.distance_to((hand+tips)*0.5)<0.035 and hand.distance_to(tips)<0.06)
+		# Alles relativ zum Handknochen: die Bodenkorrektur verschiebt die fertige Pose gegenüber der Animation.
+		var wrist := rig.get_bone_global_pose(rig.find_bone("RightHand")).affine_inverse()
+		var knuckle := (wrist*rig.get_bone_global_pose(rig.find_bone("RightMiddleProximal"))).origin
+		var tips := (wrist*rig.get_bone_global_pose(rig.find_bone("RightMiddleDistal"))).origin
+		check("grip inside the fist, "+item[0],grip.position.distance_to((knuckle+tips)*0.5)<0.035 and knuckle.distance_to(tips)<0.06)
 		await shot(item[0],figure.global_position+side*Vector3(1.9,1.3,-2.0),figure.global_position+Vector3.UP*0.95)
 		await shot(item[0]+"_hand",hand+side*Vector3(0.45,0.2,-0.5),hand,32.0)
 	# Vorbeigehen: der Körper bleibt, der Kopf folgt.

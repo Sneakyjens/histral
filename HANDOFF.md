@@ -314,3 +314,12 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Tastenwechsel:** Die Ausweichrolle liegt jetzt auf **R**. Tastenleiste, Pausemenü und `docs/koop-testen.md` sind angepasst. Codex kann eine andere Belegung festlegen.
 - **Randwand:** Sie endete unter den höchsten Hängen am Rand (Gelände bis 32,6, Wand bis 21). Sie ist jetzt höher, sonst wäre man mit Sprüngen darüber gekommen.
 - **Prüfung:** neue Szenen `poses_test` und `jump_test` (echte Tastendrücke), Gesamtlauf 38 von 38, `coop3d`, `coop_bakery` und `coop_herbs` ohne Fehler. Bilder von Stand, Schlag, Rolle und Vorbeigehen angesehen. Im Koop mit zwei Menschen nicht geprüft.
+
+## 13.12.2026 · Vertretung: Laufen und Bodenkontakt (Auftrag des Entwicklers)
+
+- **Ursache:** Bei 4,4 m/s lief immer die Geh-Animation, die nur zu rund 1 m/s passt. Die Füße rutschten mit etwa vierfachem Tempo. Die Höhenbewegung der Hüfte war beim Übertragen entfernt, darum schwebten Schlag, Rolle und Landung.
+- **Gangarten:** Gehen, Trab und Rennen (`Figure3D.GAITS`), gemischt aus Geh- und Laufanimation des vorhandenen Pakets. Schrittfolge folgt dem echten Tempo, auch bei Dorfbewohnern und Mitspielern.
+- **Tempo:** Trab 3,7 m/s statt 4,4, mit gehaltener Umschalttaste 5,4. Anlaufen und Bremsen sind weicher. Beide Werte stehen oben in `scripts/player3d.gd`. Wölfe laufen unverändert 3,4.
+- **Boden:** `scripts/art3d/ground_feet.gd` setzt beide Füße auf Hang und Stufe und senkt die Hüfte, bis 26 Meter Kameraabstand. Das Gras weicht den sechs nächsten Figuren aus. Das Schrittgeräusch kommt, wenn der Fuß aufsetzt.
+- **Prüfung:** `gait_test`: stehender Fuß weicht höchstens 2 % vom Tempo ab, am Hang höchstens 7 mm vom Boden, ohne Korrektur 64 mm. Gesamtlauf 39 von 39, `coop3d`, `coop_bakery`, `coop_herbs` ohne Fehler. Zwei Testannahmen angepasst, Grenzwerte unverändert: `rooms_test` rechnet die Laufdauer aus dem Tempo, `poses_test` vergleicht Griff und Faust relativ zur Hand. Mit zwei Menschen im Koop nicht geprüft.
+- **Offen:** Klang der Schritte nicht gehört. Beim Schlag aus dem Lauf gleitet die Figur noch kurz, weil der Schlag den ganzen Körper bewegt. `Histral-Well.exe` enthält diese Änderungen nicht.

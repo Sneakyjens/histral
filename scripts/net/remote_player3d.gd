@@ -6,6 +6,7 @@ const SMOOTHING := 12.0
 
 var target_position := Vector3.ZERO
 var target_yaw := 0.0
+var _pace := 0.0
 var _pose_msec := 0
 var _air_until := 0
 var _figure := Figure3D.new()
@@ -48,7 +49,11 @@ func set_pose(pos: Vector3, yaw: float, moving: bool) -> void:
 func _process(delta: float) -> void:
 	_figure.set_airborne(Time.get_ticks_msec() < _air_until)
 	var weight := minf(1.0, SMOOTHING * delta)
+	var before := position
 	position = position.lerp(target_position, weight)
+	var pace := Vector2(position.x - before.x, position.z - before.z).length() / maxf(delta, 0.001)
+	_pace = lerpf(_pace, minf(pace, 6.5), 1.0 - exp(-10.0 * delta))
+	_figure.set_ground_speed(_pace)
 	_figure.rotation.y = lerp_angle(_figure.rotation.y, target_yaw, weight)
 
 
