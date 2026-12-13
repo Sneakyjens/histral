@@ -78,6 +78,35 @@ func test_rules() -> void:
 		check("rejected "+JSON.stringify(bad).left(60),Plans.well_words(s,c,topic,data).is_empty())
 
 
+func test_well_context() -> void:
+	var s := noon(false)
+	var c := World.content
+	var previous := {}
+	for count in 3:
+		s.stocks.elda.bread = count
+		var topic := Plans.well_topic(s,c)
+		var prompt: Dictionary = JSON.parse_string(Plans.well_request(s,c,topic).messages.back().content)
+		var retry: Dictionary = JSON.parse_string(Plans.well_request(s,c,topic,1).messages.back().content)
+		check("reply stays on topic %d"%count,prompt.mira_reply in topic.reactions and retry.mira_reply in topic.reactions and prompt.mira_reply!=retry.mira_reply and prompt.news==retry.news)
+		var words := {"elda":topic.lines[0],"mira":topic.lines[1]}
+		check("stock line fits %d"%count,Plans.well_words(s,c,topic,words).size()==2)
+		if count>0:
+			check("stock change invalidates draft %d"%count,not Plans.same_topic(previous,topic) and Plans.well_words(s,c,previous,words).is_empty())
+		previous = topic
+	s.stocks.elda.bread = 5
+	s.add_event("bakery","elda","oven","",-1,{"action":"gift_bake"})
+	var gift := Plans.well_topic(s,c)
+	for line in ["Grain waited right by my door.","I gave someone a grainy loaf.","A stranger gave me grain on the road home."]:
+		check("reject "+line,Plans.well_words(s,c,gift,{"elda":line,"mira":"Good timing."}).is_empty())
+	check("gift remains a handover",Plans.well_words(s,c,gift,{"elda":"Someone handed me grain on the road.","mira":"That saved you a walk."}).size()==2)
+	# Zwischen Anfrage und Ankunft kauft der Spieler einen der letzten zwei Laibe.
+	s = noon(false)
+	s.stocks.elda.bread = 2
+	var draft := {"topic":Plans.well_topic(s,c),"words":{"elda":"Only two loaves left.","mira":"What about supper?"}}
+	check("player buys a loaf",World.trade("p1","elda","buy","bread",1).ok and s.stocks.elda.bread==1)
+	check("meeting uses current shelf",World.well_meeting(draft) and talks(s)[0].data.exchange[0]=="I’m down to my last loaf.")
+
+
 func test_spoken() -> void:
 	var s := noon()
 	var before := JSON.stringify([s.stocks,s.purses,s.inventory,s.relations])
@@ -182,6 +211,7 @@ func _ready() -> void:
 	main.get_node("Player").global_position = Vector3(0,0,12)
 	gen = Gen.plug_in()
 	test_rules()
+	test_well_context()
 	test_spoken()
 	test_trouble()
 	main.queue_free()

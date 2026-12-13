@@ -339,3 +339,10 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - `menu_view_test` misst die Verdeckung an den echten Dreiecken: höchstens 10 % des Bildes, vorher bis 68 %. Grenze im Test 12,5 %. `screenshot_menu` liefert einen Kontaktbogen der Runde.
 - Gesamtlauf 40 von 40. `Histral-Well.exe` neu gebaut und im Menü gestartet.
 - **Sprung vom Menü ins Dorf beim Prüfen der EXE:** Protokoll der Eingaben zeigt echte Mausklicks des laufenden Rechners im Testfenster. Ohne Eingabe blieb das Menü in allen Läufen 25 Sekunden stehen. Kein Spielfehler.
+
+## 14.12.2026 · Codex · Gespräche und Entwurf für den Spielbeginn
+
+- In `scripts/world/resident_plans.gd` erhält Mira einen zum Anlass passenden Antwortvorschlag. Die kurzen Rollenbeschreibungen für dieses Gespräch ersetzen die ausführlichen Sprachhinweise der Einzelgespräche. Beziehung und geteilte Erinnerung bleiben im Kontext. Die Wortprüfung filtert einige falsche Mengen, Orte und Zuschreibungen. Sie kann die Bedeutung freier Sprache nur teilweise prüfen.
+- `tests/well_talk_test.gd` prüft unter anderem einen echten Kauf nach dem Gesprächsentwurf. Von zwei Broten bleibt eines und Elda spricht vom letzten Laib. Kein neues Speicherformat, keine neuen Wirtschaftsregeln.
+- `node tools/verify_histral.cjs all` 40/40. Während des Laufs wurde der Dialogtext noch überarbeitet, die Brunnenproben enthalten die neuen Tests. `tests/well_live_test.tscn` mit qwen3.5:9b im Endstand 40/40 angenommen, 37 direkt, 26 unterschiedliche Einstiege, Median 397 ms. Vorher 38/40, 31 direkt, 35 Einstiege. Rechtzeitige Antwort, Verspätung und Weltwechsel bestanden. Die höhere Trefferquote kostet Variation. Mira klingt gelegentlich förmlich. Ton, Koop und neue Windows-Vorschau in diesem Durchgang offen.
+- [Die Glocke unter dem Tal](docs/auftakt.md) ist eine Antwort auf die Frage nach einem epischen Einstieg. Noch keine Festlegung der Geschichte und kein Umbau des Spielstarts. Bei Zustimmung zuerst Sichtlinie und Klang der Enthüllung im Dorf erproben.
