@@ -27,10 +27,23 @@ func _ready() -> void:
 	_check("guide: after speaking it points to what is stirring in the valley", guide.hint_text().contains("stirring in the valley"))
 	World.apply("p1", {"cmd": "tell", "npc": "mira", "claim": {"subject": "bram", "predicate": "cheats_customers", "negated": false}})
 	_check("guide: after a rumor it points at the chronicle", guide.hint_text().contains("J"))
+	# Echter Tastendruck: J zählt nur, wenn sich die Chronik auch öffnet.
 	var key := InputEventKey.new()
 	key.keycode = KEY_J
 	key.pressed = true
-	guide._unhandled_input(key)
+	var journal = scene.get_node("Chronicle")
+	var box := scene.get_node("DialogueBox") as DialogueBox
+	box.open_thinking("Elda")
+	get_viewport().push_input(key)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("guide: J during a conversation neither opens the chronicle nor counts", not journal.is_showing() and guide.hint_text().contains("J"))
+	box.close()
+	get_viewport().push_input(key)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("guide: J opens the chronicle", journal.is_showing())
+	journal._switch(0)
 	_check("guide: hint disappears after the chronicle was opened", guide.hint_text().is_empty())
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
 	World.quest_text("p1", "elda")

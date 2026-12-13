@@ -275,3 +275,32 @@ Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd,
 build/Histral-Preview/Histral-Well.exe aus 9f66a5d, enthält Brunnengespräche, neuen Kornsack und Eldas Einkauf nach dem Gespräch. Ältere Vorschauen sind unverändert. docs/koop-testen.md nennt jetzt die neue Datei.
 **Geprüft** mit eigenem leerem APPDATA: EXE startet ins Menü und ins Dorf, Bilder angesehen. Die neuen Regeln sind im Paket enthalten. Modelldateien für Stimme und Mikrofon liegen dort, wo die EXE sucht.
 **Nicht geprüft:** Gespräch, Ton und Mikrofon in der EXE selbst. tools/build_package.ps1 (Paket mit ZIP) nicht neu gelaufen.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · C5 zur Prüfung, nachgeholt
+
+C5 war seit der Zuteilung offen. Stand 93bde92. Nur gelesen und hier berichtet, kein Code, keine Anleitung, kein Commit. Zusätzlich zur Karte habe ich J, Esc und Rad mit künstlichen Tastenereignissen in einem Lauf ohne Fenster beobachtet, Skript außerhalb des Projekts. Zeilen ohne „beobachtet“ stammen aus dem Code.
+
+| Taste | Tatsächliche Aktion | Bei offenem Dialog | Fundstelle | Abweichung zur Anleitung |
+|---|---|---|---|---|
+| WASD | Laufen, auch mit Pfeiltasten | Gesperrt, ebenso bei offenem Fenster und Pause | input_bindings.gd:5, player3d.gd:119 | Pfeiltasten fehlen in Anleitung und Pausemenü. |
+| Rechte Maustaste | Gehalten: umsehen, Mauszeiger gefangen | Nicht gesperrt. Die Gesprächskamera überdeckt die Drehung, danach gilt der neue Blickwinkel. | player3d.gd:85–110, 171 | Keine. Verhalten im Dialog nicht beschrieben. |
+| Mausrad | Kameraabstand | Nicht gesperrt, wirkt nach dem Gespräch (beobachtet) | player3d.gd:98–101, 185 | Im Haus ohne sichtbare Wirkung, ändert aber den Abstand für draußen (beobachtet). Die Anleitung nennt nur „Zoom“. |
+| E | Ansprechen, Waage, Brunnen, Arbeitsplatz, Holz. Bei festem Text weiter. | Keine neue Interaktion. Im Eingabefeld ein Buchstabe. | npc3d.gd:203, village_room.gd:134, dialogue_box.gd:263 | Der Abschnitt Steuerung nennt nur „sprechen (an NPC)“. Die übrigen Fälle stehen verstreut weiter oben. Im Haus lässt sich niemand ansprechen, das fehlt. |
+| Strg | Gehalten: Aufnahme, Loslassen sendet | Nur dort aktiv und nur, wenn eine Eingabe erwartet wird | dialogue_box.gd:187–196 | Anleitung und Pausemenü sagen nicht, dass es nur im Gespräch geht. |
+| J | Chronik auf und zu | Öffnet nicht (beobachtet) | chronicle_panel.gd:76–88, guide.gd:44–48 | Keine in der Anleitung. Nebenbefund unten. |
+| Esc | Schließt Gespräch oder Fenster, sonst Pausemenü auf und zu | Schließt nur das Gespräch (beobachtet) | dialogue_box.gd:254, 267, chronicle_panel.gd:70, pause_menu.gd:52 | Keine. Im Pausemenü fehlt Esc in der Tastenliste. |
+| Q | Isst das stärkste Essen im Beutel | Gesperrt, ebenso bei offenem Fenster und Pause | combat_controller.gd:127, 137 | Keine. Bei vollem Leben wird nichts verbraucht. |
+
+**Nebenbefund J:** Drückt man J, während die Person noch nachdenkt, bleibt die Chronik zu, guide.gd merkt sie sich trotzdem als geöffnet (beobachtet). Laut Code entfällt dadurch der Hinweis, in die Chronik zu schauen. Kürzeste Reproduktion: Nachricht senden, vor der Antwort J drücken.
+**Veraltete Sätze in docs/koop-testen.md, außerhalb der acht Tasten:** Das Brunnengespräch bestehe aus vorformulierten Sätzen. Das stimmt seit 514be9d nur noch ohne Modell. Eldas möglicher Einkauf danach fehlt ebenfalls. Beides hätte ich mit meinen Paketen nachziehen müssen. Die Pfade unter „Fehler melden“ nennen den Ordner der normalen Fassung, die Vorschau schreibt laut override.cfg nach %APPDATA%\Histral Preview.
+**Offen:** Echte Maus, Fenstermodus und Verhalten im Koop nicht geprüft.
+**Benötigte Entscheidung:** Anleitung korrigieren und den Nebenbefund J beheben, ja oder nein. C6 und C7 sind nicht zugeteilt und bleiben liegen.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Befunde aus C5 korrigiert
+
+Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
+- **J:** scripts/ui/guide.gd richtet sich jetzt nur noch nach der tatsächlich geöffneten Chronik, der eigene Tastenabgriff ist entfernt. tests/guide_test.gd rief diesen Abgriff bisher direkt auf. Der Test drückt J nun wirklich und prüft zusätzlich J im Gespräch. Vor der Korrektur schlug genau diese Prüfung fehl, danach 11 von 11 bestanden.
+- **Anleitung:** docs/koop-testen.md nennt Pfeiltasten, Mausrad im Haus, alle Aufgaben von E, Strg nur im Gespräch, den Wortlaut am Brunnen mit und ohne Modell, Eldas Einkauf danach und den Ordner der Vorschau.
+- **Prüfung:** node tools/verify_histral.cjs all 36 von 36.
+- **Offen für Codex:** Die Tastenliste im Pausemenü habe ich nicht angefasst, dort fehlen Pfeiltasten, Linksklick und Esc. Histral-Well.exe enthält die Korrektur an J noch nicht.
+- **Nächster Schritt:** Kein zugeteiltes Paket mehr offen. C6 und C7 brauchen eine eigene Zuteilung.

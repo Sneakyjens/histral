@@ -17,7 +17,9 @@ Die Karte zeigt persönliche Hilfsgänge für Korn und Kräuter sowie Eldas Eink
 
 Mehrere Bewohner können gleichzeitig aufbrechen. Ist Elda bei Mira, wartet Bram mit dem Korn, bis Elda zurück ist. Ein Gespräch mit Elda hält Bram unterwegs nicht auf. Während er wartet, kannst du durch eine eigene Lieferung seinen Weg überflüssig machen. Beide persönlichen Hilfswege haben getrennte Speicherpunkte.
 
-Gegen 13 Uhr holt Mira Wasser, sofern sie gesund und frei ist. Je nach Tagesverlauf kann Elda mitkommen oder Bram prüft seine Waage. Treffen sich Elda und Mira am Brunnen, kannst du draußen in Hörweite ihren kurzen Austausch mitlesen. Pro Spieltag findet dort höchstens ein solches Gespräch statt. Ein geteiltes Brot oder eine Kornspende auf dem Weg zur Mühle kann dabei zur Sprache kommen. Der Austausch besteht aus vorformulierten Sätzen. Für spätere KI-Dialoge erinnern sich nur die beiden Beteiligten daran.
+Gegen 13 Uhr holt Mira Wasser, sofern sie gesund und frei ist. Je nach Tagesverlauf kann Elda mitkommen oder Bram prüft seine Waage. Treffen sich Elda und Mira am Brunnen, kannst du draußen in Hörweite ihren kurzen Austausch mitlesen. Pro Spieltag findet dort höchstens ein solches Gespräch statt. Ein geteiltes Brot oder eine Kornspende auf dem Weg zur Mühle kann dabei zur Sprache kommen. Mit lokalem Modell sprechen beide mit eigenen Worten, ohne Modell mit festen Sätzen. Nur die beiden erinnern sich später daran.
+
+Fehlt Elda das Korn, obwohl sie Holz und genug Münzen hat, kann sie am Brunnen darüber sprechen. Danach entscheidet sie mit lokalem Modell selbst, ob sie bei Bram einen Sack kauft. Dann erscheint „After talking to Mira, Elda plans to fetch grain at the mill.“ Bezahlt wird erst an der Mühle. Ohne Modell geht sie nach dem Gespräch einfach nach Hause.
 
 ## Wenn jemand Fieber hat
 
@@ -54,8 +56,9 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 - Port 7777 (UDP). Im selben WLAN geht auch die lokale IP.
 
 ## Steuerung
-- WASD laufen, rechte Maustaste halten = umsehen, Mausrad = Zoom
-- **E** sprechen (an NPC), **Ctrl halten** = per Mikrofon sprechen, Enter = senden, Esc = schließen
+- WASD oder Pfeiltasten laufen, rechte Maustaste halten = umsehen, Mausrad = Zoom. Im Haus siehst du aus der Ich-Perspektive, dort ändert das Mausrad nur den Abstand für draußen.
+- **E** sprechen, untersuchen und benutzen. Das gilt für Bewohner, Waage, Brunnen, Brennholz und die Arbeitsplätze in den Häusern. Bewohner sprichst du draußen an.
+- Im Gespräch: **Ctrl halten** = per Mikrofon sprechen, sobald du an der Reihe bist. Enter = senden, Esc = schließen
 - **F oder linke Maustaste** = zuschlagen (nicht im Gespräch)
 - **I** öffnet dein Inventar. Wähle eine Ware aus, um Menge, mögliche Käufer und offene Zusagen zu sehen. Bei fehlender Gesundheit kannst du gezielt essen. Auch versprochene Vorräte bleiben nutzbar.
 - **M** öffnet die Karte. Wechsle zwischen Dorf und Tal. Ein Klick auf ein Haus markiert den Eingang, ein Klick ins Gelände setzt eine persönliche Fahne. Die Entfernung ist die Luftlinie. Rechtsklick auf die Karte entfernt die Fahne. Blau markiert Mitspieler, Grün deine Blickrichtung. Das Tal zeigt auch neu entstandene Geländeformen.
@@ -69,6 +72,7 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 - **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **Leertaste** = Ausweichrolle (kurz unverwundbar), **F**/Linksklick = Angriff, **Q** = essen (Brot/Fisch heilen), in der Dorfmitte erholt sich das Leben langsam.
 
 ## Fehler melden
+- Bei der Vorschau mit `override.cfg` liegen beide Ordner stattdessen unter `%APPDATA%\Histral Preview\`.
 - Spielprotokoll des Hosts: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\playtest\` (nur lokal, schick es nur, wenn du willst)
 - Godot-Log: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\logs\`
 - Bitte dazu schreiben: was du getan hast, was du erwartet hast, was passierte.

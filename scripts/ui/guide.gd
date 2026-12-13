@@ -41,14 +41,12 @@ func _ready() -> void:
 	_refresh()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_J:
+func _process(delta: float) -> void:
+	# Entscheidend ist die offene Chronik. J allein öffnet sie im Gespräch nicht.
+	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
+	if not _chronicle_opened and journal != null and journal.visible and journal.get_meta("journal",true):
 		_chronicle_opened = true
 		_refresh()
-
-
-func _process(delta: float) -> void:
 	if not _exchange.is_empty():
 		_listen(delta)
 	_elapsed += delta
@@ -65,9 +63,6 @@ func _process(delta: float) -> void:
 			_last_hint = line
 		_hint.text = line
 		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
-		var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
-		if journal != null and journal.visible and journal.get_meta("journal",true):
-			_chronicle_opened = true
 		var free := (box == null or not box.is_open) and (journal == null or not journal.visible)
 		if free:
 			_hint_age += delta if inside else 0.5
