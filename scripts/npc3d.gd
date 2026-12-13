@@ -68,22 +68,16 @@ func _make_pack() -> void:
 	cloth.roughness = 1.0
 	var cord := StandardMaterial3D.new()
 	cord.albedo_color = Color("673f28")
-	for ring in [[0.11,0.17,0.05,-0.225],[0.17,0.19,0.11,-0.145],[0.19,0.177,0.16,-0.01],[0.177,0.14,0.08,0.11],[0.14,0.057,0.07,0.185],[0.057,0.103,0.075,0.2575]]:
-		var part := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.bottom_radius = ring[0]
-		mesh.top_radius = ring[1]
-		mesh.height = ring[2]
-		mesh.material = cloth
-		mesh.cap_top = false
-		part.mesh = mesh
-		part.position.y = ring[3]
-		part.scale.z = 0.79
-		_grain_pack.add_child(part)
+	for mat in [cloth,cord]:
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sack := MeshInstance3D.new()
+	sack.mesh = _sack_mesh()
+	sack.material_override = cloth
+	_grain_pack.add_child(sack)
 	for y in [0.217,0.229,-0.086,-0.072]:
 		var tie := MeshInstance3D.new()
 		var rope := TorusMesh.new()
-		rope.inner_radius = 0.054 if y>0 else 0.18
+		rope.inner_radius = 0.054 if y>0 else 0.19
 		rope.outer_radius = rope.inner_radius+0.019
 		rope.rings = 24
 		rope.ring_segments = 8
@@ -92,13 +86,73 @@ func _make_pack() -> void:
 		tie.position.y = y
 		tie.scale.z = 0.79
 		_grain_pack.add_child(tie)
-	var straps := preload("res://scripts/art3d/village_mesh.gd").new()
-	# beam zeichnet in der lokalen XY-Ebene, die Gurte verlaufen entlang Z.
-	straps.frame = Transform3D(Basis(Vector3.UP,-PI/2),Vector3.ZERO)
-	for x in [-0.13,0.13]:
-		straps.beam(Vector3(0.07,0.01,x),Vector3(-0.25,0.22,x),0.025,0.04)
-		straps.beam(Vector3(0.05,-0.14,x),Vector3(-0.23,-0.22,x),0.025,0.04)
-	straps.finish(_grain_pack)
+	# Verlauf an Eldas Oberkörper gemessen (Stand und Gang), mit etwa einem Zentimeter Abstand.
+	for side in [-1.0,1.0]:
+		var path: Array[Vector3] = []
+		for p in [Vector3(0.08,1.3,0.2),Vector3(0.095,1.35,0.11),Vector3(0.1,1.385,0.065),Vector3(0.1,1.4,0.02),Vector3(0.1,1.39,-0.025),
+			Vector3(0.1,1.35,-0.058),Vector3(0.1,1.31,-0.08),Vector3(0.1,1.26,-0.093),Vector3(0.102,1.205,-0.092),Vector3(0.112,1.15,-0.062),
+			Vector3(0.132,1.105,-0.015),Vector3(0.139,1.075,0.04),Vector3(0.125,1.055,0.1),Vector3(0.1,1.04,0.18)]:
+			path.append(Vector3(p.x*side,p.y,p.z)-_grain_pack.position)
+		var strap := MeshInstance3D.new()
+		strap.mesh = _strap_mesh(path)
+		strap.material_override = cord
+		_grain_pack.add_child(strap)
+
+
+## Ein Stück Tuch: unten schwer, oben gerafft, zum Rücken hin flach.
+static func _sack_mesh() -> ArrayMesh:
+	var profile := [Vector2(0.0,-0.236),Vector2(0.09,-0.232),Vector2(0.15,-0.207),Vector2(0.186,-0.15),Vector2(0.187,-0.079),Vector2(0.197,-0.02),
+		Vector2(0.186,0.055),Vector2(0.155,0.12),Vector2(0.105,0.172),Vector2(0.064,0.205),Vector2(0.053,0.223),Vector2(0.066,0.243),Vector2(0.088,0.268),Vector2(0.1,0.288)]
+	var rows := (profile.size()-1)*3
+	var turns := 48
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in rows+1:
+		var i := mini(row/3,profile.size()-2)
+		var at: Vector2 = profile[i].cubic_interpolate(profile[i+1],profile[maxi(i-1,0)],profile[mini(i+2,profile.size()-1)],row/3.0-i)
+		# Falten laufen zur Schnur hin zusammen, der Bauch bleibt nur leicht uneben.
+		var gather := smoothstep(0.03,0.19,at.y)
+		for turn in turns+1:
+			var angle := TAU*(turn%turns)/turns
+			var fold := 0.012*sin(2*angle+at.y*9)+0.014*sin(5*angle+1.3)+gather*0.085*sin(11*angle+0.6*sin(3*angle))
+			var radius := maxf(at.x,0)*(1+fold)
+			var z := cos(angle)*radius
+			var sag := 0.014*sin(3*angle+0.8)*smoothstep(0.23,0.29,at.y)
+			st.add_vertex(Vector3(sin(angle)*radius,at.y+sag,z*(0.8 if z>0 else 0.58)))
+	for row in rows:
+		for turn in turns:
+			var a := row*(turns+1)+turn
+			var b := a+turns+1
+			for index in [a,b,a+1,a+1,b,b+1]:
+				st.add_index(index)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _strap_mesh(points: Array[Vector3]) -> ArrayMesh:
+	var line: Array[Vector3] = []
+	for i in points.size()-1:
+		for part in 4:
+			line.append(points[i].cubic_interpolate(points[i+1],points[maxi(i-1,0)],points[mini(i+2,points.size()-1)],part/4.0))
+	line.append(points.back())
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rings := []
+	for i in line.size():
+		var along := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
+		# Die flache Seite liegt am Körper, dessen Mitte vor dem Sack liegt.
+		var out := (line[i]-Vector3(line[i].x*0.5,0.03,-0.209)).slide(along).normalized()
+		var wide := along.cross(out)*0.018
+		out *= 0.006
+		rings.append([line[i]-wide-out,line[i]-wide+out,line[i]+wide+out,line[i]+wide-out])
+	for i in rings.size()-1:
+		for k in 4:
+			var n := (k+1)%4
+			for v in [rings[i][k],rings[i+1][k],rings[i][n],rings[i][n],rings[i+1][k],rings[i+1][n]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
 
 
 func set_errand(title: String, moving: bool, yaw: float) -> void:

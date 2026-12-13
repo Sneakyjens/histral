@@ -218,3 +218,17 @@ Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd,
 - Aus der vorigen Übergabe weiter offen: Neustart während Eldas Einkauf, Tragegurte aus mehreren Blickwinkeln (V2).
 
 **Nächster Schritt:** V2 (Tragebild), danach der Neustart während Eldas Einkauf. Über docs/brunnen-folgen.md entscheidet der Nutzer oder Codex.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Karte V2 (Tragebild) zur Prüfung
+
+**Basis** 514be9d, sauber. Der Nutzer hat V2 freigegeben.
+**Dateien:** scripts/npc3d.gd (nur _make_pack und zwei neue Hilfsfunktionen für Sack und Gurt), tests/screenshot_firewood.gd (neuer Abschnitt _pack; `-- pack` zeigt nur das Tragebild, `-- pack dusk` in der Dämmerung).
+
+**Ausgangsbefund:** Der Sack sah mit harten Kanten wie ein Tonkrug aus. Die Gurte waren vier gerade Stäbe, die durch die Schulter stachen und von vorn kaum zu sehen waren.
+**Änderung:** Weicher Stoffsack mit Falten zur Schnur, flach am Rücken. Zwei Gurte führen über die Schulter, die Brust entlang und unter dem Arm zurück. Der Verlauf folgt den gemessenen sichtbaren Flächen in Stand und Gang. Farben, Lage des Sacks, Animationen, Spielkamera und Schilder sind unverändert. Eine Knochenbindung war nicht nötig.
+
+**Bilder** 1280 × 720 in build/Histral-Preview: before_v2 (vorher), v2_tag (nachher, 10 Uhr, dazu dusk_back um 19:30). Je hinten, seitlich und vorn, vor der Zahlung, auf dem Rückweg, im Gespräch, nach der Ankunft. Beobachtet: vor der Zahlung kein Sack, danach aus allen Winkeln erkennbar, im Gespräch gleicher Sitz nach der Drehung, nach der Ankunft verschwunden.
+**Tests:** Der ganze Bildtest ohne Fehler, darin drei Prüfungen zur Sichtbarkeit PASS. `node tools/verify_histral.cjs all` 35 von 35. coop3d_test Host und Gast 0 Fehler.
+
+**Offen:** Die Gurte sind an Eldas Figur angepasst. Für andere Träger müssten sie neu vermessen werden. Bewegung nur in Einzelbildern beurteilt, nicht im laufenden Spiel. Der Kornsack neben der Waage hat noch die alte Krugform, er gehörte nicht zur Karte. Windows-Vorschau nicht neu gebaut.
+**Nächster Schritt:** V3, Neustart während Eldas Einkauf mit echtem Beenden und Laden, danach gemeinsamer Rückweg mit beiden verbundenen Spielern.
