@@ -2,8 +2,8 @@
 	"know_valley": {
 		"giver": "elda",
 		"title": "Know the valley",
-		"offer": "You would like this newcomer to get to know your neighbours. Ask them to go and say hello to Mira and to Bram.",
-		"open": "You are waiting for the newcomer to say hello to Mira and to Bram.",
+		"offer": "You could use a second opinion on your light sack of grain. Ask if the visitor can talk to Mira and Bram about it.",
+		"open": "You'd like to hear what Mira and Bram think about the missing grain. If asked why, you could carry this sack with one hand instead of two.",
 		"thanks": "The newcomer has met Mira and Bram, as you asked. Thank them kindly.",
 		"requires": [],
 		"goals": [
@@ -15,7 +15,7 @@
 			{"npc": "elda", "key": "trust", "delta": 10}
 		],
 		"reward_coins": 5,
-		"summary": "Meet Mira and Bram for Elda."
+		"summary": "Meet Mira and Bram. Why was Elda’s grain sack light?"
 	},
 	"set_it_right": {
 		"giver": "elda",

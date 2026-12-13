@@ -37,13 +37,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if plain:
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		modulate = Color(1, 1, 1, 0.6)
+		modulate = Color.WHITE
 	else:
 		add_theme_stylebox_override("panel", panel_style(frame_alpha))
 	_label.add_theme_font_size_override("font_size", _font_size)
 	_label.add_theme_color_override("font_color", _color)
-	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	_label.add_theme_constant_override("outline_size", 2)
+	_label.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02, 0.9))
+	_label.add_theme_constant_override("outline_size", 5 if plain else 2)
 	_label.horizontal_alignment = _align
 	if _min_width > 0.0:
 		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -78,7 +78,10 @@ func place(preset: Control.LayoutPreset, margin: Vector2) -> void:
 
 
 static func panel_style(alpha := 0.82) -> StyleBox:
-	var box := UiTheme.frame(UiTheme.INK, alpha, 6)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(UiTheme.INK, alpha)
+	box.border_width_left = 2
+	box.border_color = UiTheme.BRONZE
 	box.set_content_margin_all(14)
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8

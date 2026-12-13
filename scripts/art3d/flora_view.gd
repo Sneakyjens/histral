@@ -3,17 +3,17 @@ extends Node3D
 ## Zeigt die Bäume aus World.state.flora (Ecology). Wachstum: Größe folgt Stufe und Alter.
 ## Nur Darstellung; Stämme werden fest (Kollision, Wolfs-Hindernis), sobald der Baum jung ist (Stufe 2).
 
-const NATURE_DIR := "res://assets/nature/%s.gltf"
-const MODELS := [["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"], ["Pine_1", "Pine_2", "Pine_3", "Pine_4"], ["CommonTree_5", "CommonTree_2"]]  # TwistedTree hat rote Laubtextur, passt nicht zur Palette
+const Woodland := preload("res://scripts/art3d/woodland.gd")
 const STAGE_SCALE := [0.10, 0.28, 0.55, 0.85, 1.0, 1.1]  # Größe je Stufe (letzter Wert = Obergrenze für Stufe 4)
 
-static var _soft_cache: Dictionary = {}
+
 
 var _nodes: Dictionary = {}  # id -> Node3D
 var _solid: Dictionary = {}  # id -> true, wenn Stamm schon fest
 var _parts: Dictionary = {}  # id -> [Kollisionskörper], zum Entfernen
 var _dead: Dictionary = {}  # id -> true, wenn schon als toter Stamm gezeigt
 var _day_ticks := 36
+var _seed_in_view := -1
 
 
 func _ready() -> void:
@@ -23,6 +23,10 @@ func _ready() -> void:
 
 
 func _sync() -> void:
+	if _seed_in_view != World.state.seed:
+		for old_id: int in _nodes.keys():
+			_remove(old_id)
+		_seed_in_view = World.state.seed
 	var present := {}
 	for tree: Dictionary in World.state.flora:
 		present[int(tree["id"])] = true
@@ -40,14 +44,8 @@ func _sync() -> void:
 
 
 func _spawn(tree: Dictionary) -> Node3D:
-	var variants: Array = MODELS[clampi(int(tree["sp"]), 0, MODELS.size() - 1)]
-	var path := NATURE_DIR % variants[int(tree["id"]) % variants.size()]
-	if not ResourceLoader.exists(path):
-		return null
 	var node := Node3D.new()
-	var model := (load(path) as PackedScene).instantiate() as Node3D
-	_soften(model)
-	node.add_child(model)
+	node.add_child(Woodland.make(int(tree["sp"]),int(tree["id"])))
 	var x := int(tree["x"]) / 10.0
 	var z := int(tree["z"]) / 10.0
 	node.position = Vector3(x, Terrain3D.height(x, z), z)
@@ -61,6 +59,8 @@ func _apply(node: Node3D, tree: Dictionary, id: int) -> void:
 		if not _dead.has(id):
 			_dead[id] = true
 			_become_dead(node)
+			if _parts.has(id) and _parts[id].size() == 2:
+				_parts[id].pop_back().queue_free()
 		return
 	var age := int(tree["age"])
 	var stage := Ecology.stage_of(age, _day_ticks)
@@ -96,33 +96,11 @@ func _make_solid(node: Node3D) -> Array:
 	return [body, crown]
 
 
-## Laub von beiden Seiten und weich beleuchtet; je Original-Material nur eine Kopie
-func _soften(root: Node) -> void:
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mesh := (node as MeshInstance3D).mesh
-		if mesh == null:
-			continue
-		for surface in mesh.get_surface_count():
-			var material := mesh.surface_get_material(surface) as StandardMaterial3D
-			if material == null:
-				continue
-			if not _soft_cache.has(material):
-				var copy := material.duplicate() as StandardMaterial3D
-				copy.cull_mode = BaseMaterial3D.CULL_DISABLED
-				if "Leaves" in str(material.resource_name):
-					copy.vertex_color_use_as_albedo = false  # Art-Bible: einheitlich gruenes Laub, kein Herbstrot aus den Vertexfarben
-				copy.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-				_soft_cache[material] = copy
-			(node as MeshInstance3D).set_surface_override_material(surface, _soft_cache[material])
-
-
 ## Toter Stamm: Laubmodell durch kahlen Stamm ersetzen, Krone nicht mehr als Kamerahindernis
 func _become_dead(node: Node3D) -> void:
 	for child in node.get_children():
 		child.queue_free()
-	var path := NATURE_DIR % "DeadTree_1"
-	if ResourceLoader.exists(path):
-		node.add_child((load(path) as PackedScene).instantiate())
+	preload("res://scripts/art3d/village_mesh.gd").prop(node,"tree_stump_01",Vector3.ZERO,0,1.3)
 
 
 func _remove(id: int) -> void:

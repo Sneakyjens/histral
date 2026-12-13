@@ -53,7 +53,7 @@ func _ready() -> void:
 	_check("returning materializes again in the same slot with saved hp", bridge.live_count() == 1 and sim.enemies.size() == 1 and sim.enemies[0]["hp"] == 12)
 
 	# Töten: Bestand verliert den Wolf, kein Respawn
-	sim.enemy_died.connect(func(id: int, _k: String, _l: int) -> void: bridge.on_enemy_died(id))
+	sim.enemy_died.connect(bridge.on_enemy_died.unbind(2))
 	var wolves_before := state.wolves.size()
 	sim.enemies[0]["pos"] = Vector3(30.0, 0.0, 9.0)
 	sim.set_player("p1", Vector3(30, 0, 10), 0.0)

@@ -11,12 +11,16 @@ func _check(label: String, condition: bool) -> void:
 
 
 func _ready() -> void:
+	# Ohne Fenster setzt Godot den Viewport auf 64 × 64.
+	get_viewport().size = Vector2i(1280, 720)
 	World.reset()
 	var scene: Node = load("res://scenes/main3d.tscn").instantiate()
 	add_child(scene)
 	await get_tree().create_timer(0.6).timeout
 	var guide := scene.get_node("HUD").get_children().filter(func(n: Node) -> bool: return n is Guide)[0] as Guide
 	_check("guide: first hint names a villager and a distance", guide.hint_text().begins_with("Walk to") and guide.hint_text().contains(" m)"))
+	var screen := get_viewport().get_visible_rect()
+	_check("guide: first hint is on screen", guide._hint.is_visible_in_tree() and screen.encloses(guide._hint.get_global_rect()))
 	World.apply("p1", {"cmd": "begin_encounter", "npc": "elda"})
 	_check("guide: after the greeting it explains speaking", guide.hint_text().contains("Ctrl"))
 	World.apply("p1", {"cmd": "note_said", "npc": "elda", "said": "Hello there."})
@@ -32,9 +36,12 @@ func _ready() -> void:
 	World.quest_text("p1", "elda")
 	await get_tree().process_frame
 	var quests_label: HudLabel = guide._quests
+	_check("tracker: task is on screen", quests_label.is_visible_in_tree() and screen.encloses(quests_label.get_global_rect()))
 	_check("tracker: active task is listed", quests_label.text.contains("Meet Mira and Bram"))
 	var npcs := get_tree().get_nodes_in_group("npcs")
 	_check("npcs: three villagers are in the group", npcs.size() == 3)
 	World.reset()
+	scene.queue_free()
+	await get_tree().create_timer(0.25).timeout
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

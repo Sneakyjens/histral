@@ -56,5 +56,7 @@ func _ready() -> void:
 	await get_tree().create_timer(2.0).timeout
 	_check("player woke up in the village", player.global_position.distance_to(Vector3(0, 0, 3)) < 1.0)
 	_check("health restored", combat.sim.hp_of("p1") == 50)
+	scene.queue_free()
+	await get_tree().create_timer(0.25).timeout
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

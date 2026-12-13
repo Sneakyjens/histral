@@ -84,6 +84,9 @@ func warm_up() -> void:
 	_warming = true
 	# Ohne "messages" lädt Ollama das Modell nur
 	var body := {"model": str(settings.get("model", "")), "keep_alive": keep_alive, "stream": false}
+	# Mit demselben Kontext wie im Gespräch laden, sonst muss das Modell erneut starten.
+	if settings.has("num_ctx"):
+		body["options"] = {"num_ctx": int(settings["num_ctx"])}
 	await _http("/api/chat", HTTPClient.METHOD_POST, body, warmup_timeout_sec)
 	_warming = false
 	warm_up_finished.emit()

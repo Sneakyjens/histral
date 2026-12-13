@@ -9,6 +9,7 @@ signal player_joined(peer_id: int, player_id: String, player_name: String)
 signal player_left(peer_id: int)
 signal connected_to_host
 signal connection_failed
+signal work_reply(station: String, line: String)
 
 enum Role { OFFLINE, HOST, CLIENT }
 
@@ -16,7 +17,7 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = ["give", "use"]  # Handel mit NPCs läuft über das Gespräch (Host)
+const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work"]
 
 var _snapshot_queued := false
 var role := Role.OFFLINE
@@ -29,8 +30,16 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(func() -> void: _reset(); connection_failed.emit())
-	multiplayer.server_disconnected.connect(func() -> void: leave())
+	multiplayer.server_disconnected.connect(_host_left)
 	World.changed.connect(_broadcast_snapshot)
+	World.game_reset.connect(func() -> void: _sessions.clear())
+
+
+func _host_left() -> void:
+	leave()
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path == "res://scenes/main3d.tscn":
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 
 func is_online() -> bool:
@@ -86,10 +95,14 @@ func leave() -> void:
 
 
 func _reset() -> void:
-	if role == Role.CLIENT:
-		World.set_follower(false)
+	var was_client := role == Role.CLIENT
 	role = Role.OFFLINE
 	players.clear()
+	_sessions.clear()
+	_last_talk_msec.clear()
+	_transcribing.clear()
+	if was_client:
+		World.set_follower(false)
 
 
 ## Befehl des lokalen Spielers an die Welt. Solo und Host gehen direkt in World.apply,
@@ -111,7 +124,28 @@ func _rpc_command(cmd: Dictionary) -> void:
 		return
 	if name == "give" and not _valid_give(cmd):
 		return
-	World.apply(player_id_of(multiplayer.get_remote_sender_id()), cmd)
+	var peer := multiplayer.get_remote_sender_id()
+	if name == "work":
+		var sync := get_tree().get_first_node_in_group("player_sync")
+		var remote = sync.remote_player(peer) if sync != null else null
+		var station := str(cmd.get("station", ""))
+		var nearby := false
+		if remote != null:
+			for room in get_tree().get_nodes_in_group("village_rooms"):
+				if room.shop == station and room.contains(remote.target_position) and room.in_reach(remote.target_position, 0.45):
+					nearby = true
+					break
+		if not nearby:
+			_work_reply.rpc_id(peer, station, "Step closer and try again.")
+			return
+	var result := World.apply(player_id_of(peer), cmd)
+	if name == "work":
+		_work_reply.rpc_id(peer, str(cmd.get("station", "")), str(result.get("text", "")))
+
+
+@rpc("authority", "reliable")
+func _work_reply(station: String, line: String) -> void:
+	work_reply.emit(station, line)
 
 
 @rpc("any_peer", "reliable")
@@ -165,6 +199,12 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	if role == Role.HOST:
+		var id := player_id_of(peer_id)
+		World.state.players.erase(id)
+		for npc: String in World.content.npcs:
+			_sessions.erase("%d:%s" % [peer_id, npc])
+		_last_talk_msec.erase(peer_id)
+		_transcribing.erase(peer_id)
 		players.erase(peer_id)
 		_rpc_players.rpc(players)
 	player_left.emit(peer_id)
@@ -242,11 +282,13 @@ func _rpc_talk_say(npc: String, text: String) -> void:
 
 func _answer(peer_id: int, session: NpcSession, text: String) -> void:
 	var reply: Dictionary = await session.reply_to(text)
+	if reply.get("discard", false) or not players.has(peer_id):
+		return
 	reply["npc"] = session.profile.id
 	if players.has(peer_id):
 		_rpc_talk_reply.rpc_id(peer_id, reply)
 		_speak_to(peer_id, session.profile.voice, str(reply["say"]))
-	if text != NpcSession.GREETING:
+	if text != NpcSession.GREETING and not reply.get("withdrawn", false):
 		await session.listen_for_rumor(text)
 
 
@@ -336,7 +378,7 @@ func _rpc_heard(ok: bool, text: String, reason: String) -> void:
 
 ## Host: Satz für Satz sprechen und zum Spieler schicken (Satz 1 läuft, während Satz 2 entsteht)
 func _speak_to(peer_id: int, voice_name: String, text: String) -> void:
-	for sentence in TextToSpeech.split_sentences(text):
+	for sentence in TextToSpeech.speech_units(text):
 		var request := TtsRequest.new()
 		request.text = sentence
 		request.voice = voice_name

@@ -5,45 +5,73 @@ extends RefCounted
 
 const NUMBER_WORDS := {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
+# Verb und Ware müssen zusammengehören. Bei unklarer Menge oder mehreren
+# Artikeln ändert das Gespräch den Beutel nicht.
+const POLITE := "^(?:please |yes |okay |ok |hey |thanks |dear |mira |bram |elda )*"
+const REQUEST := "(?:(?:can|could|may|shall) (?:i|we) |(?:can|could|would) you |(?:i|we) (?:would |d )like to |(?:i|we) (?:want to |wanna |will |ll )?)?(?:please )?(buy|purchase|sell|give|gift|present|take|grab) "
+const ORDER := "(?:(?:i|we) (?:want|need|wanna|would like|d like|ll have)|(?:can|could|may) (?:i|we) (?:please )?(?:get|have)|let me (?:get|have)) "
+const QUESTION := "^(?:how much(?: for| is| are)?|do you sell|do you have|what s the price of|what is the price of) "
+const COUNT := "(?:(a couple of|a dozen|a|an|some|the|one|two|three|four|five|six|seven|eight|nine|ten|\\d+) )?"
+const PRODUCT := "(?:(?:balls?|bundles?|loaves|loaf|sacks?) of )?(?:smoked |iron |leather )?([a-z]+)"
+const ENDING := "(?: please| thanks| from you| to you| as a gift| for me| cheaper| for a discount| at a discount)*$"
 
-## Gibt {"deal": "buy"|"sell"|"gift", "item", "quantity", "haggle"} oder {} zurück ("give me ..." ist kein Geschenk).
+
+static func declined(words: PackedStringArray) -> bool:
+	for word in words:
+		if word in ["no", "not", "never", "don", "dont", "won", "wont", "wouldn", "wouldnt", "cant", "t", "cannot", "without", "if", "zero", "cancel", "maybe", "instead", "unless", "or"]:
+			return true
+		if word.is_valid_int() and int(word) < 1:
+			return true
+	return false
+
+
 static func parse(content: WorldContent, message: String) -> Dictionary:
 	var words := _words(message)
-	var deal := ""
-	var at := -1
-	var haggle := false
-	for word in words:
-		if word in ["cheaper", "discount", "haggle", "bargain", "reduce", "lower"]:
-			haggle = true
-	# Geschenk hat Vorrang: "I want to give you bread" ist kein Kauf
-	for i in words.size():
-		if words[i] in ["give", "gift", "present"] and deal.is_empty() and not (i + 1 < words.size() and words[i + 1] in ["me", "us"]):
-			deal = "gift"
-			at = i
-		if not deal.is_empty():
-			continue
-		var next := words[i + 1] if i + 1 < words.size() else ""
-		var before := words[i - 1] if i > 0 else ""
-		if words[i] in ["want", "need", "like", "wanna"] and (words.has("sell") and next != "me" or _has_gift_verb(words)):
-			continue  # "I want to sell wool": das Verb sell entscheidet
-		if words[i] in ["buy", "purchase", "take", "get", "want", "need", "like", "wanna", "grab"]:
-			deal = "buy"
-			at = i
-		elif words[i] == "have" and before in ["i", "ll", "me", "we"]:
-			deal = "buy"  # "can I have", "I'll have", "let me have"
-			at = i
-		elif words[i] == "give" and next in ["me", "us"]:
-			deal = "buy"  # "give me two loaves"
-			at = i
-		elif words[i] == "sell":
-			deal = "buy" if next in ["me", "us"] else "sell"  # "sell me a sword" = der Spieler kauft
-			at = i
-	if deal.is_empty():
+	var phrase := " ".join(words)
+	if declined(words) or message.contains("-") or RegEx.create_from_string("\\d[.,]\\d").search(message) != null:
 		return {}
-	for i in range(at + 1, words.size()):
-		for item: String in content.items["items"]:
-			if words[i] in content.items["items"][item]["words"]:
-				return {"deal": deal, "item": item, "quantity": _quantity(words, at + 1, i), "haggle": haggle and deal == "buy"}
+	var request := RegEx.create_from_string(POLITE + REQUEST).search(phrase)
+	var deal := "buy"
+	if request != null:
+		var verb := request.get_string(1)
+		phrase = phrase.substr(request.get_end())
+		var for_me := phrase.begins_with("me ") or phrase.begins_with("us ")
+		if verb in ["give", "gift", "present"] and not for_me:
+			deal = "gift"
+		elif verb == "sell" and not for_me:
+			deal = "sell"
+		phrase = phrase.trim_prefix("me ").trim_prefix("us ").trim_prefix("you ")
+	else:
+		var order := RegEx.create_from_string(POLITE + ORDER).search(phrase)
+		if order == null:
+			return {}
+		phrase = phrase.substr(order.get_end())
+	return _product(content, phrase, deal)
+
+
+## Ein konkreter Artikel ohne Kaufverb ist erst eine Preisanfrage.
+static func inquiry(content: WorldContent, message: String) -> Dictionary:
+	var words := _words(message)
+	if declined(words) or message.contains("-"):
+		return {}
+	var phrase := RegEx.create_from_string(QUESTION).sub(" ".join(words), "")
+	return _product(content, phrase, "buy")
+
+
+static func _product(content: WorldContent, phrase: String, deal: String) -> Dictionary:
+	var order := RegEx.create_from_string("^" + COUNT + PRODUCT + ENDING).search(phrase)
+	if order == null:
+		return {}
+	var count := order.get_string(1)
+	var quantity := int(count) if count.is_valid_int() else int(NUMBER_WORDS.get(count, 1))
+	if count == "a couple of":
+		quantity = 2
+	elif count == "a dozen":
+		quantity = 12
+	for item: String in content.items["items"]:
+		if order.get_string(2) in content.items["items"][item]["words"]:
+			var haggle := deal == "buy" and (phrase.contains("cheaper") or phrase.contains("discount"))
+			return {"deal": deal, "item": item, "quantity": quantity, "haggle": haggle}
 	return {}
 
 
@@ -70,10 +98,3 @@ static func _words(message: String) -> PackedStringArray:
 	for ch in message.to_lower():
 		clean += ch if ch.unicode_at(0) < 128 and (ch >= "a" and ch <= "z" or ch >= "0" and ch <= "9") else " "
 	return clean.split(" ", false)
-
-
-static func _has_gift_verb(words: PackedStringArray) -> bool:
-	for i in words.size():
-		if words[i] in ["give", "gift", "present"] and not (i + 1 < words.size() and words[i + 1] in ["me", "us"]):
-			return true
-	return false

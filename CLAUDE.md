@@ -1,12 +1,16 @@
-# Projekt: „Das Tal, das sich erinnert“ (Arbeitstitel)
+# Histral · The Valley That Remembers
 
-KI-gestütztes 2D-Spiel (3D-Probelauf läuft) mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
+**Arbeitsstand 13.12.2026** · Zuerst [Umsetzungsplan](docs/studio-plan.md) und das Ende von [HANDOFF.md](HANDOFF.md) lesen. Für die Zusammenarbeit hat der aktuelle Auftrag des Entwicklers Vorrang. Claude übernimmt nur ausdrücklich zugeteilte, kleine und vollständig spezifizierte Aufgaben. Codex entscheidet über Richtung, Gestaltung, Spielregeln und Integration. Bei widersprüchlicher Historie gilt der aktuelle Auftrag. Ohne aktives Paket keine selbstständige Fortsetzung der alten Roadmap.
+
+Gemeinsame Übergabe mit Codex in [HANDOFF.md](HANDOFF.md). Vor der Arbeit die aktuellen Einträge und den Git-Stand lesen. Eigene Befunde und Antworten dort unten ergänzen.
+
+Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
 - Konzept, Architektur, Risiken: [docs/konzept.md](docs/konzept.md)
 - Fahrplan: [docs/fahrplan.md](docs/fahrplan.md)
 
 ## Rahmen
 - Solo-Entwickler, ~8 Std./Woche, hat Programmiererfahrung, kennt Git/GitHub
-- Godot 4, GDScript, 2D Draufsicht
+- Godot 4.7.2, GDScript, Forward+, Hauptmenü und scenes/main3d.tscn. 2D ist historisch.
 - Spiel-KI lokal (Ollama in Entwicklung), Sprache rein/raus (Speech-to-Text, Text-to-Speech)
 - Entwickler-PC: RTX 5070 (12 GB VRAM)
 - Claude-Abo: Pro → sparsam mit Volumen
@@ -18,17 +22,17 @@ KI-gestütztes 2D-Spiel (3D-Probelauf läuft) mit lebendiger, sprachgesteuerter 
 - Nur Modelle/Assets mit kommerziell nutzbarer Lizenz
 
 ## Wie Claude hier arbeiten soll
-- Claude schreibt größere Teile selbst; Code-Details nur bei Bedarf erklären
+- Claude bearbeitet genau ein freigegebenes Paket. Bei fehlender Vorgabe Befund in HANDOFF.md ergänzen.
 - **Vor jedem Feature:** kurz in Stichpunkten *was* gebaut wird, *warum*, und wie die Teile zusammenhängen – ich will immer das Konzept verstehen
 - Ein Feature pro Sitzung, danach ist das Spiel lauffähig
 - Kleine, klar getrennte Dateien
 - Immer sagen, wie ich es in Godot teste
 - Antworten kurz, in Stichpunkten
 - Modellwahl: Sonnet für normale Sitzungen, Opus für knifflige Fehler
-- **Agent `architect`** (Opus, nur lesend + Web-Recherche, `.claude/agents/architect.md`): nur für grundlegende Architekturentscheidungen aufrufen (KI-Schnittstelle, Modell/Lizenz, Ereignis-/Gerüchtesystem, Gedächtnis, Speichern, Server-Tauglichkeit). Liefert eine Entscheidungsvorlage; Hauptsitzung setzt um und trägt Ergebnis in `docs/konzept.md` ein. Sonst keine Subagenten (Pro-Volumen)
-- Am Ende jeder Sitzung „Aktueller Stand“ aktualisieren und committen
+- Keine weiteren Agenten im Rahmen der Übergabe beauftragen.
+- Abschlussbericht in HANDOFF.md ergänzen. Kein Commit und kein Push ohne ausdrücklichen Auftrag.
 
-## Aktueller Stand
+## Entwicklungsgeschichte bis 12.12.2026 (einzelne Angaben sind überholt)
 - Konzept und Fahrplan überarbeitet (Sprache als Kern, KI-Steckdose, Wow-Moment-Prototyp)
 - Doku nach docs/ ausgelagert
 - Godot 4.7.2 installiert (winget), leeres Projekt startet (`scenes/main.tscn`)

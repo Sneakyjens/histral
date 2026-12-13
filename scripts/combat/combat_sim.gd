@@ -159,13 +159,19 @@ func _nearest_target(enemy: Dictionary, aggro: float) -> String:
 		var pos: Vector3 = players[id]["pos"]
 		if Vector2(pos.x, pos.z).length() < float(config["safe_radius"]):
 			continue
-		if (pos - enemy["home"]).length() > float(kind["leash"]):
+		if _ground_distance(pos, enemy["home"]) > float(kind["leash"]):
 			continue
-		var distance: float = (pos - enemy["pos"]).length()
+		var distance := _ground_distance(pos, enemy["pos"])
 		if distance < best_distance:
 			best = id
 			best_distance = distance
 	return best
+
+
+## Die Simulation setzt die Wölfe auf y=0. Erst die Ansicht fügt die
+## Geländehöhe hinzu. Alle Reichweiten gelten daher in der Bodenebene.
+static func _ground_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _hurt_player(player_id: String, damage: int) -> void:
@@ -212,7 +218,7 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 	var target_id: String = enemy["target"]
 	if not players.has(target_id):
 		return
-	var distance: float = ((players[target_id]["pos"] as Vector3) - (enemy["pos"] as Vector3)).length()
+	var distance := _ground_distance(players[target_id]["pos"], enemy["pos"])
 	if distance <= float(kind["range"]) * float(kind["reach_factor"]):
 		_hurt_player(target_id, int(kind["damage"]))
 

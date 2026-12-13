@@ -14,6 +14,10 @@ const VERBS := ["bring", "get", "fetch", "deliver", "return", "back"]
 ## Erkennt "I promise to bring you bread" / "I'll bring you two fish tomorrow". Gibt {item, quantity} oder {}.
 static func parse(content: WorldContent, message: String) -> Dictionary:
 	var words := TradeParser.words_of(message)
+	if TradeParser.declined(words) or message.strip_edges().ends_with("?"):
+		return {}
+	if RegEx.create_from_string("^(?:yes |okay |ok )?(?:i|we) (?:promise|ll|will|shall|swear) ").search(" ".join(words)) == null:
+		return {}
 	var has_promise := false
 	var has_verb := false
 	for w in words:

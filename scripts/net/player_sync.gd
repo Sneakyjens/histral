@@ -12,6 +12,7 @@ var _since_send := 0.0
 
 
 func _ready() -> void:
+	add_to_group("player_sync")
 	Net.player_left.connect(_remove)
 
 
@@ -25,7 +26,7 @@ func remote_player(peer_id: int) -> RemotePlayer3D:
 
 func _process(delta: float) -> void:
 	_prune()
-	if not Net.is_online():
+	if not Net.is_online() or multiplayer.multiplayer_peer == null or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	_since_send += delta
 	if _since_send < SEND_INTERVAL:
@@ -71,6 +72,7 @@ func _show(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
 		remote = RemotePlayer3D.new()
 		remote.target_position = pos
 		add_child(remote)
+		remote.add_to_group("remote_avatar")
 		remote.position = pos
 		_remote[peer_id] = remote
 	remote.set_player_name(str(Net.players.get(peer_id, {}).get("name", "Player")))

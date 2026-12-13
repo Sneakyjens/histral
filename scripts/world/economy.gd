@@ -90,6 +90,9 @@ static func _consume(state: WorldState, npc: String, needs: Dictionary) -> bool:
 
 static func _ensure(state: WorldState, content: WorldContent, npc: String) -> void:
 	if state.stocks.has(npc):
+		# Ältere Spielstände haben noch keine Kräuter im Gasthaus.
+		if npc == "mira" and not state.stocks[npc].has("herbs"):
+			state.stocks[npc]["herbs"] = int(_shop(content, npc)["stock"]["herbs"]["start"])
 		return
 	var shop := _shop(content, npc)
 	var items := {}

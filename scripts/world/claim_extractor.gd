@@ -12,6 +12,13 @@ static func extract(text_gen: TextGen, content: WorldContent, message: String, m
 	var candidates := ClaimValidator.candidates(content, message, listener)
 	if candidates.is_empty():
 		return {}
+	# Ein ausdrücklicher Widerruf in derselben Äußerung unterdrückt den Vorwurf.
+	if RegEx.create_from_string("(?i)[.!;,]\\s*(?:actually[ ,]+)?no[ ,]+(?:he|she|they) (?:did not|didn't|doesn't|does not)[.!]*\\s*$").search(message) != null:
+		return {}
+	# Die im Tagebuch vorgeschlagene Richtigstellung ist eindeutig.
+	var clear_defence := "(?i)^\\s*[a-z'-]+(?: is|'s) (?:really )?honest[.!]*\\s*$|^[^.!?;]+,\\s*i never (?:get|got) short[ -]changed there[.!]*\\s*$"
+	if candidates.size() == 1 and RegEx.create_from_string(clear_defence).search(message) != null and candidates[0]["negated"]:
+		return ClaimValidator.validate(content, message, candidates[0], listener)
 	# Direkter Vorwurf ("You cheat!"): eindeutig, braucht kein Modell
 	for candidate: Dictionary in candidates:
 		if candidate["subject"] == listener and ClaimValidator.is_direct(content, message, candidate["predicate"]):

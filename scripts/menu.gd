@@ -12,64 +12,125 @@ var _status := Label.new()
 var _buttons: Array[Button] = []
 var _settings := ConfigFile.new()
 var _joining := false
+var _main := VBoxContainer.new()
+var _setup := VBoxContainer.new()
+var _address_row: HBoxContainer
+var _start: Button
+var _as_host := false
+var _attempt := 0
 
 
 func _ready() -> void:
-	_settings.load(SETTINGS_PATH)
+	World.set_in_menu(true)
+	if not AI.preview:
+		_settings.load(SETTINGS_PATH)
 	_build_backdrop()
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	column.offset_left = 110.0
-	column.offset_right = 560.0
+	column.offset_right = 594.0
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
-	var kicker := Label.new()
-	kicker.text = "THE VALLEY THAT"
-	kicker.theme_type_variation = "VoiceLabel"
-	kicker.add_theme_font_size_override("font_size", 24)
-	kicker.add_theme_color_override("font_color", UiTheme.AMBER)
-	kicker.add_theme_constant_override("outline_size", 4)
-	column.add_child(kicker)
 	var title := Label.new()
-	title.text = "Remembers"
+	title.text = "HISTRAL"
 	title.theme_type_variation = "TitleLabel"
-	title.add_theme_font_size_override("font_size", 92)
+	title.add_theme_font_size_override("font_size", 96)
+	title.add_theme_constant_override("outline_size", 1)
+	var lettering := FontVariation.new()
+	lettering.base_font = load(UiTheme.FONT_VOICE)
+	lettering.spacing_glyph = 7
+	title.add_theme_font_override("font", lettering)
 	column.add_child(title)
-	var rule := ColorRect.new()
-	rule.color = Color(UiTheme.BRONZE, 0.8)
-	rule.custom_minimum_size = Vector2(0, 2)
-	column.add_child(rule)
+	var subtitle := Label.new()
+	subtitle.text = "The Valley That Remembers"
+	subtitle.add_theme_font_override("font", load(UiTheme.FONT_VOICE_ITALIC))
+	subtitle.add_theme_font_size_override("font_size", 29)
+	subtitle.add_theme_color_override("font_color", Color("e6bc7e"))
+	subtitle.add_theme_constant_override("outline_size", 1)
+	column.add_child(subtitle)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
+	gap.custom_minimum_size = Vector2(0, 56)
 	column.add_child(gap)
-	_buttons.append(_item(column, "Play alone", _play_alone))
-	_buttons.append(_item(column, "Host a game", _host))
-	_buttons.append(_item(column, "Join a game", _join))
-	var gap2 := Control.new()
-	gap2.custom_minimum_size = Vector2(0, 22)
-	column.add_child(gap2)
+	for page in [_main, _setup]:
+		page.custom_minimum_size.y = 236
+		page.add_theme_constant_override("separation", 10)
+		column.add_child(page)
+	var resume := World.save_enabled and FileAccess.file_exists(SaveGame.DEFAULT_PATH)
+	_buttons.append(_item(_main, "Continue" if resume else "Enter the valley", _play_alone))
+	_buttons.append(_item(_main, "Host a game", _open_setup.bind(true)))
+	_buttons.append(_item(_main, "Join a game", _open_setup.bind(false)))
+	_buttons.append(_item(_main, "Quit", _quit))
+	_setup.hide()
 	_name.placeholder_text = "Your name"
 	_name.text = str(_settings.get_value("menu", "name", ""))
 	_name.max_length = Net.MAX_NAME_LENGTH
-	column.add_child(_labeled("Name", _name))
-	_address.placeholder_text = "Host address for Join, e.g. 100.64.1.2"
+	_setup.add_child(_labeled("Name", _name))
+	_address.placeholder_text = "Host address"
 	_address.text = str(_settings.get_value("menu", "address", ""))
-	column.add_child(_labeled("Address", _address))
+	_address_row = _labeled("Address", _address)
+	_setup.add_child(_address_row)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
-	column.add_child(_status)
-	_status.text = "Hosting runs the AI voices on this PC."
+	_setup.add_child(_status)
+	_start = _item(_setup, "Join", _start_multiplayer)
+	_buttons.append(_start)
+	_item(_setup, "Back", _back)
+	_address.text_submitted.connect(func(_value: String) -> void: _start_multiplayer())
 	_buttons[0].grab_focus.call_deferred()
 	Net.connected_to_host.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
+
+
+func _quit() -> void:
+	World.flush_save()
+	get_tree().quit()
+
+
+func _open_setup(as_host: bool) -> void:
+	_as_host = as_host
+	_main.hide()
+	_setup.show()
+	_address_row.visible = not as_host
+	_start.text = "Open valley to friends" if as_host else "Join game"
+	_start.set_meta("caption", _start.text)
+	_status.text = "This PC runs dialogue and voices for everyone." if as_host else "Your host runs dialogue and voices."
+	_name.grab_focus()
+
+
+func _start_multiplayer() -> void:
+	if not _joining:
+		if _as_host:
+			_host()
+		else:
+			_join()
+
+
+func _back() -> void:
+	if _joining:
+		_joining = false
+		Net.leave()
+		_set_busy(false)
+	_setup.hide()
+	_main.show()
+	_buttons[1 if _as_host else 2].grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _setup.visible and event.is_action_pressed("ui_cancel"):
+		_back()
+		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	World.set_in_menu(false)
 
 
 func _labeled(text: String, field: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = text
-	label.custom_minimum_size = Vector2(70, 0)
+	label.custom_minimum_size = Vector2(88, 0)
 	row.add_child(label)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
@@ -78,14 +139,15 @@ func _labeled(text: String, field: Control) -> HBoxContainer:
 
 func _item(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
-	button.text = text
+	button.set_meta("caption", text)
+	button.text = "    " + text
 	button.theme_type_variation = "MenuItem"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(action)
 	button.mouse_entered.connect(button.grab_focus)
-	button.focus_entered.connect(func() -> void: button.text = "\u25C6  " + text)
-	button.focus_exited.connect(func() -> void: button.text = text)
+	button.focus_entered.connect(func() -> void: button.text = "›   " + str(button.get_meta("caption")))
+	button.focus_exited.connect(func() -> void: button.text = "    " + str(button.get_meta("caption")))
 	parent.add_child(button)
 	return button
 
@@ -103,7 +165,7 @@ func _build_backdrop() -> void:
 	container.add_child(viewport)
 	var scenery := Node3D.new()
 	scenery.set_script(load("res://scripts/art3d/scenery3d.gd"))
-	scenery.set("forced_hour", 18.3)
+	scenery.set("forced_hour", 20.25)
 	viewport.add_child(scenery)
 	_camera = Camera3D.new()
 	_camera.fov = 52.0
@@ -140,8 +202,8 @@ func _place_camera(angle: float) -> void:
 	if _camera == null:
 		return
 	var centre := Vector3(0.0, 2.0, 0.0)
-	_camera.position = centre + Vector3(sin(angle + 5.3) * 24.0, 7.5 + sin(angle * 1.7) * 0.6, cos(angle + 5.3) * 24.0)
-	_camera.look_at(centre + Vector3(0.0, 0.0, 0.0))
+	_camera.position = centre + Vector3(sin(angle + 5.63) * 24.0, 7.5 + sin(angle * 1.7) * 0.6, cos(angle + 5.63) * 24.0)
+	_camera.look_at(centre + Vector3(-3.3, 0.0, -1.0))
 
 
 func _save_settings() -> void:
@@ -177,10 +239,12 @@ func _join() -> void:
 		_status.text = "That address does not work."
 		return
 	_joining = true
+	_attempt += 1
+	var pending := _attempt
 	_set_busy(true)
 	_status.text = "Connecting..."
 	await get_tree().create_timer(JOIN_TIMEOUT).timeout
-	if _joining:
+	if _joining and _attempt == pending:
 		Net.leave()
 		_on_failed()
 
@@ -197,5 +261,7 @@ func _on_failed() -> void:
 
 
 func _set_busy(busy: bool) -> void:
+	_name.editable = not busy
+	_address.editable = not busy
 	for button in _buttons:
 		button.disabled = busy

@@ -111,6 +111,21 @@ static func build() -> Theme:
 	return theme
 
 
+## Weicher Verlauf für Text direkt vor der Spielwelt.
+static func wash(from: Color, to: Color, vertical := false) -> TextureRect:
+	var ramp := GradientTexture2D.new()
+	ramp.gradient = Gradient.new()
+	ramp.gradient.colors = PackedColorArray([from, to])
+	ramp.fill_to = Vector2.DOWN if vertical else Vector2.RIGHT
+	ramp.width = 4 if vertical else 256
+	ramp.height = 256 if vertical else 4
+	var sheet := TextureRect.new()
+	sheet.texture = ramp
+	sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return sheet
+
+
 static func _font(path: String) -> Font:
 	if not ResourceLoader.exists(path):
 		return null

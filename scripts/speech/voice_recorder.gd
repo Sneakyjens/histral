@@ -13,12 +13,13 @@ var _rate := 48000.0
 var _pre := PackedFloat32Array()
 var _take := PackedFloat32Array()
 var _recording := false
+var peak := 0.0
 
 
 func _ready() -> void:
 	_rate = AudioServer.get_mix_rate()
 	# Ohne Fenster (Tests) gibt es kein Mikrofon
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or AI.preview:
 		return
 	_capture = _ensure_bus()
 	var player := AudioStreamPlayer.new()
@@ -34,6 +35,7 @@ func _process(_delta: float) -> void:
 
 func start() -> void:
 	_drain()
+	peak = 0.0
 	_take = _pre.duplicate()
 	_recording = true
 
@@ -73,8 +75,14 @@ func _drain() -> void:
 	for i in frames.size():
 		mono[i] = (frames[i].x + frames[i].y) * 0.5
 	if _recording:
-		if _take.size() < int(MAX_SEC * _rate):
+		var maximum := int(MAX_SEC * _rate)
+		peak *= 0.8
+		for sample in mono:
+			peak = maxf(peak, absf(sample))
+		if _take.size() + mono.size() <= maximum:
 			_take.append_array(mono)
+		elif _take.size() < maximum:
+			_take.append_array(mono.slice(0, maximum - _take.size()))
 		return
 	_pre.append_array(mono)
 	var keep := int(PRE_ROLL_SEC * _rate)

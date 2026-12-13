@@ -5,13 +5,20 @@ extends RefCounted
 const MAX_FACTS := 3
 
 
-static func knowledge_text(state: WorldState, content: WorldContent, npc: String) -> String:
+static func knowledge_text(state: WorldState, content: WorldContent, npc: String, player_id := "p1") -> String:
 	var known: Dictionary = state.knowledge.get(npc, {})
-	var ids: Array = known.keys()
+	var ids: Array = known.keys().filter(func(id: String) -> bool: return not known[id].get("superseded", false))
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(known[a]["event"]) < int(known[b]["event"]))
 	var sentences: Array[String] = []
 	for claim: String in ids.slice(maxi(ids.size() - MAX_FACTS, 0)):
 		var entry: Dictionary = known[claim]
 		var info: Dictionary = state.claims[claim]
+		if entry["origin"] == "world":
+			if info["subject"] == npc:
+				sentences.append("You have recovered and are well again." if info["negated"] else "You are ill. You know this yourself.")
+			else:
+				sentences.append("%s told you that %s." % [content.npc_name(entry["heard_from"]), content.claim_text(info)])
+			continue
 		var verdict := "verdict_believed" if int(entry["belief"]) >= WorldRules.BELIEVED else "verdict_doubted"
 		if info["subject"] == npc:
 			verdict = "verdict_self_defended" if info["negated"] else "verdict_self_accused"
@@ -23,7 +30,10 @@ static func knowledge_text(state: WorldState, content: WorldContent, npc: String
 			"claim": content.claim_text(info, npc),
 			"verdict": content.text(verdict),
 		}
-		sentences.append(_capitalize(content.text("knowledge_from_player" if from_player else "knowledge_from_npc", values)))
+		if from_player and source != player_id:
+			sentences.append("Another traveller told you that %s. %s" % [values["claim"], values["verdict"]])
+		else:
+			sentences.append(_capitalize(content.text("knowledge_from_player" if from_player else "knowledge_from_npc", values)))
 	return "\n".join(sentences) if not sentences.is_empty() else "Nothing new."
 
 
@@ -40,7 +50,7 @@ static func attitude_text(state: WorldState, content: WorldContent, npc: String,
 	var known: Dictionary = state.knowledge.get(npc, {})
 	for claim: String in known:
 		var info: Dictionary = state.claims[claim]
-		if info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
+		if not known[claim].get("superseded", false) and info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
 			values["accusation"] = content.claim_text(info, npc)
 	return content.text("attitude_" + mood(state, content, npc, player_id), values)
 
@@ -68,7 +78,7 @@ static func bark(state: WorldState, content: WorldContent, npc: String, player_i
 		var angry := {}
 		for claim: String in known:
 			var info: Dictionary = state.claims[claim]
-			if info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
+			if not known[claim].get("superseded", false) and info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
 				var accusation := str(content.predicates[info["predicate"]].get("first_person", ""))
 				angry = {"key": "bark_hostile", "values": {"accusation": accusation}, "claim": claim}
 		return angry

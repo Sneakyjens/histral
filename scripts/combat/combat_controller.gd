@@ -60,7 +60,6 @@ func _setup_hud() -> void:
 	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.62, 0.16, 0.13)))
 	_bar.add_theme_stylebox_override("background", _box_style(Color(0.07, 0.06, 0.05, 0.8), true))
 	layer.add_child(_bar)
-	_bar.add_to_group("hud_bottom")
 	_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bar_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bar_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -83,8 +82,8 @@ func _refresh_hud() -> void:
 	_bar_text.text = "%d / %d" % [_my_hp, _max_hp]
 	# voll = ruhig: Balken blass, Zahl nur bei Schaden
 	_bar_text.visible = _my_hp < _max_hp
-	_bar.modulate.a = 0.5 if _my_hp >= _max_hp else 1.0
-	_hud.text = "F attack   Space roll   Q eat   E talk   J chronicle   Esc menu"
+	_bar.visible = _my_hp < _max_hp and not _in_dialogue()
+	_hud.text = "J   Journal      Esc   Menu"
 
 
 func _box_style(color: Color, border := false) -> StyleBoxFlat:
@@ -113,6 +112,12 @@ func _in_dialogue() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if AI.preview:
+		return
+	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
+	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	if (journal != null and journal.visible) or (pause != null and pause.is_open()):
+		return
 	var attack := false
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE and not _in_dialogue():
 		roll_local()
@@ -206,11 +211,10 @@ func _physics_process(delta: float) -> void:
 		sim_config["spawns"] = []  # Wölfe kommen aus dem Natur-Bestand (WolfBridge)
 		sim = CombatSim.new(sim_config)
 		bridge = WolfBridge.new(sim, World.state)
-		World.game_reset.connect(func() -> void: bridge.rebind(World.state))
-		World.item_used.connect(func(who: String, amount: int) -> void: sim.heal(who, amount))
-		World.can_heal = func(who: String) -> bool: return sim.hp_of(who) < sim.max_hp_of(who)
+		World.item_used.connect(sim.heal)
+		World.can_heal = _can_heal
 		sim.enemy_died.connect(_on_enemy_died)
-		sim.enemy_died.connect(func(id: int, _k: String, _l: int) -> void: bridge.on_enemy_died(id))
+		sim.enemy_died.connect(bridge.on_enemy_died.unbind(2))
 		sim.player_died.connect(_on_player_died)
 		sim.player_hit.connect(_on_player_hit)
 		sim.player_swung.connect(func(who: String, hit: int) -> void: _emit_fx("swing", who, hit, 0))
@@ -314,6 +318,8 @@ func _set_my_hp(value: int) -> void:
 
 
 func _show_enemies(list: Array) -> void:
+	var me := _local_player()
+	var danger := false
 	for entry: Dictionary in list:
 		var id: int = entry["id"]
 		if entry.get("gone", false):
@@ -323,6 +329,8 @@ func _show_enemies(list: Array) -> void:
 			continue
 		var ground := Terrain3D.height(entry["pos"].x, entry["pos"].z)
 		entry["pos"] = Vector3(entry["pos"].x, ground, entry["pos"].z)
+		if me != null and not entry["dead"] and me.global_position.distance_squared_to(entry["pos"]) < 144.0:
+			danger = true
 		if not _views.has(id):
 			var kind: Dictionary = _config["enemies"][entry["kind"]]
 			var view := EnemyView3D.new()
@@ -332,6 +340,12 @@ func _show_enemies(list: Array) -> void:
 			view.position = entry["pos"]
 			_views[id] = view
 		_views[id].show_state(entry["pos"], int(entry["hp"]), entry["dead"])
+	if _hud.is_inside_tree():
+		_bar.visible = (danger or _my_hp < _max_hp) and not _in_dialogue()
+		var line := "F   Attack      Space   Roll      Q   Eat" if danger else "J   Journal      Esc   Menu"
+		if _hud.text != line:
+			_hud.text = line
+			_hud.visible = not _in_dialogue()
 
 
 func _on_enemy_died(enemy_id: int, killer: String, loot: int) -> void:
@@ -489,7 +503,13 @@ func _record_local(delta: float) -> void:
 	World.save()
 
 
+func _can_heal(who: String) -> bool:
+	return sim != null and sim.hp_of(who) < sim.max_hp_of(who)
+
+
 func _on_game_reset() -> void:
+	if bridge != null:
+		bridge.rebind(World.state)
 	_restored = true
 	var me := Net.local_player_id()
 	if sim != null:

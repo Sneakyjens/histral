@@ -36,5 +36,7 @@ func _ready() -> void:
 	_check("pause: close resumes", not menu.is_open() and not get_tree().paused)
 	var chronicle := get_tree().get_nodes_in_group("blocks_pause")
 	_check("pause: chronicle panel blocks the menu", chronicle.size() >= 1)
+	scene.queue_free()
+	await get_tree().create_timer(0.25).timeout
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

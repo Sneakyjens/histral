@@ -17,6 +17,17 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 		lines.append(content.text("chronicle_claim", {"claim": content.claim_text(state.claims[claim])}))
 		lines.append_array(chain)
 	var news := SituationRules.news_lines(state, content)
+	if state.facts.get(player_id + ":ledger", false):
+		news.push_front("Bram’s ledger · " + World.LEDGER)
+	if state.facts.get(player_id + ":scales", false):
+		news.push_front("At the mill · " + WorldRules.scale_clue(state))
+	for promise: Dictionary in state.promises:
+		if promise["player"] == player_id and promise["status"] == PromiseRules.OPEN:
+			var left := int(promise["quantity"]) - PromiseRules._delivered(state, promise)
+			if left <= 0:
+				continue
+			var seconds := (int(promise["due"]) - state.tick) * int(content.rules["tick_seconds"])
+			news.push_front("Promised to %s · %d × %s · about %d min left" % [content.npc_name(promise["npc"]), left, content.items["items"][promise["item"]]["name"], maxi(1, ceili(float(seconds) / 60.0))])
 	var quest_lines := QuestRules.chronicle_lines(state, content, player_id)
 	var nature: Array = state.nature_log.slice(maxi(0, state.nature_log.size() - 6))
 	if lines.is_empty() and quest_lines.is_empty() and news.is_empty() and nature.is_empty():

@@ -1,6 +1,15 @@
-# Koop testen (Beta-Stand 12.12.2026)
+# Koop testen (Beta-Stand 13.12.2026)
 
-## Einmalig
+## Allein auf diesem PC losspielen
+
+Im Projektordner `build/Histral-Preview/Histral.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+
+- Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
+- Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“
+- Kauf bei Bram mit „I want to buy one sack of grain“ und bestätige den Preis. Geh an den Ofen im Gasthaus und drücke E. Bei Brotknappheit zählt „I give you one loaf of bread“ bei Elda als Beitrag.
+- In Eldas Haus liegt pro Spieler ein Bündel Kräuter bereit. Es trocknet ein Spieltag lang nach. Einem Kranken kannst du sagen „I give you a bundle of herbs“.
+
+## Einmalig für Koop
 - **Alle:** Tailscale installieren (tailscale.com, Konto kostenlos), im selben Tailnet anmelden. Der Host lädt die Freunde ein (Admin-Konsole → Users/Share). Danach hat der Host eine 100.x.y.z-Adresse.
 - **Host:** Godot 4.7, Ollama mit `qwen3.5:9b`, whisper-server und Pocket-TTS (wie im Solo-Spiel, alles läuft bei dir). Braucht ca. 11 GB Grafikspeicher.
 - **Clients:** nur Godot + Projekt (`git clone`), kein Ollama. Sprache geht zum Host, Stimme kommt von dort zurück.
@@ -35,7 +44,7 @@
 - Tailscale-Free: Nutzungsbedingungen (nicht-kommerziell) vor einem Verkauf prüfen.
 
 ## Neu in Etappe 3 (Aufträge, Geschenke, Lügen)
-- 7 Aufträge (Elda, Mira, Bram), Liste mit **J**. Waren bringst du den NPCs als Geschenk: „I give you two loaves of bread.“ (das hebt auch deren Wertschätzung und beruhigt wütende NPCs).
+- Zwei persönliche Aufgaben und gemeinsame Lagen wie Brotknappheit, Krankheit und Wölfe auf der Weide. Liste mit **J**. Waren bringst du den NPCs als Geschenk: „I give you two loaves of bread.“ (das hebt auch deren Wertschätzung und beruhigt wütende NPCs).
 - Feilschen: „Can I buy bread cheaper?“ – nur wer dem NPC wohlgesinnt ist, bekommt 10 % (ab sehr guter Beziehung 20 %).
 - Lügen können auffliegen: falsche Behauptungen (z. B. „Mira steals“) bemerkt Elda (skeptisch) sofort; das kostet Vertrauen.
 

@@ -13,6 +13,8 @@ var _right := Label.new()  # rechte Seite (Neuigkeiten, Natur, Aufgaben)
 var _full := ""
 var _notice := HudLabel.new(16, Color(0.95, 0.8, 0.4))
 var _notice_timer := Timer.new()
+var _seen := 0
+var _startup_reported := false
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 	_notice_timer.timeout.connect(_notice.hide)
 	add_child(_notice_timer)
 	World.changed.connect(_on_world_changed)
+	_seen = World.state.events.size()
 
 
 ## Anzeige oben, solange die Modelle noch laden.
@@ -39,6 +42,11 @@ func _process(_delta: float) -> void:
 	elif _notice.text == LOADING_TEXT:
 		_notice.visible = false
 		_notice.text = NOTICE_TEXT
+	if AI.loading == 0 and not _startup_reported and not AI.unavailable.is_empty() and Net.role != Net.Role.CLIENT:
+		_startup_reported = true
+		_notice.text = "Unavailable · " + ", ".join(AI.unavailable) + "   (Esc)"
+		_notice.visible = true
+		_notice_timer.start(10.0)
 
 
 func is_showing() -> bool:
@@ -64,16 +72,38 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_world_changed() -> void:
-	_notice.text = NOTICE_TEXT
-	_notice.visible = not _panel.visible and not World.state.events.is_empty()
-	_notice_timer.start(NOTICE_SEC)
+	var events := World.state.events
+	var line := ""
+	if events.size() < _seen:
+		_notice.hide()
+	for i in range(_seen, events.size()):
+		var event: Dictionary = events[i]
+		match event["type"]:
+			"claim_spread":
+				var memory: Dictionary = World.state.knowledge.get(event["target"], {}).get(event["claim"], {})
+				if memory.get("origin", "") == Net.local_player_id():
+					line = "%s spoke to %s about your words.  ·  J" % [World.content.npc_name(event["actor"]), World.content.npc_name(event["target"])]
+			"relation_changed":
+				if event["target"] == Net.local_player_id():
+					var name_ := World.content.npc_name(event["actor"])
+					line = ("%s heard what you said.  ·  J" if int(event["data"]["change"]) < 0 else "%s heard you spoke up for them.  ·  J") % name_
+			"situation":
+				line = str(event["data"]["text"]) + "  ·  J"
+			"claim_told":
+				if event["actor"] == Net.local_player_id():
+					line = "%s is listening.  ·  J" % World.content.npc_name(event["target"])
+	_seen = events.size()
+	if not line.is_empty() and not _panel.visible:
+		_notice.text = line
+		_notice.visible = true
+		_notice_timer.start(NOTICE_SEC)
 	_refresh()
 
 
 func _refresh() -> void:
 	if not _panel.visible:
 		return
-	var lines := Chronicle.render(World.state, World.content)
+	var lines := Chronicle.render(World.state, World.content, Net.local_player_id())
 	_full = "\n".join(lines)
 	var left: Array[String] = []
 	var right: Array[String] = []
@@ -86,8 +116,18 @@ func _refresh() -> void:
 			right.append(line.to_upper())
 			continue
 		(right if on_right else left).append(line)
-	_text.text = "\n".join(left)
-	_right.text = "\n".join(right) if not right.is_empty() else "Nothing stirs yet. Talk to people, and the valley will start to talk."
+	_text.text = "\n".join(left) if not left.is_empty() else "No rumours have reached you yet."
+	var me := Net.local_player_id()
+	var bag := PackedStringArray(["%d coins" % TradeRules.coins(World.state, World.content, me)])
+	for item: String in World.state.inventory.get(me, {}).get("items", {}):
+		var count := TradeRules.count(World.state, World.content, me, item)
+		if count > 0 and World.content.items["items"].has(item):
+			bag.append("%d × %s" % [count, World.content.items["items"][item]["name"]])
+	if not right.is_empty():
+		right.append("")
+	right.append("IN YOUR BAG")
+	right.append("   " + "   ·   ".join(bag))
+	_right.text = "\n".join(right)
 
 
 ## Aufgeschlagenes Buch: Papier, Rücken in der Mitte, links Gerüchte, rechts Neuigkeiten
@@ -111,7 +151,7 @@ func _build_book() -> void:
 	_panel.add_child(book)
 	var paper := PanelContainer.new()
 	var sheet := StyleBoxFlat.new()
-	sheet.bg_color = Color(0.9, 0.84, 0.7)
+	sheet.bg_color = Color("eadab9")
 	sheet.set_content_margin_all(26)
 	paper.add_theme_stylebox_override("panel", sheet)
 	var outer := VBoxContainer.new()
@@ -121,13 +161,16 @@ func _build_book() -> void:
 	var pages := HBoxContainer.new()
 	pages.add_theme_constant_override("separation", 0)
 	paper.add_child(pages)
-	var title_left := _page("RUMOURS", _text)
+	var title_left := _page("Rumours", _text)
 	pages.add_child(title_left)
-	var spine := ColorRect.new()
-	spine.color = Color(0.45, 0.35, 0.2, 0.55)
-	spine.custom_minimum_size = Vector2(3, 0)
+	var spine := UiTheme.wash(Color("64351300"), Color("64351300"))
+	var fold := (spine.texture as GradientTexture2D).gradient
+	fold.add_point(0.46, Color("68381455"))
+	fold.add_point(0.5, Color("51270999"))
+	fold.add_point(0.56, Color("fff3d05a"))
+	spine.custom_minimum_size = Vector2(50, 0)
 	pages.add_child(spine)
-	pages.add_child(_page("THE VALLEY", _right))
+	pages.add_child(_page("The valley", _right))
 	var close := Label.new()
 	close.text = "J or Esc: close"
 	close.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
@@ -149,14 +192,15 @@ func _page(heading: String, body: Label) -> Control:
 	var title := Label.new()
 	title.text = heading
 	title.theme_type_variation = "VoiceLabel"
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_override("font", load(UiTheme.FONT_VOICE_ITALIC))
+	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color(0.4, 0.2, 0.12))
 	title.add_theme_constant_override("outline_size", 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(title)
 	var rule := ColorRect.new()
 	rule.color = Color(0.45, 0.35, 0.2, 0.6)
-	rule.custom_minimum_size = Vector2(0, 2)
+	rule.custom_minimum_size = Vector2(0, 1)
 	page.add_child(rule)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -169,4 +213,10 @@ func _page(heading: String, body: Label) -> Control:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	page.add_child(scroll)
+	var folio := Label.new()
+	folio.text = "—   I   —" if body == _text else "—   II   —"
+	folio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	folio.add_theme_color_override("font_color", Color("825938"))
+	folio.add_theme_constant_override("outline_size", 0)
+	page.add_child(folio)
 	return margin

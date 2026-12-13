@@ -31,6 +31,10 @@ static func note(state: WorldState, content: WorldContent, npc: String, player_i
 	var entry: Dictionary = known[best]
 	var info: Dictionary = state.claims[best]
 	var said := content.claim_text(info, npc)
+	if entry["origin"] == "world":
+		if info["subject"] == npc:
+			return "You know your own health firsthand. Nobody told you."
+		return "%s reported that %s. You heard it from %s." % [content.npc_name(info["subject"]), said, content.npc_name(entry["heard_from"])]
 	var source := _who(state, content, npc, str(entry["heard_from"]), player_id)
 	var origin := _who(state, content, npc, str(entry["origin"]), player_id)
 	if str(entry["heard_from"]) == str(entry["origin"]):

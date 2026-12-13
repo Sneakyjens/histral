@@ -27,3 +27,16 @@ static func split_sentences(text: String) -> Array[String]:
 		if not sentence.is_empty():
 			sentences.append(sentence)
 	return sentences
+
+
+## Kurze Reaktionen zusammen sprechen, damit die Stimme nach „Oh.“ nicht neu ansetzt.
+static func speech_units(text: String) -> Array[String]:
+	var clean := text.replace("’","'").replace("…","...").replace("—",", ").replace("–",", ")
+	var parts := split_sentences(clean)
+	var units: Array[String] = []
+	for line in parts:
+		if not units.is_empty() and units.back().length()+line.length() <= 94 and (units.back().length() < 36 or line.length() < 22):
+			units[-1] += " "+line
+		else:
+			units.append(line)
+	return units

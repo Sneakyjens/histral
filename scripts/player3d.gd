@@ -13,9 +13,11 @@ const ROLL_SPEED := 8.5
 const ROLL_TIME := 0.42
 const ROLL_COOLDOWN_MSEC := 1100  # wie combat.json (roll_cooldown)
 
+var indoors := false
 var _yaw := 0.0
-var _pitch := -0.45
-var _distance := 5.0
+var _pitch := -0.22
+var _distance := 4.65
+var _bounce := OmniLight3D.new()
 var _figure := Figure3D.new()
 var _pivot := Node3D.new()
 var _arm := SpringArm3D.new()
@@ -27,6 +29,8 @@ var _swing_until_msec := 0
 var _shake := 0.0
 var _step_distance := 0.0
 var _step_sounds: Array = []
+var _wood_step := Sfx._thump(0.145,173,71,0.35,0.22)
+var _stone_step := Sfx._noise(0.096,2200,0.10,0.34)
 var _step_player := AudioStreamPlayer.new()
 
 
@@ -52,16 +56,35 @@ func _ready() -> void:
 	add_child(_pivot)
 	_arm.add_excluded_object(get_rid())
 	_arm.margin = 0.3
+	var probe := SphereShape3D.new()
+	probe.radius = 0.26
+	_arm.shape = probe
 	_arm.collision_mask = 1 | 128  # Ebene 128: Baumkronen (nur die Kamera sieht sie)
 	_pivot.add_child(_arm)
 
 	_camera.fov = 60.0
 	_arm.add_child(_camera)
 	_camera.make_current()
+	_bounce.omni_range = 3.25
+	_bounce.light_energy = 0.0
+	_bounce.light_color = Color("ffdfa9")
+	_bounce.position = Vector3(0, 0.65, 1.15)
+	_pivot.add_child(_bounce)
 	_apply_camera()
 
 
+## Sichtprüfung für die drei Arbeitsplätze und die Waage. Die Kamera kann
+## hinter der Figur stehen, daher beginnt die Kollisionsprüfung auf Augenhöhe.
+func sees_station(point: Vector3) -> bool:
+	if not _camera.is_position_in_frustum(point):
+		return false
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP*1.48, point, 1, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if AI.preview:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_yaw -= motion.relative.x * Settings.look_speed()
@@ -89,11 +112,12 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	# Im Gespräch bleibt die Figur stehen
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
-	# Im Gespräch fährt die Kamera näher heran, danach zurück
-	var wanted := minf(_distance, 3.2) if box != null and box.is_open else _distance
-	_arm.spring_length = lerpf(_arm.spring_length, wanted, minf(1.0, 4.0 * delta))
-	if box != null and box.is_open:
+	_frame_conversation(box, delta)
+	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
+	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	if (box != null and box.is_open) or (journal != null and journal.visible) or (pause != null and pause.is_open()):
 		_figure.set_moving(false)
+		velocity = Vector3.ZERO
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
@@ -111,21 +135,58 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.move_toward(goal, rate * delta)
 	velocity.y = -2.0 if is_on_floor() else fall - 24.0 * delta  # Schwerkraft (Hänge)
 	move_and_slide()
-	_figure.set_moving(velocity.length() > 0.35)
-	_figure.set_move_speed(velocity.length() / SPEED)
-	_step_distance += velocity.length() * delta
+	var ground_speed := Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0
+	_figure.set_moving(ground_speed > 0.35)
+	_figure.set_move_speed(ground_speed / SPEED)
+	_step_distance += ground_speed * delta
 	if _step_distance > 1.9 and not _step_sounds.is_empty() and DisplayServer.get_name() != "headless":
 		_step_distance = 0.0
-		_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
+		if indoors:
+			_step_player.stream = _wood_step
+		elif Terrain3D.trail_edge(Vector2(global_position.x,global_position.z)) < 0:
+			_step_player.stream = _stone_step
+		else:
+			_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
+		_step_player.pitch_scale = randf_range(0.92,1.08)
 		_step_player.play()
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)  # Figur blickt entlang -z
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, TURN_SPEED * delta))
 
 
+## Beide Figuren im Bild halten und danach den alten Blickwinkel wiederherstellen.
+func _frame_conversation(box: DialogueBox, delta: float) -> void:
+	var center := Vector3.UP * 1.5
+	var angle := _yaw
+	var pitch := _pitch
+	indoors = false
+	for room in get_tree().get_nodes_in_group("village_rooms"):
+		if room.contains(global_position):
+			indoors = true
+			break
+	var distance := 0.06 if indoors else _distance
+	_figure.visible = not indoors and _arm.get_hit_length() > 0.68
+	_camera.fov = float(Settings.get_value("fov")) + (12.0 if indoors and not Settings.get_value("steady") else 0.0)
+	if not Settings.get_value("steady") and box != null and box.is_open and is_instance_valid(box.focus_3d):
+		var to_target := box.focus_3d.global_position - global_position
+		center += to_target * 0.5
+		var direct := atan2(-to_target.x, -to_target.z)
+		_figure.rotation.y = lerp_angle(_figure.rotation.y, direct, minf(1.0, TURN_SPEED * delta))
+		var side := 1.0 if angle_difference(direct, _yaw) >= 0.0 else -1.0
+		angle = direct + side * 0.93
+		distance = 2.07
+		pitch = -0.20
+	var weight := 1.0 - exp(-6.0 * delta)
+	_bounce.light_energy = lerpf(_bounce.light_energy, 0.78 if box != null and box.is_open else 0.0, weight)
+	_pivot.position = _pivot.position.lerp(center, weight)
+	_pivot.rotation.y = lerp_angle(_pivot.rotation.y, angle, weight)
+	_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, weight)
+	_arm.spring_length = 0.06 if indoors else lerpf(_arm.spring_length, distance, weight)
+
+
 func _apply_camera() -> void:
 	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
-	_arm.spring_length = _distance
+	_arm.spring_length = 0.06 if indoors else _distance
 	_camera.fov = float(Settings.get_value("fov"))
 
 
@@ -164,6 +225,8 @@ func shake(strength: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if Settings.get_value("steady"):
+		_shake = 0.0
 	if _shake > 0.001:
 		_camera.h_offset = randf_range(-_shake, _shake)
 		_camera.v_offset = randf_range(-_shake, _shake)

@@ -36,5 +36,7 @@ func _ready() -> void:
 		player.move_and_slide()
 		await get_tree().physics_frame
 	_check("the wolf region is reachable (x %.1f)" % player.global_position.x, player.global_position.x > 60.0)
+	scene.queue_free()
+	await get_tree().create_timer(0.25).timeout
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(_failures)

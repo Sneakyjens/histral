@@ -79,6 +79,7 @@ func interact() -> bool:
 	var box := _get_box()
 	if not in_range or box == null or box.is_open or profile == null:
 		return false
+	box.focus_3d = get_parent() as Node3D
 	if _session.brain != null:
 		_start_conversation(box)
 	else:
@@ -112,8 +113,10 @@ func _reply_to(conversation_id: int, player_text: String) -> void:
 		Net.talk_say(id, player_text)  # Antwort kommt über _on_remote_reply
 		return
 	var reply: Dictionary = await _session.reply_to(player_text)
+	if reply.get("discard", false) or not is_inside_tree():
+		return
 	_show_reply(conversation_id, reply)
-	if player_text != GREETING:
+	if player_text != GREETING and not reply.get("withdrawn", false):
 		await _session.listen_for_rumor(player_text)
 
 
@@ -124,6 +127,7 @@ func _show_reply(conversation_id: int, reply: Dictionary) -> void:
 	box.set_speaker_hostile(reply["hostile"])
 	box.set_relation(relation_text())
 	box.show_reply(conversation_id, reply["say"], reply["goes_on"])
+	box.set_receipt(str(reply.get("receipt", "")))
 	_speak(reply["say"])
 
 

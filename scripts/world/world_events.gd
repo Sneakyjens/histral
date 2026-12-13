@@ -7,8 +7,19 @@ extends RefCounted
 const PREDICATE := "is_ill"
 
 
+## Ein Teil der neuen Welten beginnt mit leeren Kornsäcken.
+## Erst die reguläre Wirtschaft entscheidet, ob der Engpass behoben wird.
+static func opening(state: WorldState, content: WorldContent) -> void:
+	if state.seed % 3 == 0:
+		Economy.stock(state, content, "elda", "bread")
+		state.stocks["elda"]["bread"] = 1
+		state.stocks["elda"]["grain"] = 0
+
+
 static func roll(state: WorldState, content: WorldContent) -> void:
 	_recover(state, content)
+	if state.tick <= int(content.rules.get("illness_grace_ticks", 0)) or state.tick < int(state.facts.get("next_illness", 0)):
+		return
 	var chance := int(content.rules.get("event_chance_percent", 0))
 	if chance <= 0 or _ill_now(state, content) != "":
 		return
@@ -44,7 +55,16 @@ static func _happen(state: WorldState, content: WorldContent, npc: String, ill: 
 		state.facts["%s:since" % npc] = state.tick
 	else:
 		state.facts.erase("%s:since" % npc)
+		state.facts["next_illness"] = state.tick + int(content.rules.get("illness_rest_ticks", 0))
 	var claim := WorldRules.claim_id(state, npc, PREDICATE, not ill, "world")
+	# Bei erneuter Erkrankung muss die Nachricht wieder wandern können.
+	# Geheilte Personen dürfen nicht gleichzeitig als krank gelten.
+	for listener: String in state.knowledge:
+		var memory: Dictionary = state.knowledge[listener]
+		for id: String in memory.keys():
+			var old: Dictionary = state.claims[id]
+			if old["subject"] == npc and old["predicate"] == PREDICATE:
+				memory.erase(id)
 	var seq := state.add_event("world_event", npc, npc, claim, -1, {"kind": "illness" if ill else "recovery", "belief": 100})
 	var known: Dictionary = state.knowledge.get_or_add(npc, {})
 	known[claim] = {"belief": 100, "heard_from": npc, "origin": "world", "event": seq, "told_to": [], "mentioned": false}

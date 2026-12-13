@@ -29,6 +29,11 @@ func _ready() -> void:
 		sim.step(0.1)
 		sim.set_player("p1", sim.players["p1"]["pos"], -PI / 2.0)
 	_check("wolf chases and bites", sim.hp_of("p1") < 50 or sim.players["p1"].get("respawned", false))
+	var hill := _sim()
+	hill.set_player("p1", hill.enemies[0]["home"] + Vector3(-1, 13, 0), 0.0)
+	for i in 10:
+		hill.step(0.1)
+	_check("wolves can notice and bite on high ground", hill.hp_of("p1") < 50)
 	# Treffer: Spieler schaut zum Wolf
 	var sim2 := _sim()
 	var w := sim2.enemies[0]

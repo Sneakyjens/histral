@@ -45,6 +45,10 @@ static func shop_price(state: WorldState, content: WorldContent, npc: String, it
 	return maxi(1, buy_price(content, item) * (100 - reputation_discount(state, content, npc)) / 100)
 
 
+static func purchase_cost(state: WorldState, content: WorldContent, npc: String, item: String, quantity: int, discount_percent := 0) -> int:
+	return maxi(1, shop_price(state, content, npc, item) * (100 - clampi(discount_percent, 0, MAX_HAGGLE)) / 100) * quantity
+
+
 static func sell_price(content: WorldContent, item: String) -> int:
 	return maxi(1, buy_price(content, item) * int(content.items["sell_factor_percent"]) / 100)
 
@@ -63,6 +67,10 @@ static func use(state: WorldState, content: WorldContent, player_id: String, ite
 	state.add_event("use", player_id, "", "", -1, {"item": item, "heal": int(info["heal"])})
 	return {"ok": true, "reason": "", "heal": int(info["heal"])}
 
+static func can_offer(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> bool:
+	return _check_shop(state, content, player_id, npc, item, quantity, "sells").is_empty() and Economy.stock(state, content, npc, item) >= quantity
+
+
 ## Spieler kauft von einem NPC. Gibt {"ok", "reason", "cost"} zurück.
 static func buy(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int, discount_percent := 0) -> Dictionary:
 	var problem := _check_shop(state, content, player_id, npc, item, quantity, "sells")
@@ -70,7 +78,7 @@ static func buy(state: WorldState, content: WorldContent, player_id: String, npc
 		return {"ok": false, "reason": problem}
 	if Economy.stock(state, content, npc, item) < quantity:
 		return {"ok": false, "reason": "sold_out"}
-	var cost := maxi(1, shop_price(state, content, npc, item) * (100 - clampi(discount_percent, 0, MAX_HAGGLE)) / 100) * quantity
+	var cost := purchase_cost(state, content, npc, item, quantity, discount_percent)
 	var mine := wallet(state, content, player_id)
 	if int(mine[COINS]) < cost:
 		return {"ok": false, "reason": "no_coins"}
@@ -194,6 +202,9 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 	Economy.put(state, content, npc, item, quantity)
 	var gain := mini(buy_price(content, item) * quantity * 2, 30)
 	if item == "herbs" and Economy.is_ill(state, npc):
+		var illness: Dictionary = state.situations.get("illness_in_valley",{})
+		if illness.get("status") == "active" and illness.bind.subject == npc:
+			illness["player_treated"] = true
 		state.facts["%s:since" % npc] = int(state.facts.get("%s:since" % npc, state.tick)) - HERB_TICKS  # Kräuter verkürzen die Krankheit
 	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
 	state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})

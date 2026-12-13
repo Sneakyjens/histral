@@ -3,6 +3,12 @@ extends Node
 ##   powershell -File tools/test_coop.ps1
 var _role := "host"
 var _failures := 0
+var _ready_for_mill := false
+
+
+@rpc("authority","reliable")
+func _position_checked() -> void:
+	_ready_for_mill = true
 
 
 func _check(label: String, ok: bool) -> void:
@@ -46,14 +52,24 @@ func _ready() -> void:
 		await get_tree().create_timer(1.5).timeout
 		var want := Vector3(-3, 0, 4) if _role == "host" else Vector3(1, 0, -2)
 		_check("other player is at the right place", remote.position.distance_to(want) < 0.5)
+		if _role == "host":
+			_position_checked.rpc()
 	# Hostende wartet, bis der Client geht
 	if _role == "host":
 		await _wait_until(func() -> bool: return Net.players.size() == 1, 20.0)
 		await get_tree().create_timer(0.3).timeout
 		_check("remote figure removed after leaving", sync.remote_count() == 0)
 	else:
-		await get_tree().create_timer(2.0).timeout
+		_check("host finished checking start pose",await _wait_until(func() -> bool: return _ready_for_mill, 5.0))
+		player.global_position = Vector3(7.2,0,-8.04)
+		await get_tree().create_timer(0.65).timeout
+		Net.send_command({"cmd":"work", "station":"Mill"})
+		var read := await _wait_until(func() -> bool: return World.state.facts.get(Net.local_player_id()+":ledger",false), 5.0)
+		_check("host replicates the visitor's ledger finding",read)
+		_check("room reply reaches the visitor",scene.get_node("DialogueBox").is_open)
+		await get_tree().create_timer(0.45).timeout
 		Net.leave()
+	scene.queue_free()
 	print("RESULT[%s]: %d failure(s)" % [_role, _failures])
 	await get_tree().create_timer(0.5).timeout
 	get_tree().quit(1 if _failures > 0 else 0)

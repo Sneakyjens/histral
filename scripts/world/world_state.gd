@@ -75,6 +75,10 @@ static func from_dict(data: Dictionary) -> WorldState:
 	if not data.get("format", "") in LOADABLE:
 		return state
 	var clean: Dictionary = _ints(data)
+	# Die Koordinaten der Spieler sind Meter mit Nachkommastellen.
+	clean["players"] = data.get("players", {}).duplicate(true)
+	for id in clean["players"]:
+		clean["players"][id]["hp"] = int(clean["players"][id].get("hp", 1))
 	state.tick = clean["tick"]
 	state.seed = int(clean.get("seed", 1))
 	state.events = clean["events"]

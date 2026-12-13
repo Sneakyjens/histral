@@ -8,6 +8,12 @@ const MAX_QUOTES := 2  # so viele Sätze des Spielers behält ein NPC
 const MAX_QUOTE_CHARS := 120
 
 
+static func scale_clue(state: WorldState) -> String:
+	if state.seed % 2 == 0:
+		return "Two weights, each stamped one pound. You swap them. The right pan still sinks. A bent pin catches under the beam."
+	return "You swap two one-pound weights. The beam settles level both ways. A trail of grain leads to a split seam in the sack."
+
+
 static func claim_id(state: WorldState, subject: String, predicate: String, negated: bool, origin: String) -> String:
 	for id: String in state.claims:
 		var claim: Dictionary = state.claims[id]
@@ -40,11 +46,40 @@ static func tell(state: WorldState, content: WorldContent, listener: String, sou
 	_pass_on_name(state, source, listener, origin)
 	if from_player and _lie_exposed(state, content, listener, source, claim, info, seq):
 		return seq
+	if belief >= BELIEVED or info["subject"] == listener:
+		retire_opposite(state, listener, info)
 	if info["subject"] == listener:
 		_react_as_subject(state, content, listener, origin, claim, seq)
 	elif belief >= BELIEVED:
 		_react_as_listener(state, content, listener, claim)
 	return seq
+
+
+## Das Ereignis bleibt in der Chronik. Für Preise, Weitererzählen und
+## Gespräch gilt nach einer glaubhaften Korrektur nur die neue Fassung.
+static func retire_opposite(state: WorldState, listener: String, info: Dictionary) -> void:
+	var known: Dictionary = state.knowledge.get(listener, {})
+	for id: String in known:
+		var old: Dictionary = state.claims[id]
+		if old["subject"] == info["subject"] and old["predicate"] == info["predicate"] and old["negated"] != info["negated"]:
+			known[id]["belief"] = 0
+			known[id]["superseded"] = true
+			known[id]["mentioned"] = true
+
+
+static func reconcile_memory(state: WorldState) -> void:
+	for npc: String in state.knowledge:
+		var latest := {}
+		var known: Dictionary = state.knowledge[npc]
+		for id: String in known:
+			var info: Dictionary = state.claims[id]
+			var key := "%s:%s" % [info["subject"], info["predicate"]]
+			if known[id].get("superseded", false) or (int(known[id]["belief"]) < BELIEVED and info["subject"] != npc):
+				continue
+			if not latest.has(key) or int(known[id]["event"]) > int(known[latest[key]]["event"]):
+				latest[key] = id
+		for id: String in latest.values():
+			retire_opposite(state, npc, state.claims[id])
 
 
 static func learn_name(state: WorldState, npc: String, player_id: String, player_name: String) -> void:

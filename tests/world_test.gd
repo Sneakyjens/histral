@@ -266,12 +266,14 @@ func _test_world_events() -> void:
 	_check("events: different seeds start at different times", starts.size() >= 3)
 	World.reset()
 	World.state.seed = 5
-	for i in 40:
+	# Die Weitergabe unabhängig von der Häufigkeit spontaner Ausbrüche prüfen.
+	WorldEvents._happen(World.state, World.content, "mira", true)
+	for i in 12:
 		World.advance()
 	var told := false
 	for e: Dictionary in World.state.events:
 		told = told or e["type"] == "claim_spread" and World.state.claims[e["claim"]]["predicate"] == "is_ill"
-	_check("events: the illness is passed on as a rumor", told or run_a["first"] < 0)
+	_check("events: the illness is passed on as a rumor", told)
 	var chronicle := "\n".join(Chronicle.render(World.state, World.content, "p1"))
 	_check("events: the chronicle tells of the illness", chronicle.contains("fell ill"))
 	World.reset()

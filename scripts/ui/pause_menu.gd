@@ -16,6 +16,7 @@ var _confirm_text := Label.new()
 
 
 func _ready() -> void:
+	add_to_group("pause_menu")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 50
 	Settings.apply()
@@ -37,6 +38,7 @@ func open() -> void:
 	_status.text = _ai_status()
 	_show_section("sound")
 	_root.visible = true
+	_items["resume"].grab_focus()
 	if not Net.is_online():
 		get_tree().paused = true
 
@@ -85,7 +87,7 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 6)
 	_root.add_child(column)
 	var title := Label.new()
-	title.text = "Paused"
+	title.text = "Game menu" if Net.is_online() else "Paused"
 	title.theme_type_variation = "TitleLabel"
 	title.add_theme_font_size_override("font_size", 64)
 	column.add_child(title)
@@ -113,11 +115,22 @@ func _build() -> void:
 	panel.add_child(stack)
 	var sound := _section(stack, "sound", "Sound")
 	sound.add_child(_slider("Volume", "volume", 0.0, 1.0, 0.05))
-	sound.add_child(_slider("Music and ambience", "music", 0.0, 1.0, 0.05))
+	sound.add_child(_slider("Music", "music", 0.0, 1.0, 0.05))
+	sound.add_child(_slider("Ambience", "ambient", 0.0, 1.0, 0.05))
+	sound.add_child(_slider("Voices", "speech", 0.0, 1.0, 0.05))
 	sound.add_child(_mic_row())
 	var controls := _section(stack, "controls", "Controls")
 	controls.add_child(_slider("Mouse sensitivity", "mouse", 0.3, 3.0, 0.1))
 	controls.add_child(_slider("Field of view", "fov", 50.0, 90.0, 1.0))
+	var steady := CheckBox.new()
+	steady.text = "Reduce camera motion"
+	steady.button_pressed = bool(Settings.get_value("steady"))
+	steady.toggled.connect(func(on: bool) -> void: Settings.set_value("steady", on))
+	controls.add_child(steady)
+	for line in ["WASD    Move         Right mouse    Look         Wheel    Zoom", "E    Talk or inspect         Hold Ctrl    Speak         Enter    Send", "J    Journal         F    Attack         Space    Roll         Q    Eat"]:
+		var legend := Label.new()
+		legend.text = line
+		controls.add_child(legend)
 	var game := _section(stack, "game", "Game")
 	game.add_child(_status)
 	var new_game := _button(game, "New game (deletes your progress)", _ask.bind("new_game"))
@@ -165,9 +178,13 @@ func _section(parent: Control, key: String, heading: String) -> VBoxContainer:
 
 
 func _ai_status() -> String:
+	if Net.role == Net.Role.CLIENT:
+		return "Your host runs dialogue and voices."
 	if AI.loading > 0:
-		return "AI: loading models ... (NPCs answer with simple lines until ready)"
-	return "AI: ready"
+		return "Warming up %d local services…" % AI.loading
+	if not AI.unavailable.is_empty():
+		return "Unavailable at startup · " + ", ".join(AI.unavailable)
+	return "Local services connected"
 
 
 func _ask(action: String) -> void:

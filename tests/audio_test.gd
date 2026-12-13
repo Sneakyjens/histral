@@ -16,16 +16,27 @@ func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var director := scene.get_children().filter(func(n: Node) -> bool: return n is AudioDirector)[0] as AudioDirector
 	_check("audio: Music and Ambient buses exist", AudioServer.get_bus_index("Music") != -1 and AudioServer.get_bus_index("Ambient") != -1)
+	var bus := AudioServer.get_bus_index("Speech")
+	var music := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))
+	Settings.set_value("speech", 0.25)
+	_check("voices independent of music",bus >= 0 and is_equal_approx(AudioServer.get_bus_volume_db(bus),linear_to_db(0.25)) and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) == music)
+	Settings.set_value("speech", 1.0)
 	_check("audio: three music tracks are loaded", director._tracks.size() == 3)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	player.global_position = Vector3(0, 0, 1)
 	await get_tree().create_timer(0.3).timeout
 	_check("audio: village theme in the village", director._targets["village"] == 0.0 and director._targets["valley"] < -50.0)
+	player.global_position = Vector3(-4.4,0,-4.9)
+	await get_tree().create_timer(0.65).timeout
+	_check("outside sounds fade indoors", director._wind.volume_db < -30 and director._bird.volume_db < -24)
+	_check("oven and mill are local ambient sources",director._mill.bus == "Ambient" and director._hearth.bus == "Ambient" and director._mill.position.distance_to(director._hearth.position)>8)
 	player.global_position = Vector3(0, 0, -16)
 	await get_tree().create_timer(0.3).timeout
 	_check("audio: valley theme outside", director._targets["valley"] == 0.0 and director._targets["village"] < -50.0)
 	player.global_position = get_tree().get_nodes_in_group("enemies")[0].global_position + Vector3(2, 0, 0) if not get_tree().get_nodes_in_group("enemies").is_empty() else Vector3(11, 0, 9)
 	await get_tree().create_timer(0.5).timeout
 	_check("audio: combat theme near a wolf", director._targets["combat"] == 0.0)
+	scene.queue_free()
+	await get_tree().create_timer(0.25).timeout
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

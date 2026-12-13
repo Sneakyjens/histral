@@ -41,6 +41,12 @@ func _on_talk_pressed() -> void:
 	_box.set_status(STATUS_LISTENING)
 
 
+func _process(_delta: float) -> void:
+	if _recording and recorder is VoiceRecorder:
+		var bars := clampi(ceili(sqrt((recorder as VoiceRecorder).peak) * 16.0), 0, 10)
+		_box.set_status("Listening   " + "▮".repeat(bars) + "·".repeat(10 - bars) + "   Release Ctrl to send")
+
+
 func _on_talk_released() -> void:
 	if not _recording:
 		return
@@ -48,7 +54,8 @@ func _on_talk_released() -> void:
 	var request := SttRequest.new()
 	request.samples = recorder.stop()
 	request.hint_words = _hint_words
-	_save_for_debugging(request.samples)
+	if AI.get_setting("stt", "save_debug_recording", false):
+		_save_for_debugging(request.samples)
 	var conversation := _box.conversation_id()
 	_busy = true
 	_box.set_status(STATUS_THINKING)

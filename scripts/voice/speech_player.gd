@@ -10,6 +10,11 @@ var _generation := 0  # erkennt abgebrochene Ausgaben
 
 func _ready() -> void:
 	add_to_group("speech_player")
+	if AudioServer.get_bus_index("Speech") == -1:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Speech")
+	Settings.apply()
+	_player.bus = "Speech"
 	add_child(_player)
 	_player.finished.connect(_play_next)
 	_connect_box.call_deferred()
@@ -21,7 +26,7 @@ func say(text: String, voice: String) -> void:
 	var generation := _generation
 	var started := Time.get_ticks_msec()
 	var first := true
-	for sentence in TextToSpeech.split_sentences(text):
+	for sentence in TextToSpeech.speech_units(text):
 		var request := TtsRequest.new()
 		request.text = sentence
 		request.voice = voice
@@ -31,7 +36,7 @@ func say(text: String, voice: String) -> void:
 		if not result.ok:
 			print("SpeechPlayer: %s" % result.error_message)  # Text steht trotzdem da
 			return
-		var stream := WavStream.from_bytes(result.wav)
+		var stream := WavStream.speech(result.wav)
 		if stream == null:
 			print("SpeechPlayer: unreadable audio")
 			return
@@ -70,7 +75,7 @@ func play_wav(wav: PackedByteArray) -> void:
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	if box != null and not box.is_open:
 		return  # Gespräch ist schon zu: späte Sätze verwerfen
-	var stream := WavStream.from_bytes(wav)
+	var stream := WavStream.speech(wav)
 	if stream == null:
 		return
 	_queue.append(stream)

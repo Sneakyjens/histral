@@ -11,9 +11,13 @@ var _net_port := Net.DEFAULT_PORT
 
 
 func _ready() -> void:
+	World.set_in_menu(false)
 	print("The Valley That Remembers (3D): started")
 	_setup_toast()
 	_setup_bag()
+	add_child(preload("res://scripts/art3d/mill_scales.gd").new())
+	add_child(preload("res://scripts/art3d/village_well.gd").new())
+	add_child(preload("res://scripts/npc/resident_director.gd").new())
 	add_child(PauseMenu.new())
 	add_child(AudioDirector.new())
 	$HUD.add_child(Guide.new())
@@ -97,4 +101,4 @@ func _refresh_bag() -> void:
 	var parts := PackedStringArray(["%d coins" % TradeRules.coins(World.state, World.content, me)])
 	for item: String in World.state.inventory.get(me, {}).get("items", {}):
 		parts.append("%s x%d" % [World.content.items["items"][item]["name"], World.state.inventory[me]["items"][item]])
-	_bag.text = "   ".join(parts)
+	_bag.text = "   ·   ".join(parts.slice(0, 3)) + ("   +%d   (J)" % (parts.size() - 3) if parts.size() > 3 else "")

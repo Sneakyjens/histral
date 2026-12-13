@@ -99,6 +99,7 @@ static func _trigger(state: WorldState, content: WorldContent, id: String) -> Va
 				if ill.is_empty():
 					return null
 				bind["subject"] = ill
+				bind["healer"] = "mira" if ill == "elda" else "elda"
 			"feud":
 				var pair := _feud_pair(state, content, int(condition["value"]))
 				if pair.is_empty():
@@ -235,6 +236,9 @@ static func _matches(event: Dictionary, rule: Dictionary, bind: Dictionary, stat
 ## Sätze für den Prompt von "npc" (aktive Lagen, danach noch eine Weile die Nachwirkung)
 static func prompt_text(state: WorldState, content: WorldContent, npc: String) -> String:
 	var parts := PackedStringArray()
+	var aid := preload("res://scripts/world/resident_plans.gd").context(state,npc)
+	if not aid.is_empty():
+		parts.append(aid)
 	for id: String in _sorted(content.situations.get("templates", {})):
 		var instance: Dictionary = state.situations.get(id, {})
 		if instance.is_empty():
@@ -242,6 +246,10 @@ static func prompt_text(state: WorldState, content: WorldContent, npc: String) -
 		var template: Dictionary = content.situations["templates"][id]
 		var bind: Dictionary = instance["bind"]
 		if instance["status"] == ACTIVE:
+			if id == "bread_runs_out" and int(state.stocks.get("elda",{}).get("grain",0)) > 0:
+				if npc == "elda":
+					parts.append("The bread supply is low but you have grain for baking.")
+				continue
 			for key: String in template.get("prompt", {}):
 				if _name_of(key, bind) == npc:
 					parts.append(_fill(content, str(template["prompt"][key]), bind))
@@ -259,7 +267,12 @@ static func tracker_lines(state: WorldState, content: WorldContent) -> Array[Str
 		var instance: Dictionary = state.situations.get(id, {})
 		if instance.get("status", "") == ACTIVE:
 			var template: Dictionary = content.situations["templates"][id]
-			lines.append("• %s: %s" % [_fill(content, str(template["title"]), instance["bind"]), _fill(content, str(template["summary"]), instance["bind"])])
+			var summary := _fill(content,str(template["summary"]),instance["bind"])
+			if id == "bread_runs_out" and int(state.stocks.get("elda",{}).get("grain",0)) > 0:
+				summary = "Elda has grain. Check the bread shelf or bring another loaf."
+			elif id == "illness_in_valley" and (instance.get("assisted",false) or instance.get("player_treated",false)):
+				summary = "Herbs have arrived. Recovery takes time."
+			lines.append("• %s: %s" % [_fill(content,str(template["title"]),instance["bind"]),summary])
 	return lines
 
 
@@ -268,7 +281,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] == "situation":
+		if event["type"] in ["situation","neighbour_help"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 
@@ -294,6 +307,8 @@ static func _fill(content: WorldContent, text: String, bind: Dictionary) -> Stri
 	var values := {}
 	for key: String in bind:
 		values[key] = content.npc_name(str(bind[key]))
+	if bind.has("subject") and not bind.has("healer"):
+		values["healer"] = content.npc_name("mira" if bind["subject"] == "elda" else "elda")
 	return text.format(values)
 
 

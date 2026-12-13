@@ -19,6 +19,7 @@ var knowledge := "Nothing new."  # Gerede, das der NPC gehört hat
 var attitude := "You have no strong feelings about the player yet."
 var past_talk := ""  # frühere Gespräche (NpcView.past_talk_text)
 
+var topic := ""
 var _history: Array = []  # [{"role": "user"|"assistant", "content": "..."}]
 var _schema: Dictionary = {}
 
@@ -38,9 +39,17 @@ func begin_conversation() -> void:
 func build_request(player_message: String) -> TextGenRequest:
 	var request := TextGenRequest.new()
 	request.system_prompt = _fill_template()
+	request.schema = _get_schema()
+	if RegEx.create_from_string("(?i)\\b"+NpcReplyValidator.INTRO+"\\s+").search(player_message) == null:
+		request.system_prompt = request.system_prompt.get_slice("ACTION: remember_player_name",0).strip_edges()
+		request.schema = request.schema.duplicate(true)
+		request.schema.properties.actions.maxItems = 0
+	if not topic.is_empty():
+		request.system_prompt += "\nCURRENT CONVERSATION\n"+topic
+	if player_name.is_empty():
+		request.system_prompt += "\nYou are %s. The person talking to you is an unnamed visitor. Address them as you. No names in greetings or direct address." % npc_name
 	request.messages = _history.duplicate()
 	request.messages.append({"role": "user", "content": player_message})
-	request.schema = _get_schema()
 	return request
 
 
@@ -64,6 +73,9 @@ func ask(text_gen: TextGen, player_message: String) -> Dictionary:
 		var verdict := NpcReplyValidator.validate(result.data, player_message)
 		if not verdict["ok"]:
 			print("NpcBrain[%s]: attempt %d rejected: %s" % [npc_name, attempts, verdict["problems"]])
+			continue
+		if player_name.is_empty() and _mistaken_identity(verdict.say):
+			request.system_prompt += "\nTry again without addressing the visitor by a villager's name."
 			continue
 		for problem in verdict["problems"]:
 			print("NpcBrain[%s]: dropped action: %s" % [npc_name, problem])
@@ -120,3 +132,7 @@ func _fallback_line() -> String:
 	if fallback_lines.is_empty():
 		return "..."
 	return fallback_lines.pick_random()
+
+
+static func _mistaken_identity(line: String) -> bool:
+	return RegEx.create_from_string("(?i)(?:^(?:hey|hello|hi|welcome|you are|you're|are you)[, ]+|,\\s+)(?:Mira|Elda|Bram)(?:[.!?]|,|$)").search(line) != null

@@ -14,6 +14,8 @@ static func offerable(state: WorldState, content: WorldContent, npc: String, pla
 	for quest_id: String in content.quests:
 		var quest: Dictionary = content.quests[quest_id]
 		if quest["giver"] == npc and status(state, player_id, quest_id).is_empty() and _all(state, quest["requires"], player_id):
+			if quest_id == "set_it_right" and _all(state, quest["goals"], player_id):
+				continue
 			found.append(quest_id)
 	return found
 

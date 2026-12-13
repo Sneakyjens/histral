@@ -66,6 +66,10 @@ func _ready() -> void:
 	_check("parser: sell 3 fish", p == {"deal": "sell", "item": "fish", "quantity": 3, "haggle": false})
 	_check("parser: plain chat is no trade", TradeParser.parse(c, "How is the weather?").is_empty() and TradeParser.parse(c, "I bought some bread yesterday").is_empty())
 	_check("parser: no item, no deal", TradeParser.parse(c, "I want to buy something").is_empty())
+	for line in ["I'll take a look at the sword.", "Can I have a look at your sword?", "I want to take a walk in the wood.", "Give me a moment, I am thinking about the bread.", "I need a minute to think about the bread price."]:
+		_check("no unintended deal: " + line, TradeParser.parse(c, line).is_empty())
+	_check("a couple means two", TradeParser.parse(c, "I'd like a couple of loaves.").get("quantity") == 2)
+	_check("a dozen is not one", TradeParser.parse(c, "I want a dozen loaves of bread.").get("quantity") == 12)
 	# Gespräch: Handel im Chat
 	var session := NpcSession.new(NpcProfile.load_file("res://data/npcs/elda.json"), "p2")
 	World.state.set_relation("elda", "p2", "regard", 0)

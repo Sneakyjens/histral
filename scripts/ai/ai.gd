@@ -16,12 +16,17 @@ var loading: int:
 var _warming: Array = []
 var _warm_now := true
 var _warmed := false
+var unavailable: Array[String] = []
 const MENU_SCENE := "res://scenes/menu.tscn"
+var preview := false
 
 var _config := ConfigFile.new()
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_args():
+		if arg.get_file().begins_with("screenshot") and arg.ends_with(".tscn"):
+			preview = true
 	_load_config()
 	# Koop-Client (join=...): die KI läuft beim Host, hier keine Modelle laden
 	var client_only := false
@@ -34,19 +39,19 @@ func _ready() -> void:
 	var adapter := str(get_setting("text_gen", "adapter", "mock"))
 	# Ohne Fenster (Tests, automatische Prüfung) nie das echte Modell wecken.
 	# Tests, die Ollama brauchen, rufen set_adapter("ollama") ausdrücklich auf.
-	if DisplayServer.get_name() == "headless" or client_only:
+	if DisplayServer.get_name() == "headless" or client_only or preview:
 		adapter = "mock"
 	set_adapter(adapter)
 	if _warm_now:
 		_warm(text)
 	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless" or client_only:
+	if DisplayServer.get_name() == "headless" or client_only or preview:
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
 	if _warm_now:
 		_warm(speech)
 	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless" or client_only:
+	if DisplayServer.get_name() == "headless" or client_only or preview:
 		tts_adapter = "mock"
 	set_tts_adapter(tts_adapter)
 	if _warm_now:
@@ -78,6 +83,9 @@ func set_tts_adapter(kind: String) -> void:
 func _warm(adapter: Node) -> void:
 	_warming.append(adapter)
 	await adapter.warm_up()
+	if is_instance_valid(adapter) and adapter.has_method("is_available") and not await adapter.is_available():
+		var label := "Dialogue" if adapter == text else ("Microphone recognition" if adapter == speech else "Voices")
+		unavailable.append(label)
 	_warming.erase(adapter)
 
 

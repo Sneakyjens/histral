@@ -16,10 +16,10 @@ const CLOTHES_NAMES := ["dress", "sweater", "pants", "shirt", "top", "suit"]
 const PARTS_DIR := "res://assets/chars2/%s.gltf"
 const HAIR_DIR := "res://assets/hair2/%s.gltf"
 const LOOKS := {
-	"elda": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Long", "Eyebrows_Female"], "hair_tint": Color(0.35, 0.2, 0.12), "cloth": Color(1.0, 0.85, 0.8)},
-	"mira": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Buns", "Eyebrows_Female"], "hair_tint": Color(0.12, 0.1, 0.1), "cloth": Color(0.75, 0.9, 1.1)},
+	"elda": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Long", "Eyebrows_Female"], "hair_tint": Color(0.65, 0.54, 0.40), "cloth": Color(0.53, 0.89, 0.74)},
+	"mira": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Buns", "Eyebrows_Female"], "hair_tint": Color(0.26, 0.14, 0.11), "cloth": Color(1.05, 0.59, 0.59)},
 	"bram": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_Buzzed", "Hair_Beard", "Eyebrows_Regular"], "hair_tint": Color(0.3, 0.2, 0.12), "cloth": Color(1.1, 0.9, 0.7)},
-	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.75, 1.0, 0.8)},
+	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.46, 0.83, 0.95)},
 }
 const LOOPING := ["Idle", "Walk", "Jog_Fwd", "Idle_Talking"]
 
@@ -36,6 +36,12 @@ var _moving := false
 var _busy := false  # Einmal-Animation läuft
 var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 var _talking := false
+var _face: MeshInstance3D
+var _brows: MeshInstance3D
+var _expression := 0.0
+var _mood := "neutral"
+var _face_time := 0.0
+var _blink_in := 2.0
 
 
 func _ready() -> void:
@@ -140,6 +146,10 @@ func _build_modular() -> void:
 	base.scale = Vector3.ONE * 0.93  # Superhero-Proportionen etwas kleiner
 	add_child(base)
 	var skeleton := base.find_child("GeneralSkeleton", true, false) as Skeleton3D
+	# Die Basis hat bereits Brauen. Das zusätzliche Haarteil ersetzt sie.
+	for child in skeleton.get_children():
+		if child.name == "Eyebrows":
+			child.hide()
 	var sources: Array = [PARTS_DIR % ("%s_%s" % [look["sex"], look["outfit"]])]
 	for hair: String in look["hair"]:
 		sources.append(HAIR_DIR % hair)
@@ -153,7 +163,8 @@ func _build_modular() -> void:
 			mesh_node.owner = null
 			skeleton.add_child(mesh_node)
 			if path.begins_with("res://assets/chars2"):
-				_tint_hair(mesh_node as MeshInstance3D, look["cloth"])
+				var dye: Color = look["cloth"] if str(mesh_node.name).ends_with("_Body") else Color("f5e1c4")
+				_tint_hair(mesh_node as MeshInstance3D, dye)
 			if path.begins_with("res://assets/hair2") and not "Eyebrows" in path:
 				_tint_hair(mesh_node as MeshInstance3D, look["hair_tint"])
 		part.free()
@@ -164,6 +175,14 @@ func _build_modular() -> void:
 			body = candidate
 	if body != null:
 		_trim_skin(body)
+		_face = body
+		_face_time = float(absi(hash(character)) % 100)/17.0
+		_blink_in += _face_time*0.52
+		for child in skeleton.get_children():
+			if child is MeshInstance3D and str(child.name).begins_with("Eyebrows_"):
+				_brows = child
+				_shape_brows(child)
+				_tint_hair(child,look["hair_tint"].darkened(0.35))
 		base.position.y = -body.get_aabb().position.y * base.scale.y
 	var source := (load(MANNEQUIN) as PackedScene).instantiate()
 	var source_player := source.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -176,10 +195,27 @@ func _build_modular() -> void:
 		for track in range(animation.get_track_count() - 1, -1, -1):
 			if animation.track_get_type(track) == Animation.TYPE_POSITION_3D:
 				animation.remove_track(track)
+			elif animation_name in ["Idle", "Idle_Talking"] and animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				_relax_stance(animation, track, skeleton)
 		library.add_animation(animation_name, animation)
 	_animations.add_animation_library("", library)
 	source.free()
 	_start_animations()
+
+
+## Den weiten Ausfallschritt nur beim Stehen und Sprechen lösen.
+func _relax_stance(animation: Animation, track: int, skeleton: Skeleton3D) -> void:
+	var bone := str(animation.track_get_path(track)).get_slice(":", 1)
+	if bone != "Hips" and not bone.ends_with("Leg") and not bone.ends_with("Foot"):
+		return
+	var index := skeleton.find_bone(bone)
+	if index < 0:
+		return
+	var rest := skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+	var weight := 0.60 if character == "player" else 0.76
+	for i in animation.track_get_key_count(track):
+		var pose: Quaternion = animation.track_get_key_value(track, i)
+		animation.track_set_key_value(track, i, pose.slerp(rest, weight))
 
 
 ## Basisfigur auf Kopf, Hals und Haende kuerzen (Rest decken die Kleidungsteile): Dreiecke behalten, deren Punkte
@@ -192,6 +228,8 @@ func _trim_skin(body: MeshInstance3D) -> void:
 	if skin == null:
 		return
 	var trimmed := ArrayMesh.new()
+	trimmed.add_blend_shape("Speech")
+	trimmed.add_blend_shape("Blink")
 	for surface in body.mesh.get_surface_count():
 		var arrays := body.mesh.surface_get_arrays(surface)
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -210,6 +248,9 @@ func _trim_skin(body: MeshInstance3D) -> void:
 				if part in bone_name:
 					keep[v] = 1
 					break
+			# Die langen Ärmel der beiden Frauen reichen bis über die Unterarme.
+			if "LowerArm" in bone_name and LOOKS[character]["sex"] == "Female" and absf(arrays[Mesh.ARRAY_VERTEX][v].x) < 0.635:
+				keep[v] = 0
 		var kept := PackedInt32Array()
 		for t in range(0, indices.size(), 3):
 			if keep[indices[t]] == 1 and keep[indices[t + 1]] == 1 and keep[indices[t + 2]] == 1:
@@ -220,9 +261,72 @@ func _trim_skin(body: MeshInstance3D) -> void:
 		for slot in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 			arrays[slot] = null
 		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per_vertex == 8 else 0
-		trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		var jaw := _shape(arrays)
+		var blink := _shape(arrays)
+		var eye_y := 1.656 if LOOKS[character].sex == "Female" else 1.699
+		for i in keep.size():
+			var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+			if p.z < 0.025 or absf(p.x) > 0.084 or p.y < eye_y-0.15:
+				continue
+			var front := smoothstep(0.025,0.07,p.z) * (1.0-smoothstep(0.04,0.08,absf(p.x)))
+			var lower := (1.0-smoothstep(eye_y-0.069,eye_y-0.041,p.y))*smoothstep(eye_y-0.15,eye_y-0.095,p.y)
+			jaw[Mesh.ARRAY_VERTEX][i] = p+Vector3(0,-0.009,-0.002)*front*lower
+			var lid := (1.0-smoothstep(0.012,0.031,absf(p.y-eye_y)))*(1.0-smoothstep(0.012,0.025,absf(absf(p.x)-0.033)))
+			blink[Mesh.ARRAY_VERTEX][i] = p+Vector3(0,(eye_y-p.y)*0.97,0.004)*front*lid
+		trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [jaw,blink], {}, flags)
 		trimmed.surface_set_material(trimmed.get_surface_count() - 1, body.mesh.surface_get_material(surface))
 	body.mesh = trimmed
+
+
+func _shape(arrays: Array) -> Array:
+	var shape := []
+	shape.resize(Mesh.ARRAY_MAX)
+	for slot in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT]:
+		if arrays[slot] != null:
+			shape[slot] = arrays[slot].duplicate()
+	return shape
+
+
+func _shape_brows(node: MeshInstance3D) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_blend_shape("Frown")
+	mesh.add_blend_shape("Lift")
+	for i in node.mesh.get_surface_count():
+		var a := node.mesh.surface_get_arrays(i)
+		for slot in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+			a[slot] = null
+		var frown := _shape(a)
+		var lift := _shape(a)
+		for j in a[Mesh.ARRAY_VERTEX].size():
+			var p: Vector3 = a[Mesh.ARRAY_VERTEX][j]
+			frown[Mesh.ARRAY_VERTEX][j] = p + Vector3.UP*(absf(p.x)-0.038)*0.21
+			lift[Mesh.ARRAY_VERTEX][j] = p + Vector3.UP*0.005
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if a[Mesh.ARRAY_BONES].size() == 8*a[Mesh.ARRAY_VERTEX].size() else 0
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[frown,lift],{},flags)
+		mesh.surface_set_material(i,node.mesh.surface_get_material(i))
+	node.mesh = mesh
+
+
+func set_expression(mood: String) -> void:
+	_mood = mood
+
+
+func _process(delta: float) -> void:
+	if _face == null or not is_visible_in_tree():
+		return
+	_face_time += delta
+	_blink_in -= delta
+	if _blink_in < -0.10:
+		_blink_in = 3.6+1.23*sin(_face_time*0.73)
+	var blink := 1.0-smoothstep(0.01,0.095,absf(_blink_in))
+	var speech := 0.46+0.29*sin(23*_face_time)+0.21*sin(37*_face_time) if _talking else 0.0
+	_face.set_blend_shape_value(0,lerpf(_face.get_blend_shape_value(0),speech,1.0-exp(-26*delta)))
+	_face.set_blend_shape_value(1,blink)
+	if _brows != null:
+		var goal := -1.0 if _mood == "hostile" else (0.56 if _mood == "warm" else 0.0)
+		_expression = lerpf(_expression,goal,1.0-exp(-5*delta))
+		_brows.set_blend_shape_value(0,maxf(0,-_expression))
+		_brows.set_blend_shape_value(1,clampf(_expression+speech*0.46,0,1))
 
 
 func _tint_hair(mesh_node: MeshInstance3D, tint: Color) -> void:

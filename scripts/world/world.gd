@@ -23,6 +23,8 @@ var save_enabled := false  # Tests (headless) fassen den echten Spielstand nicht
 
 var _clock := Timer.new()
 var _follower := false
+var _solo_state: WorldState
+var _in_menu := false
 var _dirty := false
 var _save_wait := 0.0
 const SAVE_INTERVAL := 5.0
@@ -32,12 +34,13 @@ func _ready() -> void:
 	content = WorldContent.load_default()
 	extractor_mode = str(content.rules.get("extractor", "llm"))
 	reset()
-	save_enabled = DisplayServer.get_name() != "headless"
+	save_enabled = DisplayServer.get_name() != "headless" and not AI.preview
 	if save_enabled:
 		play_log.start()
 		var saved := SaveGame.load_state()
 		if saved != null:
 			state = saved
+			WorldRules.reconcile_memory(state)
 			play_log.write("loaded save (%d events)" % state.events.size())
 	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
 	add_child(_clock)
@@ -45,21 +48,29 @@ func _ready() -> void:
 	_clock.start(float(content.rules.get("tick_seconds", 20)))
 
 
+func set_in_menu(active: bool) -> void:
+	_in_menu = active
+	_clock.paused = active
+
+
 func reset() -> void:
 	state = WorldState.new()
 	# Im Spiel zufälliger Seed; in Tests bleibt er 1 (reproduzierbar)
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not AI.preview:
 		state.seed = randi()
 	state.set_initial_relations(content.rules.get("relations", {}))
 	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
+	WorldEvents.opening(state, content)
 
 
-## Spielstand löschen und von vorn beginnen (F10).
+## Neue Welt ab dem ersten Takt.
 func new_game() -> void:
-	_dirty = false
-	if save_enabled:
-		SaveGame.delete()
+	if _follower:
+		return
 	reset()
+	_clock.start()
+	save()
+	flush_save()
 	play_log.write("new game")
 	game_reset.emit()
 	changed.emit()
@@ -74,7 +85,7 @@ func hour() -> float:
 
 
 func advance() -> void:
-	if _follower:
+	if _follower or _in_menu:
 		return
 	var before := state.events.size()
 	RumorSpread.tick(state, content)
@@ -87,6 +98,19 @@ func advance() -> void:
 ## Der Absender (player_id) kommt vom Aufrufer, nie aus dem Befehl selbst.
 func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 	match str(cmd.get("cmd", "")):
+		"work":
+			var before := state.events.size()
+			var result := _work(player_id, str(cmd.get("station", "")))
+			if state.events.size() > before:
+				_report(before)
+			return result
+		"check_scales":
+			var key := player_id + ":scales"
+			if not state.facts.has(key):
+				state.facts[key] = true
+				var before := state.events.size()
+				state.add_event("inspected", player_id, "bram", "", -1, {"text": WorldRules.scale_clue(state)})
+				_report(before)
 		"tell":
 			player_tells(player_id, str(cmd["npc"]), cmd["claim"])
 		"learn_name":
@@ -162,8 +186,9 @@ func save() -> void:
 
 func flush_save() -> void:
 	if save_enabled and _dirty:
-		_dirty = false
-		SaveGame.save(state)
+		_dirty = not SaveGame.save(state)
+		if _dirty:
+			push_warning("Could not save the valley. Will retry.")
 
 
 func _process(delta: float) -> void:
@@ -201,13 +226,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Client im Koop: Zustand kommt vom Host (Schnappschuss), keine eigene Zeit, kein Speichern.
 func set_follower(follower: bool) -> void:
+	if follower == _follower:
+		return
 	_follower = follower
 	if follower:
+		flush_save()
+		_solo_state = state
+		state = WorldState.new()
 		save_enabled = false
 		_clock.stop()
 	else:
-		save_enabled = DisplayServer.get_name() != "headless"
+		state = _solo_state
+		_solo_state = null
+		save_enabled = DisplayServer.get_name() != "headless" and not AI.preview
 		_clock.start(float(content.rules.get("tick_seconds", 20)))
+		changed.emit()
 
 
 func apply_snapshot(data: Dictionary) -> void:
@@ -288,3 +321,49 @@ func reward_coins(player_id: String, amount: int, reason: String) -> void:
 	TradeRules.add_coins(state, content, player_id, amount)
 	state.add_event("loot", player_id, "", "", -1, {"coins": amount, "reason": reason})
 	_report(before)
+
+
+const LEDGER := "Mira’s delivery appears twice. The second weight is lower. The space for a witness is blank."
+
+
+func _work(who: String, station: String) -> Dictionary:
+	var line := ""
+	match station:
+		"Mill":
+			var key := who + ":ledger"
+			if state.facts.has(key):
+				return {"ok": true, "text": LEDGER}
+			state.facts[key] = true
+			line = LEDGER
+		"Inn":
+			if TradeRules.count(state, content, who, "grain") < 1:
+				return {"ok": false, "text": "You need a sack of grain. Ask Bram outside the mill."}
+			var items: Dictionary = TradeRules.wallet(state, content, who)["items"]
+			items["grain"] -= 1
+			if items["grain"] == 0:
+				items.erase("grain")
+			items["bread"] = int(items.get("bread", 0)) + 1
+			line = "You baked a loaf with one sack of grain. Eat it with Q, or take it to someone who needs it."
+		"Herbs":
+			var key := who + ":herb_tick"
+			var duration := int(content.rules.get("day_ticks", 36))
+			if state.tick - int(state.facts.get(key, -duration)) < duration:
+				return {"ok": false, "text": "The next bundle is still drying. Come back a day after your last visit."}
+			state.facts[key] = state.tick
+			var items: Dictionary = TradeRules.wallet(state, content, who)["items"]
+			items["herbs"] = int(items.get("herbs", 0)) + 1
+			line = "You take the bundle Elda left for travellers. Give it to a sick neighbour to help them recover."
+		_:
+			return {"ok": false, "text": ""}
+	state.add_event("work", who, station, "", -1, {"text": line})
+	return {"ok": true, "text": line}
+
+
+func resident_arrived(id: String) -> bool:
+	if _follower or _in_menu:
+		return false
+	var before := state.events.size()
+	if not preload("res://scripts/world/resident_plans.gd").deliver(state,content,id):
+		return false
+	_report(before)
+	return true

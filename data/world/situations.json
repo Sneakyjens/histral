@@ -35,40 +35,41 @@
 		},
 		"bread_runs_out": {
 			"title": "The bread runs out",
-			"summary": "Elda is nearly out of bread. Sell her grain from Bram's mill so she can bake.",
+			"summary": "Elda is nearly out of bread. Sell her grain or bake at the inn and give her bread.",
 			"trigger": [{"type": "stock_below", "npc": "elda", "item": "bread", "value": 2}],
 			"resolve": [{"type": "stock_at_least", "npc": "elda", "item": "bread", "value": 5}],
 			"max_ticks": 20, "cooldown": 15,
-			"contributions": [{"on": "sell", "npc": "elda", "item": "grain", "points": 1}],
+			"contributions": [{"on": "sell", "npc": "elda", "item": "grain", "points": 1}, {"on": "gift", "npc": "elda", "item": "bread", "points": 1}],
 			"on_resolve": {"pay": {"npc": "elda", "amount": 8}, "regard": [{"npc": "elda", "delta": 10}]},
 			"on_expire": {"purse": [{"npc": "elda", "delta": -12}]},
 			"prompt": {
-				"elda": "You are almost out of bread and cannot bake without grain from Bram's mill. Ask the player to bring you grain.",
+				"elda": "You are almost out of bread and cannot bake without grain from Bram's mill. Ask for grain or a loaf from the inn.",
 				"bram": "You hear that Elda is short of bread. You sell grain from your mill."
 			},
 			"after": {"elda": "Business was bad while the bread was gone, and your cash box is lighter."},
 			"after_ticks": 24,
 			"news_started": "Elda is running out of bread.",
 			"news_resolved": "{who} brought Elda grain, and the ovens are warm again.",
-			"news_resolved_alone": "Elda found grain, and there is bread again.",
+			"news_resolved_alone": "Elda has bread on the shelf again.",
 			"news_expired": "The bread ran out. Elda lost a week of business."
 		},
 		"illness_in_valley": {
 			"title": "{subject} is ill",
-			"summary": "{subject} is ill and not trading. Bring {subject} herbs from Elda to speed the cure.",
+			"summary": "Bring herbs from {healer} to help {subject} recover.",
 			"trigger": [{"type": "someone_ill"}],
 			"resolve": [{"type": "subject_well"}],
 			"max_ticks": 40, "cooldown": 10,
 			"contributions": [{"on": "gift", "npc": "$subject", "item": "herbs", "points": 1}],
 			"on_resolve": {"pay": {"npc": "$subject", "amount": 6}, "regard": [{"npc": "$subject", "delta": 15}]},
 			"prompt": {
-				"$subject": "You are ill and shut up shop. Herbs from Elda would help you recover sooner."
+				"$subject": "You are ill and shut up shop. Herbs from {healer} would help you recover sooner.",
+				"$healer": "{subject} is ill. Your herbs could help if someone takes them over."
 			},
 			"after": {},
 			"after_ticks": 0,
 			"news_started": "{subject} fell ill.",
 			"news_resolved": "{who} nursed {subject} back to health.",
-			"news_resolved_alone": "{subject} recovered on their own."
+			"news_resolved_alone": "{subject} is well again."
 		},
 		"feud_between_neighbours": {
 			"title": "{a} and {b} are feuding",

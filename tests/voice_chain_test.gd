@@ -36,7 +36,12 @@ func _ready() -> void:
 		var reply: Dictionary = await brain.ask(AI.text, heard.text)
 		var t2 := Time.get_ticks_msec()
 		var request := TtsRequest.new()
-		request.text = TextToSpeech.split_sentences(str(reply["say"]))[0]
+		var sentences := TextToSpeech.speech_units(str(reply["say"]))
+		if sentences.is_empty() or reply["fallback"] or not heard.ok:
+			print("FAIL  run %d: STT ok=%s, fallback=%s, sentences=%d" % [run + 1, heard.ok, reply["fallback"], sentences.size()])
+			failures += 1
+			continue
+		request.text = sentences[0]
 		request.voice = str(elda["voice"])
 		var spoken: TtsResult = await AI.voice.synthesize(request)
 		var t3 := Time.get_ticks_msec()
@@ -45,5 +50,7 @@ func _ready() -> void:
 		totals.append(t3 - t0)
 		print("%s  run %d: hear %d ms + think %d ms + speak %d ms = %d ms  \"%s\" %s" % ["PASS" if ok else "FAIL", run + 1, t1 - t0, t2 - t1, t3 - t2, t3 - t0, request.text, spoken.error_message])
 	totals.sort()
-	print("RESULT: %d failure(s), median %d ms until first sound" % [failures, totals[1]])
+	print("RESULT: %d failure(s), completed %d/3" % [failures, totals.size()])
+	if totals.size() == 3:
+		print("Median %d ms until first sound" % totals[1])
 	get_tree().quit(1 if failures > 0 else 0)

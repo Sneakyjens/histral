@@ -18,6 +18,8 @@ func _ready() -> void:
 	_check("ellipsis stays with its sentence", TextToSpeech.split_sentences("Well... go.").size() == 2)
 	_check("empty text gives nothing", TextToSpeech.split_sentences("  ").is_empty())
 
+	_check("a short reaction keeps its intonation", Array(TextToSpeech.speech_units("No. I didn’t see him.")) == ["No. I didn't see him."])
+	_check("long answers can still stream", TextToSpeech.speech_units("I carried that sack home from the mill this morning. It felt much lighter than the last one.").size() == 2)
 	var tts := MockTts.new()
 	add_child(tts)
 	var request := TtsRequest.new()
@@ -44,6 +46,11 @@ func _ready() -> void:
 	_check("wav with wrong length is readable", stream != null and stream.mix_rate == 24000 and stream.data.size() == 4800)
 	_check("garbage is rejected", WavStream.from_bytes("not a wav".to_utf8_buffer()) == null)
 
+	samples.resize(24000)
+	samples[1000] = 10000
+	samples[22800] = 10000
+	var shorter := WavStream.speech(WavEncoder.encode(samples,24000))
+	_check("speech keeps both peaks but trims a long silence",shorter.data.size() < 28000 and shorter.data.decode_s16(2000) == 10000 and shorter.data.decode_s16(shorter.data.size()-2400) == 10000)
 	# Stimmen: nur erlaubte
 	var pocket := PocketTts.new()
 	pocket.voices = {"default": "alba", "elda": "caro_davy", "bad": "cosette"}

@@ -36,10 +36,11 @@
 			}
 		},
 		"mira": {
-			"sells": ["wool"], "buys": ["fish"],
+			"sells": ["wool", "herbs"], "buys": ["fish"],
 			"purse": {"start": 40, "max": 60, "every": 3},
 			"stock": {
 				"wool": {"start": 5, "max": 8, "every": 3},
+				"herbs": {"start": 2, "max": 3, "every": 5},
 				"fish": {"start": 0, "max": 6}
 			}
 		}
