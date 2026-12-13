@@ -254,6 +254,11 @@ func _inventory() -> void:
 	var info: Dictionary = World.content.items.items[selected]
 	title.text = item_name(selected)
 	detail.text = NOTES.get(selected,"The best item for each equipment slot is worn automatically.")
+	var patient := _patient()
+	if selected=="herbs" and not patient.is_empty():
+		var name_ := World.content.npc_name(patient)
+		find_place.text = "Find "+name_+" on map"
+		detail.text = name_+" has a fever. One bundle helps them recover sooner.\n\nSay “I give you one bundle of herbs.”"
 	if info.has("slot"):
 		detail.text += "\n\nWorn   ·   "+str(info.slot).capitalize()
 		if info.bonus.has("max_hp"):
@@ -300,7 +305,20 @@ func _update_health() -> void:
 	eat.text = "Full health" if eat.disabled else ("Eat promised food" if eat.get_meta("promised",false) else "Eat one")
 
 
+func _patient() -> String:
+	var illness: Dictionary = World.state.situations.get("illness_in_valley",{})
+	if illness.get("status")=="active":
+		var id := str(illness.bind.subject)
+		if Economy.is_ill(World.state,id):
+			return id
+	return ""
+
+
 func _find() -> void:
+	var patient := _patient()
+	if selected=="herbs" and not patient.is_empty():
+		_find_resident(patient)
+		return
 	var spot := "Inn" if selected == "grain" else "Herbalist"
 	atlas.focus(atlas.places[spot],spot)
 	navigate.emit(KEY_M)
@@ -457,9 +475,13 @@ func _build_kitchen() -> void:
 
 
 func _find_elda() -> void:
+	_find_resident("elda")
+
+
+func _find_resident(id: String) -> void:
 	var director = get_tree().get_first_node_in_group("resident_director")
-	if director != null and director.people.has("elda"):
-		atlas.follow_merchant(director.people.elda)
+	if director != null and director.people.has(id):
+		atlas.follow_merchant(director.people[id])
 		navigate.emit(KEY_M)
 
 

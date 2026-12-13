@@ -1,6 +1,7 @@
 extends Node
 
 const Plans := preload("res://scripts/world/resident_plans.gd")
+const Pacts := preload("res://scripts/world/village_pacts.gd")
 var failures := 0
 var director
 var main
@@ -23,6 +24,63 @@ func shortage() -> void:
 	WorldEvents.opening(World.state,World.content)
 	World.advance()
 	simulate(0.1)
+
+
+func herb_run() -> WorldState:
+	World.reset()
+	var s := World.state
+	WorldEvents._happen(s,World.content,"elda",true)
+	SituationRules.tick(s,World.content)
+	World.advance()
+	Economy.stock(s,World.content,"mira","herbs")
+	Economy.stock(s,World.content,"elda","herbs")
+	s.stocks.mira.herbs = 2
+	s.stocks.elda.herbs = 4
+	s.situations[Plans.ILL].plan = "bring_herbs"
+	simulate(1.0)
+	check("Mira leaves with a spare bundle available",main.get_node("Mira").errand=="Bringing herbs" and s.stocks.mira.herbs==2)
+	return s
+
+
+func test_herbs() -> void:
+	var c := World.content
+	var s := herb_run()
+	var rule := {"watch":"mira.herbs","when":"above","threshold":1,"give":"mira.herbs.elda","reserve":1}
+	check("herb pact",World.adopt_pact(rule,s.events.size()-1))
+	s.tick += 1
+	var saved := JSON.stringify(s.to_dict())
+	Pacts.tick(s,c)
+	simulate(10.0)
+	check("pact first preserves reserve",s.pact.uses==1 and s.stocks.mira.herbs==1 and s.stocks.elda.herbs==5 and s.facts["elda:since"]==0)
+	check("return linked to pact",s.events.back().type=="aid_return" and s.events[s.events.back().cause].type=="pact_delivery")
+	check("Mira remembers interrupted visit","reserve" in Plans.context(s,"mira") and "reserve" not in Plans.context(s,"bram"))
+	World.state = WorldState.from_dict(JSON.parse_string(saved))
+	s = World.state
+	simulate(10.0)
+	Pacts.tick(s,c)
+	check("treatment first leaves no spare for pact",s.pact.uses==0 and s.stocks.mira.herbs==1 and s.stocks.elda.herbs==4 and s.facts["elda:since"]==-TradeRules.HERB_TICKS)
+	s = herb_run()
+	check("traveller buys the spare bundle",World.trade("p1","mira","buy","herbs",1).ok)
+	simulate(3.0)
+	check("sale interrupts aid",s.events.back().type=="aid_return" and s.events[s.events.back().cause].type=="trade" and s.facts["elda:since"]==0)
+	var pages = main.get_node("Chronicle")._travel
+	pages._select("herbs")
+	check("inventory points to patient",pages.find_place.text=="Find Elda on map")
+	pages._find()
+	check("map follows patient",pages.atlas.pin_name=="Elda")
+	main.get_node("Chronicle")._switch(0)
+	s = herb_run()
+	s.stocks.elda.herbs = Economy.stock_max(c,"elda","herbs")
+	TradeRules.wallet(s,c,"p1").items.herbs = 2
+	check("no silent overflow",not World.gift("p1","elda","herbs",2).ok and TradeRules.count(s,c,"p1","herbs")==2 and s.facts["elda:since"]==0)
+	check("treat even with full shelves",World.gift("p1","elda","herbs",1).get("treated",false))
+	simulate(9.0)
+	check("player aid cancels Mira",s.stocks.mira.herbs==2 and s.facts["elda:since"]==-TradeRules.HERB_TICKS and s.events.back().type=="aid_return" and s.events[s.events.back().cause].type=="gift")
+	check("interruption in journal","already brought herbs" in " ".join(Chronicle.render(s,c)))
+	check("patient remembers treatment","already used the herbs" in SituationRules.prompt_text(s,c,"elda"))
+	s = herb_run()
+	TradeRules.wallet(s,c,"p1").items.herbs = 2
+	check("only the second bundle enters storage",World.gift("p1","elda","herbs",2).ok and s.stocks.elda.herbs==5 and TradeRules.count(s,c,"p1","herbs")==0)
 
 
 func _ready() -> void:
@@ -85,6 +143,7 @@ func _ready() -> void:
 	var before := Economy.stock(World.state,World.content,"mira","herbs")
 	simulate(9.0)
 	check("Mira treats Elda",World.state.facts["elda:since"] == -TradeRules.HERB_TICKS and Economy.stock(World.state,World.content,"mira","herbs")==before-1)
+	test_herbs()
 	World.reset()
 	World.state.tick = 6
 	simulate(1.0)

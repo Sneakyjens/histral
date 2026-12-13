@@ -411,6 +411,15 @@ func _work(who: String, station: String) -> Dictionary:
 	return {"ok": true, "text": line}
 
 
+func herb_return() -> void:
+	if _follower or _in_menu:
+		return
+	var before := state.events.size()
+	preload("res://scripts/world/resident_plans.gd").record_return(state,content)
+	if state.events.size()>before:
+		_report(before)
+
+
 func resident_arrived(id: String) -> bool:
 	if _follower or _in_menu:
 		return false

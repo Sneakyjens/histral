@@ -1,6 +1,6 @@
 # Kräuter auf dem Dorfplatz
 
-Stand 13.12.2026 · Vorarbeit zu V4. Die folgenden Verläufe sind aus Code und vorhandenen Tests abgeleitet. Die gemeinsamen Gegenproben stehen noch aus.
+Stand 13.12.2026 · Vorarbeit zu V4. Die Gegenproben für die Reihenfolge der Lieferungen, Eingriffe während des Wegs und volle Lager laufen in tests/residents_test.gd. tests/coop3d_test.gd prüft den Verbrauch samt Lagerbestand beim Gast. Die Konkurrenz zwischen Pflege und Absprache wurde bislang nur im Einzelspiel geprüft.
 
 ## Warum das Ziel der Lieferung zählt
 
@@ -17,10 +17,10 @@ Mira hat zwei Bündel, Elda hat Fieber. Ein Bündel könnte in Eldas Vorrat wand
 | Abbruch und Rückgabe | Der direkte Transfer hat keinen Zwischenzustand. | Vor der Übergabe gehört alles weiter Mira. Eine Rückbuchung würde Kräuter erzeugen. |
 | Laden und Koop | Regel, uses, next und Lager gehören zur Welt des Hosts. | Der Director baut den Weg aus der Situation neu auf. Positionsmeldungen an Gäste buchen nichts. Nach assisted darf kein zweiter Verbrauch stattfinden. |
 
-## Zuerst diese Gegenproben bauen
+## Gegenproben und offene Fälle
 
 1. **Konkurrenz um das letzte freie Bündel.** Gleicher Seed, zwei Kräuter bei Mira, Reserve eins, Platz bei Elda. Einmal die Regel vor Ankunft ausführen, einmal erst danach. Im ersten Fall endet der Botengang ohne Behandlung. Im zweiten bleibt keine Ware für die Absprache. Mira hat am Ende jeweils ein Bündel. Nur im ersten Fall wächst Eldas Lager. Nur im zweiten verkürzt sich das Fieber durch Mira.
-2. **Hilfe auf halbem Weg.** Einmal schenkt ein Spieler der kranken Elda Kräuter, einmal unterlässt er es. Vergleiche player_treated, assisted, Krankheitsbeginn, beide Lager und die Ereignistypen gift, neighbour_help und pact_delivery. Eine neue Implementierung darf dieselbe Gabe nicht nochmals als Behandlung verbuchen. Die bestehende Geschenkroutine für Kräuter lagert zusätzlich zur Behandlung ein, sofern Platz ist. Diese Designfrage vor einer Änderung gesondert klären.
+2. **Hilfe auf halbem Weg.** Einmal schenkt ein Spieler der kranken Elda Kräuter, einmal unterlässt er es. Vergleiche player_treated, assisted, Krankheitsbeginn, beide Lager und die Ereignistypen gift, neighbour_help und pact_delivery. Eine neue Implementierung darf dieselbe Gabe nicht nochmals als Behandlung verbuchen. Das erste Bündel wird bei Fieber verbraucht. Nur der Überschuss geht ins Lager. Fehlt dafür Platz, wird die ganze Gabe abgelehnt. Die Chronik verknüpft die Umkehr mit dem auslösenden Ereignis.
 3. **Volles Lager.** Lagerhilfe muss ausbleiben, direkte Behandlung bleibt möglich. Beide Fälle vor und nach einem JSON-Rundweg sowie mit Gast prüfen. Ein Gast trennt die Verbindung unmittelbar vor der Ankunft. Die Bilanz des Hosts muss gleich bleiben.
 4. **Belege.** Szenen tests/residents_test.tscn und tests/pacts_test.tscn für isolierte Regeln, tests/coop3d_test.tscn für die gemeinsame Sicht. Vor der ersten Buchung und nach Rückkehr jeweils die sichtbare Person, den Bestand und die Chronik vergleichen.
 

@@ -33,6 +33,14 @@ func _ready() -> void:
 	player._pitch = -0.17
 	player._apply_camera()
 	await _shot("shawl")
+	WorldEvents._happen(World.state,World.content,"elda",true)
+	SituationRules.tick(World.state,World.content)
+	World.changed.emit()
+	_key(KEY_I)
+	pages._select("herbs")
+	await _shot("herbs")
+	pages.find_place.pressed.emit()
+	await _shot("patient")
 	scene.queue_free()
 	await get_tree().create_timer(0.5).timeout
 	get_tree().quit()

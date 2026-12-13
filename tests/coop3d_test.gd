@@ -92,6 +92,12 @@ func _ready() -> void:
 			for i in 200:
 				director._physics_process(1.0/60)
 			_check("guest conversation pauses return",baker.global_position==paused_at and director._linger>0)
+			WorldEvents._happen(s,c,"mira",true)
+			SituationRules.tick(s,c)
+			Economy.stock(s,c,"mira","herbs")
+			s.stocks.mira.herbs = 1
+			TradeRules.wallet(s,c,"p1").items.herbs = 1
+			check_herb_gift(s)
 			_check("visitor leaves during return",await _wait_until(func() -> bool: return Net.players.size()==1,7.0) and s.facts.has("bakery:trip"))
 			for i in 950:
 				director._physics_process(1.0/60)
@@ -153,9 +159,15 @@ func _ready() -> void:
 		var box = scene.get_node("DialogueBox")
 		box.open_thinking("Elda")
 		box.focus_3d = elda
-		await get_tree().create_timer(1.0).timeout
+		_check("guest sees treatment without stock duplication",await _wait_until(func() -> bool:
+			return World.state.facts.get("mira:since",999)==World.state.tick-TradeRules.HERB_TICKS and World.state.stocks.mira.herbs==1 and World.state.situations.get("illness_in_valley",{}).get("player_treated",false),4.0))
 		Net.leave()
 	scene.queue_free()
 	print("RESULT[%s]: %d failure(s)" % [_role, _failures])
 	await get_tree().create_timer(0.5).timeout
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func check_herb_gift(s: WorldState) -> void:
+	var result := World.gift("p1","mira","herbs",1)
+	_check("host uses one bundle for Mira",result.get("treated",false) and s.stocks.mira.herbs==1 and TradeRules.count(s,World.content,"p1","herbs")==0)

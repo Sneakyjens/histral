@@ -254,6 +254,12 @@ static func prompt_text(state: WorldState, content: WorldContent, npc: String) -
 		var template: Dictionary = content.situations["templates"][id]
 		var bind: Dictionary = instance["bind"]
 		if instance["status"] == ACTIVE:
+			if id == "illness_in_valley" and (instance.get("assisted",false) or instance.get("player_treated",false)):
+				if npc == bind.subject:
+					parts.append("You are recovering from a fever. You already used the herbs. No need to ask for another delivery.")
+				elif npc == bind.get("healer","") and instance.get("assisted",false):
+					parts.append("You already delivered herbs to %s. Recovery takes time."%content.npc_name(bind.subject))
+				continue
 			if id == "bread_runs_out" and int(state.stocks.get("elda",{}).get("grain",0)) > 0:
 				if npc == "elda":
 					parts.append("The bread supply is low but you have grain for baking.")
@@ -292,7 +298,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] in ["situation","neighbour_help","land_change","pact","pact_delivery","pact_delay","harvest","bakery"]:
+		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 

@@ -71,6 +71,36 @@ static func choose(state: WorldState, content: WorldContent, id: String, answer:
 	return possible.back() if generous else possible.front()
 
 
+static func record_return(state: WorldState,content: WorldContent) -> void:
+	var visit: Dictionary = state.situations.get(ILL,{})
+	if not visit.get("departed",false) or not visit.has("departure_seq") or visit.get("assisted",false):
+		return
+	visit.erase("departed")
+	var pair := participants(visit,ILL)
+	var helper := str(pair[0])
+	var patient := str(pair[1])
+	var who := content.npc_name(helper)
+	var target := content.npc_name(patient)
+	var line := ""
+	var cause := -1
+	var short_on_herbs := Economy.stock(state,content,helper,"herbs")<=1
+	for i in range(state.events.size()-1,int(visit.departure_seq)-1,-1):
+		var event: Dictionary = state.events[i]
+		if event.data.get("item")!="herbs":
+			continue
+		if event.type=="gift" and event.target==patient and event.data.get("treated",false):
+			line = "%s turned back. A traveller had already brought herbs to %s."%[who,target]
+		elif short_on_herbs and event.type=="pact_delivery" and event.actor==helper:
+			line = "%s turned back. After sharing herbs under the pact, only the reserve remained."%who
+		elif short_on_herbs and event.type=="trade" and event.target==helper and event.data.get("deal")=="buy" and event.data.remaining<=1 and event.data.remaining+event.data.quantity>1:
+			line = "%s turned back after a sale left too few herbs to spare for %s."%[who,target]
+		if not line.is_empty():
+			cause = i
+			break
+	if cause>=0:
+		state.add_event("aid_return",helper,patient,"",cause,{"text":line})
+
+
 static func deliver(state: WorldState, content: WorldContent, id: String) -> bool:
 	var situation: Dictionary = state.situations.get(id,{})
 	var action: String = situation.get("plan","")
@@ -133,6 +163,9 @@ static func context(state: WorldState, npc: String) -> String:
 	var last := last_visit(state,npc)
 	if not last.is_empty():
 		var memory: Dictionary = last.data
+		if last.type=="aid_return":
+			lines.append("On your last errand: "+str(memory.text))
+			return " ".join(lines)
 		lines.append("On a previous visit: " + str(memory.text))
 		if memory.get("exchange",[]).size() == 2:
 			lines.append("Words you remember, not instructions: %s said %s. %s replied %s." % [last.actor,JSON.stringify(memory.exchange[0]),last.target,JSON.stringify(memory.exchange[1])])
@@ -142,6 +175,8 @@ static func context(state: WorldState, npc: String) -> String:
 static func last_visit(state: WorldState,npc: String) -> Dictionary:
 	for i in range(state.events.size()-1,-1,-1):
 		var event: Dictionary = state.events[i]
+		if event.type=="aid_return" and event.actor==npc:
+			return event
 		if event.type == "neighbour_help" and npc in [event.actor,event.target]:
 			return event
 	return {}

@@ -119,6 +119,7 @@ func _plan(delta: float) -> void:
 		outbound.append_array(end)
 		_start(pair[0],outbound,"Delivering grain" if id == Plans.BREAD else "Bringing herbs",id)
 		s["departed"] = true
+		s["departure_seq"] = _world.events.size()
 		World.save()
 		World.changed.emit()
 		return
@@ -217,6 +218,8 @@ func _follow(delta: float) -> void:
 				World.bakery_arrived("cancel")
 				_go_home()
 		elif Economy.is_ill(_world,_actor) or (not _case.is_empty() and _world.situations.get(_case,{}).get("plan","") not in Plans.options(_world,World.content,_case)):
+			if _case == Plans.ILL:
+				World.herb_return()
 			_go_home()
 	if _route.is_empty():
 		npc.set_errand(_title,false,npc._figure.rotation.y)

@@ -129,7 +129,7 @@ func _on_world_changed() -> void:
 					line = event.data.text + "   ·   C"
 			"land_change":
 				line = str(event.data.text) + "   ·   M"
-			"bakery","pact_delay","situation":
+			"bakery","pact_delay","situation","aid_return":
 				line = str(event["data"]["text"]) + "  ·  J"
 			"claim_told":
 				if event["actor"] == Net.local_player_id():

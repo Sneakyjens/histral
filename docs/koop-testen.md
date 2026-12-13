@@ -2,12 +2,18 @@
 
 ## Allein auf diesem PC losspielen
 
-Im Projektordner `build/Histral-Preview/Histral-Crossroads.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+Im Projektordner `build/Histral-Preview/Histral-Herbs.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
 
 - Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
 - Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“
 - Kauf bei Bram mit „I want to buy one sack of grain“ und bestätige den Preis. Geh an den Ofen im Gasthaus und drücke E. Bei Brotknappheit zählt „I give you one loaf of bread“ bei Elda als Beitrag.
 - In Eldas Haus liegt pro Spieler ein Bündel Kräuter bereit. Es trocknet ein Spieltag lang nach. Einem Kranken kannst du sagen „I give you a bundle of herbs“.
+
+## Wenn jemand Fieber hat
+
+Wähle im Inventar mit **I** die Kräuter aus. Bei einer aktiven Erkrankung zeigt die Schaltfläche die betroffene Person auf der Karte. Sprich sie an und sag „I give you one bundle of herbs.“ Ein Bündel wird für die Pflege verbraucht. Weitere Bündel desselben Geschenks gehen ins Lager. Fehlt für diese Platz, behältst du die ganze Gabe und kannst ein einzelnes Bündel anbieten.
+
+Wenn Mira bereits unterwegs war, kann deine Hilfe ihren Gang beenden. Auch ein Einkauf bei ihr oder eine Dorfabsprache kann ihren Vorrat so weit senken, dass sie umkehrt. In der Chronik unter **J** steht der Anlass. Mira behält ein Bündel als Reserve für ihre eigene Hilfeleistung. Die Ware bleibt bis zur Ankunft in ihrem Laden verfügbar.
 
 ## Wald und Backofen
 
