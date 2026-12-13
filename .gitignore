@@ -9,8 +9,10 @@ export_credentials.cfg
 # KI-Modelle (zu groß für Git)
 *.gguf
 *.bin
+# glTF-Puffer der CC0-Assets (assets/) muessen ins Repo, sonst fehlen sie in der Cloud
+!assets/**/*.bin
 *.onnx
-models/
+/models/
 
 # System
 .DS_Store
