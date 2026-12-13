@@ -332,3 +332,9 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung:** Gesamtlauf 39 von 39. Bilder bei Tag, Abend und Nacht sowie alle drei Innenräume und Türen angesehen (`tests/screenshot_grass.tscn`). `gait_test` ist ohne Fenster sechsmal fehlerfrei, mit Fenster fiel er in zwei von fünf Läufen aus, vermutlich durch verlorenen Fensterfokus. Nicht bewiesen.
 - **Vorschau:** `build/Histral-Preview/Histral-Well.exe` neu gebaut, enthält Schwert, Springen, Laufen, Bodenkontakt und Wiese. Menü gestartet, Rennen im Dorf aus dem Paket geprüft. Gespräch, Ton und Mikrofon in der EXE nicht geprüft.
 - **Offen für Codex:** Die Kamera im Hauptmenü fährt zeitweise durch eine Baumkrone, die dann das halbe Bild füllt.
+
+## 14.12.2026 · Vertretung: Menükamera frei von Bäumen (vom Entwickler freigegeben)
+
+- `scripts/ui/menu_camera.gd` plant beim Öffnen des Menüs einmal die ganze Runde (rund 25 ms). Vor Kronen rückt die Kamera näher heran oder steigt an. Tempo, Blickpunkt, Licht und Menüaufbau sind unverändert. Die Planung nutzt die tatsächlichen Bäume, also auch gewachsene.
+- `menu_view_test` misst die Verdeckung an den echten Dreiecken: höchstens 10 % des Bildes, vorher bis 68 %. Grenze im Test 12,5 %. `screenshot_menu` liefert einen Kontaktbogen der Runde.
+- Gesamtlauf 40 von 40. `Histral-Well.exe` neu gebaut und im Menü gestartet.

@@ -170,6 +170,7 @@ func _build_backdrop() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 52.0
 	viewport.add_child(_camera)
+	_orbit.plan(_crowns(viewport))
 	_place_camera(0.0)
 	var shade := TextureRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -191,6 +192,7 @@ func _build_backdrop() -> void:
 
 var _camera: Camera3D
 var _angle := 0.0
+var _orbit := preload("res://scripts/ui/menu_camera.gd").new()
 
 
 func _process(delta: float) -> void:
@@ -201,9 +203,21 @@ func _process(delta: float) -> void:
 func _place_camera(angle: float) -> void:
 	if _camera == null:
 		return
-	var centre := Vector3(0.0, 2.0, 0.0)
-	_camera.position = centre + Vector3(sin(angle + 5.63) * 24.0, 7.5 + sin(angle * 1.7) * 0.6, cos(angle + 5.63) * 24.0)
-	_camera.look_at(centre + Vector3(-3.3, 0.0, -1.0))
+	_camera.position = _orbit.position(angle + 5.63)
+	_camera.look_at(_orbit.TARGET)
+
+
+## Kronen im Umkreis der Kamerafahrt: [Mitte, Radius, Oberkante]
+func _crowns(world: Node) -> Array:
+	var found := []
+	for tree: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
+		if not tree.has_meta("tree"):
+			continue
+		var box := tree.global_transform * tree.get_aabb()
+		var middle := box.get_center()
+		if Vector2(middle.x, middle.z).length() < 32.0 and box.size.y > 2.0:
+			found.append([Vector2(middle.x, middle.z), maxf(box.size.x, box.size.z) * 0.5, box.end.y])
+	return found
 
 
 func _save_settings() -> void:

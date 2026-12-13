@@ -13,6 +13,7 @@ static func make(species: int, variant: int) -> MeshInstance3D:
 		_cache[id] = builder._grow(species,id)
 	var tree := MeshInstance3D.new()
 	tree.mesh = _cache[id]
+	tree.set_meta("tree",true)
 	return tree
 
 
