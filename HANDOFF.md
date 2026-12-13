@@ -323,3 +323,12 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Boden:** `scripts/art3d/ground_feet.gd` setzt beide Füße auf Hang und Stufe und senkt die Hüfte, bis 26 Meter Kameraabstand. Das Gras weicht den sechs nächsten Figuren aus. Das Schrittgeräusch kommt, wenn der Fuß aufsetzt.
 - **Prüfung:** `gait_test`: stehender Fuß weicht höchstens 2 % vom Tempo ab, am Hang höchstens 7 mm vom Boden, ohne Korrektur 64 mm. Gesamtlauf 39 von 39, `coop3d`, `coop_bakery`, `coop_herbs` ohne Fehler. Zwei Testannahmen angepasst, Grenzwerte unverändert: `rooms_test` rechnet die Laufdauer aus dem Tempo, `poses_test` vergleicht Griff und Faust relativ zur Hand. Mit zwei Menschen im Koop nicht geprüft.
 - **Offen:** Klang der Schritte nicht gehört. Beim Schlag aus dem Lauf gleitet die Figur noch kurz, weil der Schlag den ganzen Körper bewegt. `Histral-Well.exe` enthält diese Änderungen nicht.
+
+## 14.12.2026 · Vertretung: Wiese und neue Windows-Vorschau (Auftrag des Entwicklers)
+
+- **Wiese:** `scripts/art3d/grass_field.gd` und `meadow.gdshader` ersetzen die einzelnen Büschel. Das Gras reicht 44 Meter rund um die Kamera statt nur 18 Meter um den Dorfplatz. Halme sind schmal und gebogen, am Weg kurz, draußen höher, unten in der Bodenfarbe. Wind läuft in Böen. Wege, Häuser und steile Hänge bleiben frei. Keine neuen Dateien aus dem Netz.
+- **Kosten:** auf der RTX 5070 bei 1280x720 rund 1,4 bis 1,8 ms mehr je Bild (vorher 1,7 bis 3,1 ms, jetzt 3,2 bis 4,5 ms). Auf schwächeren Karten nicht gemessen. Stellschrauben: `CLUMPS` und `REACH`.
+- **Kiesel:** Die Streuung der Wegsteine liegt durch den geänderten Zufallsablauf anders.
+- **Prüfung:** Gesamtlauf 39 von 39. Bilder bei Tag, Abend und Nacht sowie alle drei Innenräume und Türen angesehen (`tests/screenshot_grass.tscn`). `gait_test` ist ohne Fenster sechsmal fehlerfrei, mit Fenster fiel er in zwei von fünf Läufen aus, vermutlich durch verlorenen Fensterfokus. Nicht bewiesen.
+- **Vorschau:** `build/Histral-Preview/Histral-Well.exe` neu gebaut, enthält Schwert, Springen, Laufen, Bodenkontakt und Wiese. Menü gestartet, Rennen im Dorf aus dem Paket geprüft. Gespräch, Ton und Mikrofon in der EXE nicht geprüft.
+- **Offen für Codex:** Die Kamera im Hauptmenü fährt zeitweise durch eine Baumkrone, die dann das halbe Bild füllt.
