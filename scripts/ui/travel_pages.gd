@@ -450,9 +450,17 @@ func _build_kitchen() -> void:
 	_label(kitchen,Label.new(),Rect2(454,0,540,48),"The shared oven",34)
 	_label(kitchen,oven,Rect2(454,60,530,99),"",20)
 	_button(kitchen,Rect2(454,164,518,46),"",_action.bind("batch"),batch)
-	_label(kitchen,Label.new(),Rect2(454,248,530,48),"Elda’s bakery",30)
+	_label(kitchen,Label.new(),Rect2(454,248,275,48),"Elda’s bakery",30)
+	_button(kitchen,Rect2(746,248,226,42),"Find Elda on map",_find_elda)
 	_label(kitchen,bakery,Rect2(454,304,530,128),"",20)
 	_label(kitchen,feedback,Rect2(454,441,530,70),"",19,UiTheme.AMBER)
+
+
+func _find_elda() -> void:
+	var director = get_tree().get_first_node_in_group("resident_director")
+	if director != null and director.people.has("elda"):
+		atlas.follow_merchant(director.people.elda)
+		navigate.emit(KEY_M)
 
 
 func _route(place: String) -> void:
@@ -494,5 +502,7 @@ func _kitchen() -> void:
 		var personal: bool = event.cause >= 0 and s.events[event.cause].actor == who
 		bakery.text += ("Day %d · After your delivery\n" if personal else "Day %d · Last decision\n") % day
 		bakery.text += event.data.text
+		if s.facts.get("bakery:trip",{}).get("phase")=="out":
+			bakery.text += "\nMeet her and say “I give you one sack of grain.”" if grain>0 else "\nA sack of grain would save her the purchase."
 	else:
 		bakery.text += "Elda buys firewood. Tell her “I want to sell one bundle of firewood.”"

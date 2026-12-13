@@ -40,6 +40,7 @@ func _ready() -> void:
 	if _role == "host":
 		Net.local_name = "Host"
 		Net.host(7792)
+		World._clock.paused = true
 		player.global_position = Vector3(1, 0, -2)
 	else:
 		Net.local_name = "Anna"
@@ -63,7 +64,38 @@ func _ready() -> void:
 			_check("host sees visitor's shawl",await _wait_until(func() -> bool:
 				var guest = sync.figure_of(Net.player_id_of(int(sync._remote.keys()[0]))) if not sync._remote.is_empty() else null
 				return guest!=null and guest._shawl!=null and guest._shawl.visible,8.0))
-		await _wait_until(func() -> bool: return Net.players.size() == 1, 20.0)
+			var visitor := Net.player_id_of(int(sync._remote.keys()[0]))
+			_check("host awaits ledger",await _wait_until(func() -> bool: return World.state.facts.get(visitor+":ledger",false),10.0))
+			var s := World.state
+			var c := World.content
+			Economy.stock(s,c,"elda","bread")
+			Economy.stock(s,c,"bram","grain")
+			s.stocks.elda.grain = 0
+			s.stocks.elda.wood = 0
+			s.stocks.elda.bread = 2
+			s.stocks.bram.grain = 5
+			TradeRules.wallet(s,c,"p1").items.wood = 1
+			World.trade("p1","elda","sell","wood",1)
+			var cash := Economy.purse(s,c,"elda")
+			var mill := Economy.purse(s,c,"bram")
+			var price := TradeRules.shop_price(s,c,"bram","grain")
+			World.bakery_decision("buy_and_bake")
+			var director = get_tree().get_first_node_in_group("resident_director")
+			for i in 900:
+				director._physics_process(1.0/60)
+				if s.facts.get("bakery:trip",{}).get("phase")=="carrying":
+					break
+			_check("host payment at mill",s.stocks.bram.grain==4 and s.purses.elda==cash-price and s.purses.bram==mill+price)
+			var baker = scene.get_node("Elda")
+			_check("host notices guest conversation",await _wait_until(func() -> bool: return sync.speaking_to("elda",baker.global_position),3.0))
+			var paused_at: Vector3 = baker.global_position
+			for i in 200:
+				director._physics_process(1.0/60)
+			_check("guest conversation pauses return",baker.global_position==paused_at and director._linger>0)
+			_check("visitor leaves during return",await _wait_until(func() -> bool: return Net.players.size()==1,7.0) and s.facts.has("bakery:trip"))
+			for i in 950:
+				director._physics_process(1.0/60)
+			_check("host completes purchase once",s.stocks.elda.bread==4 and s.stocks.elda.wood==0 and s.stocks.bram.grain==4 and s.purses.elda==cash-price and s.purses.bram==mill+price and not s.facts.has("bakery:trip"))
 		await get_tree().create_timer(0.3).timeout
 		_check("remote figure removed after leaving", sync.remote_count() == 0)
 	else:
@@ -107,7 +139,21 @@ func _ready() -> void:
 		var read := await _wait_until(func() -> bool: return World.state.facts.get(Net.local_player_id()+":ledger",false), 5.0)
 		_check("host replicates the visitor's ledger finding",read)
 		_check("room reply reaches the visitor",scene.get_node("DialogueBox").is_open)
-		await get_tree().create_timer(0.45).timeout
+		scene.get_node("DialogueBox").close()
+		var elda = scene.get_node("Elda")
+		_check("guest sees Elda collecting grain",await _wait_until(func() -> bool:
+			return World.state.facts.get("bakery:trip",{}).get("phase")=="carrying" and elda._grain_pack!=null and elda._grain_pack.visible,5.0))
+		_check("grain in transit on guest",World.state.stocks.bram.grain==4 and World.state.stocks.elda.bread==2)
+		journal._switch(KEY_K)
+		_check("guest sees host's delivery without credit","paid Bram" in journal._travel.bakery.text and "After your delivery" not in journal._travel.bakery.text)
+		journal._travel._find_elda()
+		_check("guest follows Elda",journal._travel.atlas.pin_name=="Elda")
+		journal._switch(0)
+		player.global_position = elda.global_position+Vector3(0,0,1.1)
+		var box = scene.get_node("DialogueBox")
+		box.open_thinking("Elda")
+		box.focus_3d = elda
+		await get_tree().create_timer(1.0).timeout
 		Net.leave()
 	scene.queue_free()
 	print("RESULT[%s]: %d failure(s)" % [_role, _failures])

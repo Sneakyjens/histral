@@ -10,6 +10,7 @@ const TYPE := preload("res://assets/fonts/Alegreya.ttf")
 var valley := false
 var pin := Vector2.INF
 var pin_name := ""
+var _follow: Node3D
 var player: Node3D
 var places := {}
 var _relief: Texture2D
@@ -46,6 +47,7 @@ func project(point: Vector2) -> Vector2:
 
 
 func focus(point: Vector2, title: String) -> void:
+	_follow = null
 	pin = point.clamp(Vector2.ONE*(-EDGE+1),Vector2.ONE*(EDGE-1))
 	pin_name = title
 	marked.emit()
@@ -61,7 +63,14 @@ func _check_wood() -> void:
 	clear_pin()
 
 
+func follow_merchant(npc: Node3D) -> void:
+	valley = false
+	focus(flat(npc.global_position),World.content.npc_name(npc.npc_id()))
+	_follow = npc
+
+
 func clear_pin() -> void:
+	_follow = null
 	pin = Vector2.INF
 	pin_name = ""
 	_bearing.hide()
@@ -93,6 +102,11 @@ func _process(delta: float) -> void:
 	if _elapsed < 0.15 or not is_instance_valid(player):
 		return
 	_elapsed = 0.0
+	if is_instance_valid(_follow):
+		var current := flat(_follow.global_position)
+		if current != pin:
+			pin = current
+			marked.emit()
 	if is_visible_in_tree():
 		queue_redraw()
 	if pin == Vector2.INF:

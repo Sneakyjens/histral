@@ -9,6 +9,7 @@ const MAX_STEP := 60.0  # Meter: größere Sprünge deuten auf Fehler hin, werde
 
 var _remote := {}  # peer_id -> RemotePlayer3D
 var _since_send := 0.0
+var _conversations := {}
 
 
 func _ready() -> void:
@@ -49,19 +50,35 @@ func _process(delta: float) -> void:
 	if Net.role == Net.Role.HOST:
 		_rpc_pose_all.rpc(1, pose["position"], pose["yaw"], pose["moving"])
 	else:
-		_rpc_pose.rpc_id(1, pose["position"], pose["yaw"], pose["moving"])
+		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+		var focus := ""
+		if box and box.is_open and is_instance_valid(box.focus_3d) and box.focus_3d.has_method("npc_id"):
+			focus = box.focus_3d.npc_id()
+		_rpc_pose.rpc_id(1, pose["position"], pose["yaw"], pose["moving"],focus)
 
 
 ## Client -> Host
 @rpc("any_peer", "unreliable")
-func _rpc_pose(pos: Vector3, yaw: float, moving: bool) -> void:
+func _rpc_pose(pos: Vector3, yaw: float, moving: bool, focus: String) -> void:
 	if Net.role != Net.Role.HOST:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	if not Net.players.has(peer_id) or not _plausible(pos, yaw):
 		return
 	_show(peer_id, pos, yaw, moving)
+	if focus in World.content.npcs:
+		_conversations[peer_id] = {"id":focus,"until":Time.get_ticks_msec()+1000}
+	else:
+		_conversations.erase(peer_id)
 	_rpc_pose_all.rpc(peer_id, pos, yaw, moving)
+
+
+func speaking_to(id: String,position: Vector3) -> bool:
+	for peer in _conversations:
+		var talk: Dictionary = _conversations[peer]
+		if talk.id==id and talk.until>Time.get_ticks_msec() and _remote.has(peer) and position.distance_to(_remote[peer].target_position)<2.5:
+			return true
+	return false
 
 
 ## Host -> alle
@@ -91,6 +108,7 @@ func _show(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
 
 
 func _remove(peer_id: int) -> void:
+	_conversations.erase(peer_id)
 	var remote: RemotePlayer3D = _remote.get(peer_id)
 	if remote != null:
 		remote.queue_free()

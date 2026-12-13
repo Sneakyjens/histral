@@ -204,8 +204,11 @@ func _go_home() -> void:
 
 func _follow(delta: float) -> void:
 	var npc = people[_actor]
+	if _case == MILL_RUN and not _returning and _world.facts[MILL_RUN].get("donated",false):
+		_go_home()
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
-	if box != null and box.is_open and box.focus_3d == npc:
+	var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
+	if (box != null and box.is_open and box.focus_3d == npc) or (sync and sync.speaking_to(_actor,npc.global_position)):
 		npc.set_errand(_title,false,npc._figure.rotation.y)
 		return
 	if not _returning and _linger <= 0.0:

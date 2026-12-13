@@ -36,6 +36,11 @@ func _ready() -> void:
 	s.stocks.elda.bread = 1
 	World.trade("p1","elda","sell","wood",1)
 	World.bakery_decision("buy_and_bake")
+	TradeRules.wallet(s,World.content,"p1").items.grain = 1
+	World.changed.emit()
+	await _shot("intercept")
+	main.get_node("Chronicle")._travel._find_elda()
+	await _shot("follow")
 	var director = get_tree().get_first_node_in_group("resident_director")
 	_key(KEY_ESCAPE)
 	for i in 1100:

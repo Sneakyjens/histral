@@ -100,6 +100,10 @@ func _offline_line(default_line: String, village: String) -> String:
 		return "That comes to %d coins. Will you take it?" % _offer["quoted"]
 	if _receipt.begins_with("Correction"):
 		return "I’ll remember that you took it back."
+	if _receipt.ends_with("Elda will take the grain home"):
+		return "Oh, thank you. That saves me a trip to Bram. I’ll take this straight back."
+	if _receipt == "No gift · Not enough room for the grain":
+		return "I can’t fit that much in the pantry. Keep it for now, will you?"
 	if _receipt.begins_with("Bought") or _receipt.begins_with("Sold"):
 		return "A deal, then. Thank you."
 	if _receipt.begins_with("No ") or _receipt.begins_with("Unavailable"):
@@ -255,7 +259,13 @@ func _handle_gift(wish: Dictionary, item_name: String) -> String:
 	World.play_log.write("gift %s x%d -> %s" % [wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
 	if result["ok"]:
 		_receipt = "Gave %d × %s" % [wish["quantity"], item_name]
+		if result.get("handover",false):
+			_receipt += " · Elda will take the grain home"
+			return "The player gave you grain on your way to Bram. You can turn around and take a sack home. No coins changed hands. Thank them in your own words."
 		return "The player just gave you %d x %s as a gift. You are touched and feel warmer towards them." % [wish["quantity"], item_name]
+	if result.get("reason")=="full_pantry":
+		_receipt = "No gift · Not enough room for the grain"
+		return "You have no room for that much grain. The player kept it."
 	_receipt = "No gift · Check your bag"
 	return "The player wanted to give you %s but does not have it. Nothing was given." % item_name
 

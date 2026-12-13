@@ -197,10 +197,15 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 	var mine := wallet(state, content, player_id)
 	if int(mine["items"].get(item, 0)) < quantity:
 		return {"ok": false, "reason": "no_items"}
+	var trip: Dictionary = state.facts.get("bakery:trip",{})
+	var handover: bool = npc=="elda" and item=="grain" and trip.get("phase")=="out"
+	var stored := quantity - int(handover)
+	if npc=="elda" and item=="grain" and Economy.room_for(state,content,npc,item)<stored:
+		return {"ok":false,"reason":"full_pantry"}
 	mine["items"][item] = int(mine["items"][item]) - quantity
 	if int(mine["items"][item]) == 0:
 		mine["items"].erase(item)
-	Economy.put(state, content, npc, item, quantity)
+	Economy.put(state, content, npc, item, stored)
 	var gain := mini(buy_price(content, item) * quantity * 2, 30)
 	if item == "herbs" and Economy.is_ill(state, npc):
 		var illness: Dictionary = state.situations.get("illness_in_valley",{})
@@ -208,8 +213,10 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 			illness["player_treated"] = true
 		state.facts["%s:since" % npc] = int(state.facts.get("%s:since" % npc, state.tick)) - HERB_TICKS  # Kräuter verkürzen die Krankheit
 	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
-	state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})
-	return {"ok": true, "reason": "", "regard": gain}
+	var gift_id := state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain})
+	if handover:
+		preload("res://scripts/world/bakery.gd").accept_grain(state,gift_id)
+	return {"ok": true, "reason": "", "regard": gain, "handover":handover}
 
 
 ## Summe der Ausrüstungs-Boni ("damage", "max_hp"): je Platz (slot) zählt nur das beste Stück im Inventar.

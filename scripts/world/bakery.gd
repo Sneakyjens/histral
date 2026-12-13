@@ -69,12 +69,20 @@ static func decide(s: WorldState,c: WorldContent,action: String) -> bool:
 
 
 static func _note(s: WorldState,action: String,line: String,cause: int,coins := 0) -> void:
-	var target := "oven" if action in ["save","bake","store"] else "bram"
+	var target := "oven" if action in ["save","bake","store","handover","gift_bake"] else "bram"
 	s.facts["bakery:last"] = s.add_event("bakery","elda",target,"",cause,{"action":action,"text":line,"coins":coins})
 	s.facts["bakery:next"] = s.tick+(6 if action=="save" else 3)
 
 
-## Der Sack gehört zwischen Zahlung und Heimkehr ausschließlich dem Botengang.
+static func accept_grain(s: WorldState,gift_id: int) -> void:
+	var trip: Dictionary = s.facts["bakery:trip"]
+	trip.phase = "carrying"
+	trip.cause = gift_id
+	trip["donated"] = true
+	_note(s,"handover","Elda received a sack on the way. She is taking it home instead of buying grain.",gift_id)
+
+
+## Der Sack gehört zwischen Übergabe und Heimkehr ausschließlich dem Botengang.
 static func arrive(s: WorldState,c: WorldContent,stop: String) -> void:
 	var trip: Dictionary = s.facts.get("bakery:trip",{})
 	if trip.is_empty():
@@ -103,7 +111,10 @@ static func arrive(s: WorldState,c: WorldContent,stop: String) -> void:
 			return
 		if not Economy.is_ill(s,"elda") and Economy.room_for(s,c,"elda","bread")>=2 and Economy.take(s,c,"elda","wood",1):
 			Economy.put(s,c,"elda","bread",2)
-			_note(s,"buy_and_bake","Elda brought grain back from Bram and baked two loaves.",trip.cause)
+			if trip.get("donated",false):
+				_note(s,"gift_bake","Elda baked two loaves with the donated grain. She saved the trip to Bram.",trip.cause)
+			else:
+				_note(s,"buy_and_bake","Elda brought grain back from Bram and baked two loaves.",trip.cause)
 		elif Economy.room_for(s,c,"elda","grain")>0:
 			Economy.put(s,c,"elda","grain",1)
 			_note(s,"store","Elda stored the grain for later. The oven can wait.",trip.cause)

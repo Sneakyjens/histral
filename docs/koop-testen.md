@@ -2,7 +2,7 @@
 
 ## Allein auf diesem PC losspielen
 
-Im Projektordner `build/Histral-Preview/Histral-Delivery.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+Im Projektordner `build/Histral-Preview/Histral-Crossroads.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
 
 - Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
 - Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“
@@ -14,6 +14,11 @@ Im Projektordner `build/Histral-Preview/Histral-Delivery.exe` mit der beiliegend
 1. Öffne mit **K** das Handwerk und wähle **Mark nearest firewood**. Folge dem Wegpunkt zu einem ausgewachsenen Baum. Mit **E** sammelst du dort ein Bündel. Im Koop ist es damit für alle weg. Nach einem Spieltag liegen neue Zweige bereit, sofern der Baum noch lebt.
 2. Für den eigenen Backgang brauchst du bei Bram an der Mühle einen Sack Korn. Sag ihm „I want to buy one sack of grain.“ Im Gasthaus wählst du unter **K** die Aktion **Bake and share**. Ein Brot bleibt bei dir, eines kommt in Eldas Regal und zählt für ein offenes Brotversprechen an sie. Ist das Regal voll, behältst du die Zutaten. Mit **E** am Ofen kannst du weiterhin allein aus Korn ein einzelnes Brot backen.
 3. Alternativ verkaufst du Elda das Holz mit „I want to sell one bundle of firewood.“ Unter **K** siehst du ihre Vorräte und die letzte Entscheidung mit Spieltag. Bei höchstens sechs Broten kann sie zwei weitere backen oder das Holz aufheben. Fehlt Korn, braucht sie genügend Geld und Bram muss mindestens zwei Säcke haben. Elda läuft über den Dorfplatz, bezahlt erst an der Mühle und trägt einen Sack zurück. Bringst du ihr vor dem Kauf selbst Korn oder bleibt Bram nur seine Reserve, dreht sie ohne Zahlung um. Erst zurück am Gasthaus backt sie. Fehlt dann Holz oder Platz im Regal, lagert sie das Korn ein. Ohne lokales Modell backt sie bei höchstens vier Broten, wenn die Zutaten verfügbar sind.
+
+4. Wähle **K → Find Elda on map**. Die rote Fahne folgt ihr auch während eines Botengangs. Setze einen anderen Wegpunkt oder nutze **Clear waypoint**, um die Verfolgung zu beenden.
+5. Triff Elda vor der Bezahlung und sag ihr mit **E** „I give you one sack of grain.“ Dein Sack verschwindet aus dem Inventar. Elda trägt ihn zurück und spart den Einkauf. Erst am Gasthaus wird gebacken. Sind Brotregal und Kornlager voll, wartet der Sack dort auf Platz. Nach einer bereits erfolgten Zahlung ersetzt eine Schenkung den Einkauf nicht mehr.
+
+Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spielerposition enthält jetzt auch die Kennung des Gesprächspartners. Damit warten Bewohner bei einem Gespräch mit einem Gast in ihrer Nähe. Nach Gesprächsende oder Trennung gehen sie weiter.
 
 ## Charakter und Erkundung
 

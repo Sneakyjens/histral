@@ -7,7 +7,7 @@ Startsatz für den Nutzer: „Übernimm jetzt die Vertretung für Histral. Lies 
 1. Ohne Startsignal gilt die letzte Einzelzuteilung in [HANDOFF.md](../HANDOFF.md). Der Kontostand allein startet keinen zweiten Agenten. Nach dem Start hat die jüngste konkrete Nutzerentscheidung Vorrang. Neuere Änderungen können diese Momentaufnahme überholen.
 2. Lies den letzten Eintrag, eine verlinkte Datei `docs/opus-uebergabe-*.md`, [Studio-Plan](studio-plan.md) Abschnitte 2, 3 und 5 und [lebendige Welt](lebendige-welt.md). Halte in drei Sätzen Ziel, aktuellen Befund und die eine beobachtbare Änderung fest. Spieltexte Englisch, Berichte Deutsch.
 3. Prüfe `git status --short --branch`, `git rev-parse HEAD`, `git log -3 --oneline`, `git diff --stat`, `git diff --cached --stat` und bei Netzverbindung `git ls-remote origin refs/heads/main`. Lokal können unversionierte Skripte oder noch ungeteilte Tests liegen. Bei neuerer Cloud-Version keine lokalen Änderungen überschreiben. Abweichungen mit Dateipfaden dokumentieren. Keine Resets oder Force-Pushes.
-4. Übernimm den ersten offenen Teilschritt aus der letzten Übergabe. Sonst beginne bei V1. Trage Karte, Ausgangscommit, Zeitpunkt und eigene Schreibpfade in HANDOFF.md ein. Beende eine begonnene Prüfung vor weiteren Änderungen. Bei Konflikten mit paralleler Arbeit nur unabhängige Prüfungen fortsetzen.
+4. Übernimm den ersten offenen Teilschritt aus der letzten Übergabe. Sonst prüfe zuerst den unten vermerkten Fortschritt. Trage Karte, Ausgangscommit, Zeitpunkt und eigene Schreibpfade in HANDOFF.md ein. Beende eine begonnene Prüfung vor weiteren Änderungen. Bei Konflikten mit paralleler Arbeit nur unabhängige Prüfungen fortsetzen.
 5. Arbeite innerhalb der Karten selbstständig. Bei Entscheidungen zu Stil, Ökonomie, Weltregeln, Protokoll, Spielstandformat oder neuen Abhängigkeiten zwei kleine Alternativen mit konkreten Folgen beschreiben und diese Entscheidung offenlassen. Keine pauschale Neufassung des Spiels. Die Karten konkretisieren den vorhandenen Plan und geben keine freie Neugestaltung vor.
 
 ## Qualitätsmaßstab
@@ -20,9 +20,13 @@ Nach zehn Minuten muss ein Spieler eine Entscheidung, eine sichtbare Wirkung und
 - Pro Änderung eine Aufnahme vor, während und nach der Aktion bei gleicher Kamera, Tageszeit und Auflösung. Dieselbe Strecke bei Dämmerung ansehen. Auf Fußkontakt, Hände, Maßstab, verdeckte Gesichter, Schrift am Bildrand, Kollision, Flackern und sich überlagernde Hinweise achten. Bestehende Materialien und Lichtkurven beibehalten. Kein neues HUD als Ersatz für schlecht erkennbare Weltobjekte.
 - Ein fehlerfreier Testlauf belegt Funktion. Für visuelle Freigabe müssen die Bilder tatsächlich betrachtet werden. Bei fehlender GPU die Abnahme als offen markieren. Einzelne FPS-Stichproben erlauben keine Aussage über dauerhaft erreichbare Bildraten.
 
+## Fortschritt seit dem ersten Stand
+
+V1 ist mit der Karte und dem Gespräch erweitert. In tests/firewood_test.gd sind JSON-Laden auf Hinweg, Rückweg und bei vollem Lager sowie das Geschenk über NpcSession abgedeckt. Bei einem Geschenk nimmt Elda einen Sack direkt mit. Der Verkauf an der Mühle entfällt. Unabhängig im Gasthaus eingelagertes Korn führt weiter zur leeren Rückkehr. V3 deckt den Kauf, die Anzeige beim Gast, die Gesprächspause und das Verlassen während des Rückwegs ab. Noch offen sind ein vollständiger gemeinsamer Rückweg mit beiden verbundenen Spielern, der Gast als Schenkender und das tatsächliche Beenden und Neustarten aus einem gespeicherten Spiel. Als Nächstes V2, dann die offenen V3-Fälle. Für V4 liegt der [Befund](lieferwege-befund.md) vor. Die dort aufgeführten Gegenproben sind noch offen. Die Tragegurte werden bereits in der lokalen YZ-Ebene aufgebaut.
+
 ## Referenzfall · Elda kauft Korn
 
-Stand 13.12.2026. Godot 4.7.2, Einstieg über `scenes/main3d.tscn`. Die 2D-Szene ist keine visuelle Referenz. Die Gebäudearbeit des Spielers findet drinnen statt. Elda und Bram treffen sich bisher draußen an ihren Arbeitsplätzen. Der Director führt jeweils einen Botengang aus. Die Dorfabsprachen in village_pacts.gd buchen noch direkt.
+Stand 13.12.2026. Godot 4.7.2, Einstieg über `scenes/main3d.tscn`. Die 2D-Szene ist keine visuelle Referenz. Die Gebäudearbeit des Spielers findet drinnen statt. Elda und Bram treffen sich bisher draußen an ihren Arbeitsplätzen. Die bewegliche Kartenmarkierung kommt aus scripts/ui/valley_map.gd. scripts/net/player_sync.gd meldet den Gesprächspartner des Gastes an den Host. Der Director führt jeweils einen Botengang aus. Die Dorfabsprachen in village_pacts.gd buchen noch direkt.
 
 | Bereich | Datei und Verantwortung |
 |---|---|
@@ -39,7 +43,8 @@ Ausgangslage für isolierte Tests nach dem Initialisieren der Händler über Eco
 | Entscheidung, Hinweg | out, kein Geld bewegt, kein Brot erzeugt, keine zweite Bestellung. |
 | Ankunft am Verkaufsplatz | carrying, Bram verliert einen Sack und erhält P, Elda zahlt P. Zwei Brote und ein Holz bleiben. Der Sack ist unterwegs. |
 | Rückkehr | Vorgang entfernt, vier Brote, null Holz. Kein weiterer Geldfluss. Der Eintrag in K bezieht sich auf die Lieferung. |
-| Gegenprobe vor Kauf | Spieler liefert ein Korn oder Bram hat nur noch einen Sack. empty, Umkehr ohne Kauf, kein zweiter Verbrauch. |
+| Persönliche Übergabe vor Kauf | carrying mit donated, keine Zahlung. Ein Sack im Gepäck der Bäckerin, noch keiner im Lager. Nach der Rückkehr zwei neue Brote und der Geber als Ursache. |
+| Gegenprobe vor Kauf | Korn kommt unabhängig ins Lager oder Bram hat nur noch einen Sack. empty, Umkehr ohne Kauf, kein zweiter Verbrauch. |
 | Gegenprobe nach Kauf | Regal voll oder Holz fehlt. Ein Korn ins Lager. Bei vollem Lager waiting bis Platz frei wird. Kein zweiter Kauf. |
 | Neuladen | Letzter erreichter Wegpunkt genügt. Niemals erneut bezahlen. Doppelte Ankunft darf die Bilanz nicht verändern. |
 
@@ -47,7 +52,7 @@ Ausgangslage für isolierte Tests nach dem Initialisieren der Händler über Eco
 
 ### V1 · Unterbrechungen reproduzierbar prüfen
 
-Schreibpfade: `tests/firewood_test.gd`, `tests/residents_test.gd`. Erst die bestehende Probe ausführen. Die bisherige Gegenprobe ruft arrive direkt auf. Ergänze einen echten Lauf des Directors, in dem ein Spieler vor dem Kauf Korn bringt. Prüfe getrennt Phase, Weg nach Hause, Betrag beider Kassen und Ladung. Wiederhole mit einem Gespräch mitten auf dem Weg, dann nach dessen Ende. Speichere je eine Kopie über den JSON-Rundweg von WorldState während out, carrying und waiting. Stelle die gespeicherte Welt in einer isolierten Testszene wieder her und lasse den Director zurücklaufen. Prüfe nach zwei weiteren Ankunftsversuchen unveränderte Bestände. Bei einem Fehler den kleinsten reproduzierbaren Ablauf melden. Keine Erwartung abschwächen.
+Schreibpfade: `tests/firewood_test.gd`, `tests/residents_test.gd`. Erst die bestehende Probe ausführen. Prüfe den vorhandenen Lauf des Directors, in dem ein Spieler vor dem Kauf Korn bringt. Prüfe getrennt Phase, Weg nach Hause, Betrag beider Kassen und Ladung. Wiederhole mit einem Gespräch mitten auf dem Weg, dann nach dessen Ende. Speichere je eine Kopie über den JSON-Rundweg von WorldState während out, carrying und waiting. Stelle die gespeicherte Welt in einer isolierten Testszene wieder her und lasse den Director zurücklaufen. Prüfe nach zwei weiteren Ankunftsversuchen unveränderte Bestände. Bei einem Fehler den kleinsten reproduzierbaren Ablauf melden. Keine Erwartung abschwächen.
 
 ### V2 · Tragebild und Wegpunkte
 
