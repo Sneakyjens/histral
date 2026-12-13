@@ -289,6 +289,9 @@ static func tracker_lines(state: WorldState, content: WorldContent) -> Array[Str
 				summary = "Elda has grain. Check the bread shelf or bring another loaf."
 			elif id == "illness_in_valley" and (instance.get("assisted",false) or instance.get("player_treated",false)):
 				summary = "Herbs have arrived. Recovery takes time."
+			elif id == "illness_in_valley" and instance.get("departed",false):
+				var pair := preload("res://scripts/world/resident_plans.gd").participants(instance,id)
+				summary = "%s is bringing herbs. Follow the route on M."%content.npc_name(pair[0])
 			lines.append("• %s: %s" % [_fill(content,str(template["title"]),instance["bind"]),summary])
 	return lines
 

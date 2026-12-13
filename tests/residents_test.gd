@@ -48,9 +48,20 @@ func test_herbs() -> void:
 	var rule := {"watch":"mira.herbs","when":"above","threshold":1,"give":"mira.herbs.elda","reserve":1}
 	check("herb pact",World.adopt_pact(rule,s.events.size()-1))
 	s.tick += 1
+	simulate(2.0)
+	check("active aid in tracker","Mira is bringing herbs" in " ".join(SituationRules.tracker_lines(s,c)))
+	check("route has a checkpoint",s.facts["village:aid_run"].step>0 and director.journey().path.size()>0)
 	var saved := JSON.stringify(s.to_dict())
 	Pacts.tick(s,c)
+	World.state = WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s = World.state
+	simulate(0.1)
+	check("reload during interruption",director.journey().get("title","")=="Returning · Herbs shared" and not s.situations.illness_in_valley.has("departed"))
+	var event_count := s.events.size()
+	World.state = WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s = World.state
 	simulate(10.0)
+	check("return clears once",director.journey().is_empty() and not s.facts.has("village:aid_run") and s.events.size()==event_count)
 	check("pact first preserves reserve",s.pact.uses==1 and s.stocks.mira.herbs==1 and s.stocks.elda.herbs==5 and s.facts["elda:since"]==0)
 	check("return linked to pact",s.events.back().type=="aid_return" and s.events[s.events.back().cause].type=="pact_delivery")
 	check("Mira remembers interrupted visit","reserve" in Plans.context(s,"mira") and "reserve" not in Plans.context(s,"bram"))
@@ -59,6 +70,10 @@ func test_herbs() -> void:
 	simulate(10.0)
 	Pacts.tick(s,c)
 	check("treatment first leaves no spare for pact",s.pact.uses==0 and s.stocks.mira.herbs==1 and s.stocks.elda.herbs==4 and s.facts["elda:since"]==-TradeRules.HERB_TICKS)
+	World.state = WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s = World.state
+	simulate(14.0)
+	check("no second treatment after arrival reload",s.stocks.mira.herbs==1 and s.facts["elda:since"]==-TradeRules.HERB_TICKS and not s.facts.has("village:aid_run"))
 	s = herb_run()
 	check("traveller buys the spare bundle",World.trade("p1","mira","buy","herbs",1).ok)
 	simulate(3.0)

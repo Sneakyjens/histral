@@ -84,21 +84,25 @@ static func record_return(state: WorldState,content: WorldContent) -> void:
 	var line := ""
 	var cause := -1
 	var short_on_herbs := Economy.stock(state,content,helper,"herbs")<=1
+	var reason := ""
 	for i in range(state.events.size()-1,int(visit.departure_seq)-1,-1):
 		var event: Dictionary = state.events[i]
 		if event.data.get("item")!="herbs":
 			continue
 		if event.type=="gift" and event.target==patient and event.data.get("treated",false):
+			reason = "Returning · Help arrived"
 			line = "%s turned back. A traveller had already brought herbs to %s."%[who,target]
 		elif short_on_herbs and event.type=="pact_delivery" and event.actor==helper:
+			reason = "Returning · Herbs shared"
 			line = "%s turned back. After sharing herbs under the pact, only the reserve remained."%who
 		elif short_on_herbs and event.type=="trade" and event.target==helper and event.data.get("deal")=="buy" and event.data.remaining<=1 and event.data.remaining+event.data.quantity>1:
+			reason = "Returning · Herbs sold"
 			line = "%s turned back after a sale left too few herbs to spare for %s."%[who,target]
 		if not line.is_empty():
 			cause = i
 			break
 	if cause>=0:
-		state.add_event("aid_return",helper,patient,"",cause,{"text":line})
+		state.add_event("aid_return",helper,patient,"",cause,{"text":line,"reason":reason})
 
 
 static func deliver(state: WorldState, content: WorldContent, id: String) -> bool:

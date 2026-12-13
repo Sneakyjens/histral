@@ -4,6 +4,7 @@ extends Node
 const Plans := preload("res://scripts/world/resident_plans.gd")
 const Oven := preload("res://scripts/world/bakery.gd")
 const MILL_RUN := "bakery:trip"
+const AID_RUN := "village:aid_run"
 const CIRCLE := Vector3(0,0,-1.32)
 const PATHS := {
 	"bram":[Vector3(8.18,0,-3.65),Vector3(4.0,0,-2.36),CIRCLE],
@@ -69,12 +70,27 @@ func _physics_process(delta: float) -> void:
 		for id in people:
 			var npc = people[id]
 			poses[id] = [npc.global_position,npc.errand,npc._figure.rotation.y]
+			if id == _actor and not _case.is_empty():
+				poses[id].append([_title,PackedVector3Array(_route)])
 		_poses.rpc(poses)
 
 
 @rpc("authority","unreliable_ordered")
 func _poses(data: Dictionary) -> void:
 	_remote = data
+
+
+## Die Karte zeigt die echte Reststrecke. Rückwege ändern nur die Darstellung.
+func journey() -> Dictionary:
+	if Net.is_authority():
+		if _actor.is_empty() or _case.is_empty() or _world != World.state:
+			return {}
+		return {"npc":people[_actor],"title":_title,"path":PackedVector3Array(_route)}
+	for id in _remote:
+		if _remote[id].size()>3:
+			var trip: Array = _remote[id][3]
+			return {"npc":people[id],"title":trip[0],"path":trip[1]}
+	return {}
 
 
 func _plan(delta: float) -> void:
@@ -85,6 +101,13 @@ func _plan(delta: float) -> void:
 		return
 	if not _actor.is_empty():
 		return
+	if _world.facts.has(AID_RUN):
+		var saved: Dictionary = _world.facts[AID_RUN]
+		var visit: Dictionary = _world.situations.get(saved.id,{})
+		if not visit.is_empty() and visit.started==saved.started:
+			_start_aid(saved.id,visit,saved)
+			return
+		_world.facts.erase(AID_RUN)
 	var trip: Dictionary = _world.facts.get(MILL_RUN,{})
 	if not trip.is_empty() and trip.phase != "waiting":
 		_resume_trip(trip)
@@ -111,13 +134,7 @@ func _plan(delta: float) -> void:
 			continue
 		if not s.plan in choices:
 			s.plan = Plans.choose(_world,World.content,id,"")
-		var pair := Plans.participants(s,id)
-		var outbound: Array = PATHS[pair[0]].duplicate()
-		var end: Array = PATHS[pair[1]].duplicate()
-		end.reverse()
-		end.pop_front()
-		outbound.append_array(end)
-		_start(pair[0],outbound,"Delivering grain" if id == Plans.BREAD else "Bringing herbs",id)
+		_start_aid(id,s,{})
 		s["departed"] = true
 		s["departure_seq"] = _world.events.size()
 		World.save()
@@ -177,6 +194,25 @@ func _start(id: String,path: Array,title: String,crisis: String) -> void:
 	_steps.append(homes[id])
 
 
+func _start_aid(id: String,visit: Dictionary,saved: Dictionary) -> void:
+	var pair := Plans.participants(visit,id)
+	var points := [homes[pair[0]]]
+	points.append_array(PATHS[pair[0]])
+	var end: Array = PATHS[pair[1]].duplicate()
+	end.reverse()
+	points.append_array(end.slice(1))
+	var step := clampi(int(saved.get("step",0)),0,points.size()-1)
+	_start(pair[0],points.slice(step+1),"Delivering grain" if id==Plans.BREAD else "Bringing herbs",id)
+	_steps = points.slice(0,step+1)
+	if saved.is_empty():
+		_world.facts[AID_RUN] = {"id":id,"started":visit.started,"step":0}
+		return
+	people[_actor].global_position = points[step]
+	if saved.has("return_title") or visit.get("assisted",false):
+		_steps.pop_back()
+		_go_home(saved.get("return_title","Heading home"))
+
+
 func _resume_trip(trip: Dictionary) -> void:
 	var points := [homes.elda]
 	points.append_array(PATHS.elda)
@@ -191,11 +227,14 @@ func _resume_trip(trip: Dictionary) -> void:
 		_go_home()
 
 
-func _go_home() -> void:
+func _go_home(reason := "") -> void:
 	if not _case.is_empty() and _world.situations.has(_case):
 		_world.situations[_case].erase("departed")
 	_returning = true
-	_title = "Heading home"
+	_title = "Heading home" if reason.is_empty() else reason
+	if _case in Plans.CASES:
+		_world.facts[AID_RUN]["return_title"] = _title
+		World.save()
 	if _case == MILL_RUN and _world.facts[MILL_RUN].phase == "carrying":
 		_title = "Carrying grain"
 	_route = _steps.duplicate()
@@ -218,12 +257,19 @@ func _follow(delta: float) -> void:
 				World.bakery_arrived("cancel")
 				_go_home()
 		elif Economy.is_ill(_world,_actor) or (not _case.is_empty() and _world.situations.get(_case,{}).get("plan","") not in Plans.options(_world,World.content,_case)):
+			var interrupted := ""
 			if _case == Plans.ILL:
+				var before := _world.events.size()
 				World.herb_return()
-			_go_home()
+				if _world.events.size()>before and _world.events[before].type=="aid_return":
+					interrupted = _world.events[before].data.get("reason","")
+			_go_home(interrupted)
 	if _route.is_empty():
 		npc.set_errand(_title,false,npc._figure.rotation.y)
 		if _returning:
+			if _case in Plans.CASES:
+				_world.facts.erase(AID_RUN)
+				World.save()
 			if _case == MILL_RUN:
 				World.bakery_arrived("inn")
 				npc._figure.play_once("Interact")
@@ -265,8 +311,8 @@ func _follow(delta: float) -> void:
 		var tangent := Vector3(-radial.z,0,radial.x)
 		if tangent.dot(direction) < 0:
 			tangent = -tangent
-		if _case == MILL_RUN and goal.distance_to(player.global_position)<0.75:
-			if _route.size()==1 and not _returning:
+		if not _case.is_empty() and goal.distance_to(player.global_position)<0.75:
+			if _case == MILL_RUN and _route.size()==1 and not _returning:
 				World.bakery_arrived("cancel")
 				_go_home()
 				return
@@ -296,6 +342,7 @@ func _reached(goal: Vector3) -> void:
 	_route.pop_front()
 	if not _returning:
 		_steps.append(goal)
-	if _case == MILL_RUN:
-		_world.facts[MILL_RUN].step = maxi(0,_route.size()-1) if _returning else _steps.size()-1
+	if not _case.is_empty():
+		var key := MILL_RUN if _case==MILL_RUN else AID_RUN
+		_world.facts[key].step = maxi(0,_route.size()-1) if _returning else _steps.size()-1
 		World.save()

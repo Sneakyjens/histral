@@ -11,6 +11,8 @@ var valley := false
 var pin := Vector2.INF
 var pin_name := ""
 var _follow: Node3D
+var journey_button := Button.new()
+const ROUTE := Color("244f67")
 var player: Node3D
 var places := {}
 var _relief: Texture2D
@@ -32,6 +34,32 @@ func setup(layer: CanvasLayer) -> void:
 	World.changed.connect(_check_wood)
 	mouse_default_cursor_shape = CURSOR_CROSS
 	clip_contents = true
+	get_parent().add_child(journey_button)
+	journey_button.position = Vector2(658,410)
+	journey_button.size = Vector2(354,44)
+	journey_button.add_theme_font_size_override("font_size",18)
+	journey_button.tooltip_text = "Follow this traveller"
+	journey_button.pressed.connect(_follow_journey)
+	journey_button.hide()
+
+
+func _journey() -> Dictionary:
+	var director = get_tree().get_first_node_in_group("resident_director")
+	return director.journey() if director != null and not valley else {}
+
+
+func _follow_journey() -> void:
+	var trip := _journey()
+	if not trip.is_empty():
+		follow_merchant(trip.npc)
+
+
+func refresh_journey() -> void:
+	var trip := _journey()
+	journey_button.visible = not trip.is_empty()
+	if not trip.is_empty():
+		journey_button.text = "%s %s   ·   %s"%["Following" if _follow==trip.npc else "Follow",World.content.npc_name(trip.npc.npc_id()),trip.title]
+	queue_redraw()
 
 
 static func flat(at: Vector3) -> Vector2:
@@ -86,6 +114,11 @@ func _gui_input(event: InputEvent) -> void:
 		if maxf(absf(point.x),absf(point.y)) > EDGE:
 			return
 		if not valley:
+			var trip := _journey()
+			if not trip.is_empty() and project(flat(trip.npc.global_position)).distance_to(event.position)<16:
+				follow_merchant(trip.npc)
+				accept_event()
+				return
 			for room in get_tree().get_nodes_in_group("village_rooms"):
 				if room.contains(Vector3(point.x,0,point.y)):
 					focus(places[NAMES[room.shop]],NAMES[room.shop])
@@ -108,7 +141,7 @@ func _process(delta: float) -> void:
 			pin = current
 			marked.emit()
 	if is_visible_in_tree():
-		queue_redraw()
+		refresh_journey()
 	if pin == Vector2.INF:
 		return
 	var diff := pin-flat(player.global_position)
@@ -155,6 +188,26 @@ func _tree_mark(p: Vector2, r: float) -> void:
 		var tip := p+Vector2(0,y-r*1.35)
 		draw_colored_polygon([p+Vector2(-w,y),tip,p+Vector2(w,y)],Color("547057"))
 		draw_colored_polygon([p+Vector2(-w,y),tip,p+Vector2(0,y)],Color("85925c"))
+
+
+func _draw_journey() -> void:
+	var trip := _journey()
+	if trip.is_empty():
+		return
+	var start := project(flat(trip.npc.global_position))
+	var last := start
+	for goal: Vector3 in trip.path:
+		var point := project(flat(goal))
+		if last.distance_to(point)>1:
+			draw_line(last,point,PAPER,6,true)
+			draw_dashed_line(last,point,ROUTE,3,7,true,true)
+		last = point
+	if start.distance_to(last)>18:
+		draw_circle(last,7,ROUTE)
+		draw_circle(last,4,PAPER)
+	var diamond := PackedVector2Array([start+Vector2.UP*11,start+Vector2.RIGHT*9,start+Vector2.DOWN*11,start+Vector2.LEFT*9])
+	draw_colored_polygon(diamond,ROUTE)
+	draw_circle(start,4,Color("ffdb83"))
 
 
 func _draw() -> void:
@@ -222,6 +275,7 @@ func _draw() -> void:
 			draw_circle(p,4,Color("eab358"))
 			if key in ["Well","Scales"]:
 				_caption(p+Vector2(0,25),key)
+		_draw_journey()
 	for remote in get_tree().get_nodes_in_group("remote_avatar"):
 		draw_circle(project(flat(remote.global_position)),6,Color("435399"))
 	if pin != Vector2.INF:

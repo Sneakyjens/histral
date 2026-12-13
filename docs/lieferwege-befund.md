@@ -1,6 +1,6 @@
 # Kräuter auf dem Dorfplatz
 
-Stand 13.12.2026 · Vorarbeit zu V4. Die Gegenproben für die Reihenfolge der Lieferungen, Eingriffe während des Wegs und volle Lager laufen in tests/residents_test.gd. tests/coop3d_test.gd prüft den Verbrauch samt Lagerbestand beim Gast. Die Konkurrenz zwischen Pflege und Absprache wurde bislang nur im Einzelspiel geprüft.
+Stand 13.12.2026 · Vorarbeit zu V4. Die Gegenproben für die Reihenfolge der Lieferungen, Eingriffe während des Wegs und volle Lager laufen in tests/residents_test.gd. tests/coop3d_test.gd prüft den Verbrauch samt Lagerbestand beim Gast. tests/coop_herbs_test.gd prüft dieselbe Ausgangslage mit zwei Reihenfolgen auf Host und Gast. Beide sehen Route, Umkehr und die jeweiligen Bestände.
 
 ## Warum das Ziel der Lieferung zählt
 
@@ -15,7 +15,7 @@ Mira hat zwei Bündel, Elda hat Fieber. Ein Bündel könnte in Eldas Vorrat wand
 | Hilfe durch Spieler | Die nächste Prüfung sieht geänderte Vorräte. Volles Lager blockiert die Lieferung. | Ein Geschenk an die erkrankte Person setzt player_treated. Eine laufende Behandlung durch Mira entfällt. |
 | Krankheit unterwegs | Ein erkrankter Geber darf beim Takt nichts abgeben. | Bei Krankheit der Helferin oder Genesung des Ziels vor Übergabe entfallen die Optionen. Sie kehrt um. |
 | Abbruch und Rückgabe | Der direkte Transfer hat keinen Zwischenzustand. | Vor der Übergabe gehört alles weiter Mira. Eine Rückbuchung würde Kräuter erzeugen. |
-| Laden und Koop | Regel, uses, next und Lager gehören zur Welt des Hosts. | Der Director baut den Weg aus der Situation neu auf. Positionsmeldungen an Gäste buchen nichts. Nach assisted darf kein zweiter Verbrauch stattfinden. |
+| Laden und Koop | Regel, uses, next und Lager gehören zur Welt des Hosts. | Der Director speichert den Wegpunkt und die Rückkehr in village:aid_run. Er stellt die Route aus der Situation wieder her. Positionsmeldungen an Gäste buchen nichts. Nach assisted darf kein zweiter Verbrauch stattfinden. |
 
 ## Gegenproben und offene Fälle
 

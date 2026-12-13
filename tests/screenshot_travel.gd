@@ -41,6 +41,21 @@ func _ready() -> void:
 	await _shot("herbs")
 	pages.find_place.pressed.emit()
 	await _shot("patient")
+	var s := World.state
+	var director = get_tree().get_first_node_in_group("resident_director")
+	director.set_physics_process(false)
+	s.tick += 1
+	s.situations.illness_in_valley.plan = "bring_herbs"
+	Economy.stock(s,World.content,"mira","herbs")
+	s.stocks.mira.herbs = 2
+	for i in 145:
+		director._physics_process(1.0/60)
+	await _shot("route")
+	pages.atlas.journey_button.pressed.emit()
+	World.trade("p1","mira","buy","herbs",1)
+	for i in 18:
+		director._physics_process(1.0/60)
+	await _shot("turnback")
 	scene.queue_free()
 	await get_tree().create_timer(0.5).timeout
 	get_tree().quit()

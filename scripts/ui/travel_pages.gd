@@ -138,9 +138,11 @@ func setup(layer: CanvasLayer) -> void:
 	_button(page,Rect2(658,0,354,46),"",_toggle,zoom)
 	_place(page,targets,Rect2(658,60,354,250))
 	targets.add_theme_constant_override("separation",4)
-	_label(page,location,Rect2(658,327,354,100),"",20)
-	_button(page,Rect2(658,435,354,46),"Clear waypoint",atlas.clear_pin,remove)
-	_label(page,Label.new(),Rect2(658,487,354,26),"Click the map to set a waypoint.",17,UiTheme.PAPER_DIM)
+	_label(page,location,Rect2(658,308,354,100),"",19)
+	_button(page,Rect2(658,462,354,46),"Clear waypoint",atlas.clear_pin,remove)
+	var instructions := Label.new()
+	_label(page,instructions,Rect2(658,420,354,32),"Click the map to set a waypoint.",17,UiTheme.PAPER_DIM)
+	atlas.journey_button.visibility_changed.connect(func(): instructions.visible = not atlas.journey_button.visible)
 	hide()
 
 
@@ -195,7 +197,7 @@ func _map() -> void:
 		b.pressed.connect(atlas.focus.bind(spots[key],key.get_slice("   ·   ",0)))
 		targets.add_child(b)
 	_location()
-	atlas.queue_redraw()
+	atlas.refresh_journey()
 
 
 func _location() -> void:
