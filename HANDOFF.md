@@ -232,3 +232,18 @@ Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd,
 
 **Offen:** Die Gurte sind an Eldas Figur angepasst. Für andere Träger müssten sie neu vermessen werden. Bewegung nur in Einzelbildern beurteilt, nicht im laufenden Spiel. Der Kornsack neben der Waage hat noch die alte Krugform, er gehörte nicht zur Karte. Windows-Vorschau nicht neu gebaut.
 **Nächster Schritt:** V3, Neustart während Eldas Einkauf mit echtem Beenden und Laden, danach gemeinsamer Rückweg mit beiden verbundenen Spielern.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Karte V3 (offene Fälle) zur Prüfung
+
+**Basis** ae99464, sauber. Der Nutzer hat V3 freigegeben. Kein Spielcode geändert, nur neue Tests und docs/vertretung.md.
+
+| Neue Datei | Ablauf | Ergebnis |
+|---|---|---|
+| tests/bakery_restart_test | Fünf getrennte Prozesse mit dem normalen Spielstand. Beenden auf dem Hinweg, Absturz direkt nach der Zahlung, erneuter Kauf, Beenden auf dem Rückweg, Ankunft, letzter Start | Alle fünf Phasen 0 Fehler. Genau eine Zahlung, vier Brote, kein Holz, nichts wiederholt sich. |
+| tests/coop_bakery_test, Port 7794 | Beide bleiben verbunden. Erst kauft Elda selbst und geht ganz nach Hause. Dann schenkt der Gast ihr unterwegs per Gespräch einen Sack. | Host und Gast 0 Fehler. Der Gast sieht Sack, Weg, Ankunft und vollen Vorrat. Nur sein eigenes Geschenk steht in K als seine Lieferung. Keine Münze bewegt sich beim Geschenk. |
+
+**Gegenprobe:** Ohne Speichern beim Beenden verweigert schon die zweite Phase den Start. Wird die Phase carrying beim Laden übergangen, schlägt home fehl. Beide Eingriffe sind zurückgenommen.
+**Beobachtet:** Nach einem Absturz gilt der letzte gespeicherte Stand. Der Kauf ist dann für beide Seiten vollständig vergessen und wird einmal nachgeholt. Kein halber Zustand. Im Spiel wird alle fünf Sekunden gesichert.
+**Aufrufe** in docs/vertretung.md. Beide Proben sind nicht Teil von verify_histral, weil sie mehrere Prozesse brauchen. Den vollständigen Offline-Lauf habe ich nicht wiederholt, da der Spielcode seit dem letzten grünen Lauf (35 von 35) unverändert ist.
+**Offen:** Ein Test mit zwei echten Rechnern und mit sichtbarem Fenster steht aus. Der Mock hat die Dialogantworten geliefert, die Übergabe selbst erkennt der Regeltext.
+**Nächster Schritt:** V1 bis V3 sind geprüft, der Befund zu V4 liegt vor. Laut Handbuch geht die Entscheidung über das nächste System jetzt an den Nutzer oder Codex. Vorlagen sind docs/lieferwege-befund.md und docs/brunnen-folgen.md.

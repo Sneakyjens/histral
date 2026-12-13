@@ -22,7 +22,7 @@ Nach zehn Minuten muss ein Spieler eine Entscheidung, eine sichtbare Wirkung und
 
 ## Fortschritt seit dem ersten Stand
 
-V1 ist mit der Karte und dem Gespräch erweitert. In tests/firewood_test.gd sind JSON-Laden auf Hinweg, Rückweg und bei vollem Lager sowie das Geschenk über NpcSession abgedeckt. Bei einem Geschenk nimmt Elda einen Sack direkt mit. Der Verkauf an der Mühle entfällt. Unabhängig im Gasthaus eingelagertes Korn führt weiter zur leeren Rückkehr. V3 deckt den Kauf, die Anzeige beim Gast, die Gesprächspause und das Verlassen während des Rückwegs ab. Noch offen sind ein vollständiger gemeinsamer Rückweg mit beiden verbundenen Spielern, der Gast als Schenkender und das tatsächliche Beenden und Neustarten aus einem gespeicherten Spiel. Als Nächstes V2, dann die offenen V3-Fälle. Für V4 liegt der [Befund](lieferwege-befund.md) vor. Die Gegenproben für die Kräuterkonkurrenz laufen in tests/residents_test.gd. tests/coop_herbs_test.gd belegt beide Reihenfolgen im Koop auf Port 7793. tests/aid_restart_test.gd belegt den Neustart für Miras persönliche Hilfe. Der Neustart während Eldas Einkauf ist separat zu prüfen. Die Tragegurte werden bereits in der lokalen YZ-Ebene aufgebaut.
+V1 ist mit der Karte und dem Gespräch erweitert. In tests/firewood_test.gd sind JSON-Laden auf Hinweg, Rückweg und bei vollem Lager sowie das Geschenk über NpcSession abgedeckt. Bei einem Geschenk nimmt Elda einen Sack direkt mit. Der Verkauf an der Mühle entfällt. Unabhängig im Gasthaus eingelagertes Korn führt weiter zur leeren Rückkehr. V3 deckt den Kauf, die Anzeige beim Gast, die Gesprächspause und das Verlassen während des Rückwegs ab. tests/coop_bakery_test.gd belegt den gemeinsamen Rückweg und den Gast als Schenkenden auf Port 7794. tests/bakery_restart_test.gd belegt Beenden, Absturz nach der Zahlung und Neustart während Eldas Einkauf. V2 und V3 sind damit geprüft. Für V4 liegt der [Befund](lieferwege-befund.md) vor. Die Gegenproben für die Kräuterkonkurrenz laufen in tests/residents_test.gd. tests/coop_herbs_test.gd belegt beide Reihenfolgen im Koop auf Port 7793. tests/aid_restart_test.gd belegt den Neustart für Miras persönliche Hilfe. Die Tragegurte werden bereits in der lokalen YZ-Ebene aufgebaut.
 
 ## Referenzfall · Elda kauft Korn
 
@@ -95,5 +95,16 @@ foreach ($phase in @("depart","arrive","return")) {
     if ($LASTEXITCODE -ne 0) { throw "Fehler in $phase" }
 }
 ```
+
+Für Eldas Einkauf ebenso mit leerem eigenem APPDATA. Die Probe nutzt den normalen Spielstand und verweigert den Start, wenn dort schon einer liegt.
+
+```powershell
+foreach ($phase in @("order","crash","pay","home","done")) {
+    godot_console --headless --path . --quit-after 6000 res://tests/bakery_restart_test.tscn -- $phase
+    if ($LASTEXITCODE -ne 0) { throw "Fehler in $phase" }
+}
+```
+
+tests/coop_bakery_test.tscn läuft wie die übrigen Koop-Proben in zwei Konsolen, mit `--quit-after 9000` und `role=host` bzw. `role=client`.
 
 Am Kartenende in HANDOFF.md ergänzen: Karte und Stand, veränderte Dateien, Ausgangsbefund, Änderung, Testbefehle und tatsächliche Ergebnisse, Bilder mit Beobachtung, offene Grenzen, erster nächster Schritt. Bei knappem Budget zuerst diesen Stand lokal sichern. Die stündliche Sicherung läuft auf dem Codex-PC. Cloud-Arbeit ist erst nach einem eigenen autorisierten Git-Abgleich dort sichtbar. Keine parallelen Pushes auf main. Nach V4 die Entscheidung über das nächste System an den Nutzer oder Codex zurückgeben.
