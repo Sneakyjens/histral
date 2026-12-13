@@ -10,16 +10,18 @@
 		"grain": {"name": "sack of grain", "words": ["grain", "flour", "sack"], "price": 2},
 		"herbs": {"name": "bundle of herbs", "words": ["herbs", "herb"], "price": 4},
 		"iron_sword": {"name": "iron sword", "words": ["sword", "blade"], "price": 30, "slot": "weapon", "bonus": {"damage": 5}},
+		"wool_wrap": {"name": "woollen shawl", "words": ["shawl", "wrap"], "price": 8, "slot": "shoulders", "bonus": {"max_hp": 6}},
 		"leather_vest": {"name": "leather vest", "words": ["vest", "armor", "armour"], "price": 24, "slot": "armor", "bonus": {"max_hp": 15}}
 	},
 	"shops": {
 		"elda": {
-			"sells": ["bread", "leather_vest", "herbs"], "buys": ["wool", "grain"],
+			"sells": ["bread", "leather_vest", "herbs"], "buys": ["wool", "grain", "wood"],
 			"purse": {"start": 40, "max": 60, "every": 3},
 			"stock": {
 				"bread": {"start": 6, "max": 10, "every": 2, "needs": {"grain": 1}},
 				"grain": {"start": 4, "max": 10},
 				"herbs": {"start": 4, "max": 6, "every": 4},
+				"wood": {"start": 0, "max": 6},
 				"wool": {"start": 0, "max": 6},
 				"leather_vest": {"start": 1, "max": 1, "every": 40}
 			}

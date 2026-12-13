@@ -59,7 +59,8 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	notice.visible = not SituationRules.tracker_lines(World.state,World.content).is_empty()
+	var pact := World.state.pact
+	notice.visible = not SituationRules.tracker_lines(World.state,World.content).is_empty() or (not pact.is_empty() and World.state.tick < pact.until and pact.uses < 3)
 	_prompt.text = "E   ·   Draw water & read notices" if notice.visible else "E   ·   Draw water"
 
 
@@ -100,7 +101,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	draw_water()
+	Net.send_command({"cmd":"draw_water"})
 	var lines := SituationRules.tracker_lines(World.state,World.content)
+	var pact := World.state.pact
+	if not pact.is_empty() and World.state.tick < pact.until and pact.uses < 3:
+		lines.append(World.state.events[pact.seq].data.text)
 	if lines.is_empty():
 		lines.append("The water is cool. There are no notices on the post today.")
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox

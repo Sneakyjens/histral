@@ -21,6 +21,12 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 		news.push_front("Bram’s ledger · " + World.LEDGER)
 	if state.facts.get(player_id + ":scales", false):
 		news.push_front("At the mill · " + WorldRules.scale_clue(state))
+	for site in state.landforms:
+		if state.facts.has(player_id+":survey:"+site):
+			var outcome := "Bring your survey to the mill."
+			if state.facts.has("report:"+site):
+				outcome = "Bram paid you for the report." if state.facts["report:"+site] == player_id else "Another traveller filed the report."
+			news.push_front("%s site explored · %s"%[site.capitalize(),outcome])
 	for promise: Dictionary in state.promises:
 		if promise["player"] == player_id and promise["status"] == PromiseRules.OPEN:
 			var left := int(promise["quantity"]) - PromiseRules._delivered(state, promise)

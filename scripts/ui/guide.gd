@@ -4,6 +4,13 @@ extends Control
 ## (Begegnungen, gesagte Sätze, erzählte Gerüchte), braucht also keinen eigenen Speicher
 ## und beginnt bei "Neues Spiel" von selbst von vorn.
 
+var _heard := HudLabel.new(21, Color("fff4db"), HORIZONTAL_ALIGNMENT_CENTER, 620)
+var _seen := 0
+var _exchange := {}
+var _seconds := 0.0
+var _speaker: Node3D
+var _voice_id := -1
+
 var _hint := HudLabel.new(21, Color("fff4db"), HORIZONTAL_ALIGNMENT_CENTER, 540)
 var _quests := HudLabel.new(16, Color(0.95, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 260)
 var _chronicle_opened := false
@@ -17,6 +24,12 @@ var _was_indoors := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_heard)
+	_heard.plain = true
+	_heard.place(Control.PRESET_CENTER_BOTTOM,Vector2(0,134))
+	_seen = World.state.events.size()
+	World.changed.connect(_overhear)
+	World.game_reset.connect(_silence)
 	add_child(_hint)
 	_hint.place(Control.PRESET_CENTER_BOTTOM, Vector2(0, 65))
 	_hint.auto_visible = false
@@ -36,6 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _exchange.is_empty():
+		_listen(delta)
 	_elapsed += delta
 	var avatar := get_tree().get_first_node_in_group("player") as Node3D
 	var inside: bool = avatar != null and avatar.indoors
@@ -51,7 +66,7 @@ func _process(delta: float) -> void:
 		_hint.text = line
 		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 		var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
-		if journal != null and journal.visible:
+		if journal != null and journal.visible and journal.get_meta("journal",true):
 			_chronicle_opened = true
 		var free := (box == null or not box.is_open) and (journal == null or not journal.visible)
 		if free:
@@ -60,7 +75,8 @@ func _process(delta: float) -> void:
 		var well := get_tree().get_first_node_in_group("village_well")
 		var player := avatar
 		var examining: bool = player != null and ((scales != null and scales.can_use(player)) or (well != null and well.can_use(player)))
-		_hint.visible = free and not examining and not _hint.text.is_empty() and (stage == 0 or (player != null and player.indoors) or _hint_age < 14.0)
+		var wood := get_tree().get_first_node_in_group("firewood")
+		_hint.visible = free and not examining and not _hint.text.is_empty() and ((wood!=null and wood.target>=0) or stage == 0 or (player != null and player.indoors) or _hint_age < 14.0)
 
 
 func _refresh() -> void:
@@ -96,6 +112,9 @@ func _stage() -> int:
 
 
 func hint_text() -> String:
+	var wood := get_tree().get_first_node_in_group("firewood")
+	if wood!=null and wood.target>=0:
+		return "E    Gather fallen branches   ·   1 bundle of firewood"
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		for room in get_tree().get_nodes_in_group("village_rooms"):
@@ -129,3 +148,61 @@ func _nearest_npc_text() -> String:
 			best_distance = distance
 			best = World.content.npc_name(npc.npc_id())
 	return "%s (%d m)" % [best, int(best_distance)] if not best.is_empty() else "a villager"
+
+
+func _overhear() -> void:
+	var events := World.state.events
+	var first := _seen
+	_seen = events.size()
+	if first >= _seen or (_seen-first > 5 and Net.role == Net.Role.CLIENT):
+		return
+	for event in events.slice(first):
+		if event.type == "neighbour_help" and event.data.get("exchange",[]).size() == 2:
+			_silence()
+			_exchange = event
+			_listen(0.0)
+
+
+func _silence() -> void:
+	if is_instance_valid(_speaker):
+		_speaker.overheard = false
+		_speaker._figure.set_talking(false)
+	_speaker = null
+	var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
+	if speech != null and _voice_id == speech._generation:
+		speech.stop()
+	_voice_id = -1
+	_heard.text = ""
+	_exchange = {}
+	_seconds = 0
+
+
+func _listen(delta: float) -> void:
+	_seconds += delta
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
+	var menu := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	var director := get_tree().get_first_node_in_group("resident_director")
+	if _seconds >= 8 or director == null or player == null or player.indoors or (box and box.is_open) or (journal and journal.visible) or (menu and menu.is_open()):
+		_silence()
+		return
+	var index := 0 if _seconds < 4 else 1
+	var id: String = _exchange.actor if index == 0 else _exchange.target
+	var npc: Node3D = director.people.get(id)
+	if npc == null or player.global_position.distance_to(npc.global_position) > 6:
+		_silence()
+		return
+	if npc == _speaker:
+		return
+	if is_instance_valid(_speaker):
+		_speaker.overheard = false
+		_speaker._figure.set_talking(false)
+	_speaker = npc
+	_speaker.overheard = true
+	var line: String = _exchange.data.exchange[index]
+	_heard.text = World.content.npc_name(id) + "   ·   " + line
+	var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
+	if speech != null and not Net.is_online() and (speech._generation == _voice_id or not speech.is_speaking()):
+		speech.say(line,npc._actor.profile.voice)
+		_voice_id = speech._generation

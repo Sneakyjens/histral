@@ -47,14 +47,27 @@ func _ready() -> void:
 	simulate(2.0)
 	check("Bram leaves his shop and walks",bram.errand == "Delivering grain" and bram.global_position.distance_to(director.homes.bram) > 2.0)
 	check("no transfer before arrival",Economy.stock(World.state,World.content,"elda","grain")==0)
+	main.get_node("Player").position = Vector3(1,0,3)
 	simulate(9.0)
+	var guide: Guide = main.get_node("HUD").get_children().filter(func(node): return node is Guide)[0]
+	check("overhear giver",guide._heard.text.contains("last winter"))
+	if not guide._exchange.is_empty():
+		guide._listen(4.1)
+	check("overhear reply",guide._heard.text.contains("Elda"))
+	main.get_node("Player").position = Vector3(0,0,12)
+	if not guide._exchange.is_empty():
+		guide._listen(0.1)
+	check("leave earshot",guide._heard.text.is_empty())
 	var received := Economy.stock(World.state,World.content,"elda","grain")
 	check("arrival debits real stock",received>0 and start-received == Economy.stock(World.state,World.content,"bram","grain"))
 	check("chronicle contains the delivery"," ".join(Chronicle.render(World.state,World.content)).contains("Bram brought"))
 	var copy := WorldState.from_dict(JSON.parse_string(JSON.stringify(World.state.to_dict())))
 	check("recipient remembers the story",Plans.context(copy,"elda").contains("last winter") and not Plans.context(copy,"mira").contains("last winter"))
+	copy.situations.clear()
+	check("visitor remembers after crisis",Plans.context(copy,"elda").contains("last winter"))
+	copy = WorldState.from_dict(JSON.parse_string(JSON.stringify(World.state.to_dict())))
 	check("no repeat after reload",not Plans.deliver(copy,World.content,Plans.BREAD))
-	simulate(16.0)
+	simulate(21.0)
 	check("returns home",bram.global_position.is_equal_approx(director.homes.bram))
 	World.advance()
 	World.advance()
@@ -76,7 +89,12 @@ func _ready() -> void:
 	World.state.tick = 6
 	simulate(1.0)
 	check("Mira fetches water at midday",main.get_node("Mira").errand == "Fetching water")
+	main.get_node("Mira").global_position = Terrain3D.WELL + Vector3.RIGHT
+	World.apply("p1",{"cmd":"draw_water"})
+	check("well witness remembers","draw water" in NpcView.attitude_text(World.state,World.content,"mira","p1"))
+	check("witness memory is personal","draw water" not in NpcView.attitude_text(World.state,World.content,"bram","p1") and "draw water" not in NpcView.attitude_text(World.state,World.content,"mira","p2"))
 	check("blink and speech shapes",main.get_node("Mira")._figure._face.get_blend_shape_count()==2)
+	check("absolute shape targets",bram._figure._face.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED)
 	main.queue_free()
 	await get_tree().create_timer(0.3).timeout
 	print("RESULT: %d failures"%failures)

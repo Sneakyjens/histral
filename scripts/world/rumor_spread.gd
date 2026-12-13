@@ -8,6 +8,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 	state.tick += 1
 	WorldEvents.roll(state, content)
 	Economy.tick(state, content)
+	preload("res://scripts/world/village_pacts.gd").tick(state,content)
 	SituationRules.tick(state, content)
 	PromiseRules.tick(state, content)
 	Ecology.tick(state, int(content.rules.get("day_ticks", 36)), content)

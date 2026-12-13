@@ -36,6 +36,7 @@ var _moving := false
 var _busy := false  # Einmal-Animation läuft
 var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 var _talking := false
+var _shawl: MeshInstance3D
 var _face: MeshInstance3D
 var _brows: MeshInstance3D
 var _expression := 0.0
@@ -228,6 +229,8 @@ func _trim_skin(body: MeshInstance3D) -> void:
 	if skin == null:
 		return
 	var trimmed := ArrayMesh.new()
+	# Die Ziele enthalten vollständige Positionen, keine Differenzen.
+	trimmed.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	trimmed.add_blend_shape("Speech")
 	trimmed.add_blend_shape("Blink")
 	for surface in body.mesh.get_surface_count():
@@ -289,6 +292,7 @@ func _shape(arrays: Array) -> Array:
 
 func _shape_brows(node: MeshInstance3D) -> void:
 	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	mesh.add_blend_shape("Frown")
 	mesh.add_blend_shape("Lift")
 	for i in node.mesh.get_surface_count():
@@ -479,3 +483,13 @@ func _sword_part(parent: Node3D, size: Vector3, at: Vector3, material: Material)
 	mesh.material_override = material
 	mesh.position = at
 	parent.add_child(mesh)
+
+
+func dress_traveller(who: String) -> void:
+	var worn: bool = World.state.inventory.get(who,{}).get("items",{}).get("wool_wrap",0)>0
+	if worn and _shawl == null:
+		var rig := find_child("GeneralSkeleton",true,false) as Skeleton3D
+		if rig != null:
+			_shawl = preload("res://scripts/art3d/wool_shawl.gd").attach(rig)
+	if _shawl != null:
+		_shawl.visible = worn

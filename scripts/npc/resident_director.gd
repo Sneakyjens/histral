@@ -2,6 +2,8 @@ extends Node
 ## Der Host entscheidet und führt die Wege aus. Ein Botengang zur Zeit hält
 ## Empfänger erreichbar. Alle Wege beginnen und enden am eigenen Arbeitsplatz.
 const Plans := preload("res://scripts/world/resident_plans.gd")
+const Oven := preload("res://scripts/world/bakery.gd")
+const MILL_RUN := "bakery:trip"
 const CIRCLE := Vector3(0,0,-1.32)
 const PATHS := {
 	"bram":[Vector3(8.18,0,-3.65),Vector3(4.0,0,-2.36),CIRCLE],
@@ -83,6 +85,10 @@ func _plan(delta: float) -> void:
 		return
 	if not _actor.is_empty():
 		return
+	var trip: Dictionary = _world.facts.get(MILL_RUN,{})
+	if not trip.is_empty() and trip.phase != "waiting":
+		_resume_trip(trip)
+		return
 	for id: String in Plans.CASES:
 		var s: Dictionary = _world.situations.get(id,{})
 		if s.get("status") != "active" or s.get("assisted",false):
@@ -142,10 +148,10 @@ func _consult(state: WorldState,id: String,s: Dictionary,choices: Array[String])
 	var result := await AI.text.generate(Plans.request(state,World.content,id,choices))
 	if not is_inside_tree() or not is_same(state.situations.get(id),s):
 		return
-	_decide(state,id,str(result.data.get("action","")) if result.ok else "",str(result.data.get("reason","")) if result.ok else "")
+	_decide(state,id,str(result.data.get("action","")) if result.ok else "",str(result.data.get("reason","")) if result.ok else "",str(result.data.get("reply","")) if result.ok else "")
 
 
-func _decide(state: WorldState,id: String,answer: String,reason := "") -> void:
+func _decide(state: WorldState,id: String,answer: String,reason := "",reply := "") -> void:
 	if not Net.is_authority() or state != World.state or _pending != id:
 		return
 	_pending = ""
@@ -154,6 +160,8 @@ func _decide(state: WorldState,id: String,answer: String,reason := "") -> void:
 		state.situations[id]["plan"] = decision
 		if answer == decision and reason.length() <= 110 and not reason.strip_edges().is_empty():
 			state.situations[id]["reason"] = reason.replace("\n"," ").strip_edges()
+			if reply.length() <= 96 and not reply.strip_edges().is_empty():
+				state.situations[id]["reply"] = reply.replace("\n"," ").strip_edges()
 		World.save()
 
 
@@ -168,11 +176,27 @@ func _start(id: String,path: Array,title: String,crisis: String) -> void:
 	_steps.append(homes[id])
 
 
+func _resume_trip(trip: Dictionary) -> void:
+	var points := [homes.elda]
+	points.append_array(PATHS.elda)
+	points.append_array([PATHS.bram[1],PATHS.bram[0]])
+	var step := clampi(int(trip.step),0,points.size()-1)
+	_start("elda",points.slice(step+1),"Going to the mill",MILL_RUN)
+	if step>0:
+		people.elda.global_position = points[step]
+	_steps = points.slice(0,step+1)
+	if trip.phase != "out":
+		_steps.pop_back()
+		_go_home()
+
+
 func _go_home() -> void:
 	if not _case.is_empty() and _world.situations.has(_case):
 		_world.situations[_case].erase("departed")
 	_returning = true
 	_title = "Heading home"
+	if _case == MILL_RUN and _world.facts[MILL_RUN].phase == "carrying":
+		_title = "Carrying grain"
 	_route = _steps.duplicate()
 	_route.reverse()
 	_linger = 0.0
@@ -185,17 +209,30 @@ func _follow(delta: float) -> void:
 		npc.set_errand(_title,false,npc._figure.rotation.y)
 		return
 	if not _returning and _linger <= 0.0:
-		if Economy.is_ill(_world,_actor) or (not _case.is_empty() and _world.situations.get(_case,{}).get("plan","") not in Plans.options(_world,World.content,_case)):
+		if _case == MILL_RUN:
+			if not Oven.can_buy(_world,World.content):
+				World.bakery_arrived("cancel")
+				_go_home()
+		elif Economy.is_ill(_world,_actor) or (not _case.is_empty() and _world.situations.get(_case,{}).get("plan","") not in Plans.options(_world,World.content,_case)):
 			_go_home()
 	if _route.is_empty():
 		npc.set_errand(_title,false,npc._figure.rotation.y)
 		if _returning:
+			if _case == MILL_RUN:
+				World.bakery_arrived("inn")
+				npc._figure.play_once("Interact")
 			npc.set_errand("",false,PI)
 			_actor = ""
 			return
 		if _linger <= 0.0:
 			_linger = 4.0
-			if not _case.is_empty():
+			if _case == MILL_RUN:
+				World.bakery_arrived("mill")
+				_title = "Collecting grain" if _world.facts[MILL_RUN].phase=="carrying" else "No purchase"
+				_linger = 2.0
+				npc._figure.rotation.y = 0.0
+			elif not _case.is_empty():
+				_linger = 8.5
 				if not World.resident_arrived(_case):
 					_go_home()
 					return
@@ -222,6 +259,13 @@ func _follow(delta: float) -> void:
 		var tangent := Vector3(-radial.z,0,radial.x)
 		if tangent.dot(direction) < 0:
 			tangent = -tangent
+		if _case == MILL_RUN and goal.distance_to(player.global_position)<0.75:
+			if _route.size()==1 and not _returning:
+				World.bakery_arrived("cancel")
+				_go_home()
+				return
+			_reached(npc.global_position)
+			return
 		if goal.distance_to(player.global_position) < 0.75 and not _returning:
 			_route.pop_front()
 			_steps.append(npc.global_position)
@@ -239,6 +283,13 @@ func _follow(delta: float) -> void:
 	npc.set_errand(_title,true,atan2(-direction.x,-direction.z))
 	npc.global_position = next
 	if next.is_equal_approx(goal):
-		_route.pop_front()
-		if not _returning:
-			_steps.append(goal)
+		_reached(goal)
+
+
+func _reached(goal: Vector3) -> void:
+	_route.pop_front()
+	if not _returning:
+		_steps.append(goal)
+	if _case == MILL_RUN:
+		_world.facts[MILL_RUN].step = maxi(0,_route.size()-1) if _returning else _steps.size()-1
+		World.save()

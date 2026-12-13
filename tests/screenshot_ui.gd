@@ -151,8 +151,8 @@ func _ready() -> void:
 		push_error("Missing delivery")
 		get_tree().quit(1)
 		return
-	player.global_position = Vector3(0.54,0,3.25)
-	player._yaw = -0.88
+	player.global_position = Vector3(2.53,0,3.65)
+	player._yaw = 0.14
 	player._distance = 2.5
 	player._apply_camera()
 	await _shot("delivery")

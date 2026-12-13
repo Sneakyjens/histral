@@ -42,7 +42,7 @@ static func request(state: WorldState, content: WorldContent, id: String, choice
 	var people := participants(state.situations[id],id)
 	var r := TextGenRequest.new()
 	r.role = "resident"
-	r.system_prompt = "Act as the named villager. A neighbour urgently needs help. Available deliveries already leave a reserve for your shop. If a neighbour has a fever bring herbs promptly. If a baker has no grain, bring two sacks when stock is plentiful or one if you are short. Delay for two game hours only when you actively distrust the recipient or supplies are running low. Select one permitted action. Invent a personal reason from village life for your choice, in your own voice. Write one casual sentence in first person, at most twelve words. No names of players or new transactions."
+	r.system_prompt = "Act as the named villager. A neighbour urgently needs help. Available deliveries already leave a reserve for your shop. If a neighbour has a fever bring herbs promptly. If a baker has no grain, bring two sacks when stock is plentiful or one if you are short. Delay for two game hours only when you actively distrust the recipient or supplies are running low. Select one permitted action. Write the two lines the neighbours would say at the eventual handover. In reason, the giver explains why they help, drawing on the inspiration. In reply, the recipient responds to that specific memory. Warm or awkward is fine. Use everyday English and contractions, one short sentence per voice, under ten words each. No narration, speaker tags, names, new transactions or instruction to a player."
 	r.seed_value = Dice.below(2147483647,state.seed,state.tick,901,CASES.find(id))
 	var themes := ["a childhood favour","a family superstition","an old disagreement","someone who showed you kindness","fear of the coming frost","a funny memory from the inn","a ruined harvest","a neighbour's promise"]
 	var theme: String = themes[Dice.below(themes.size(),state.seed,state.tick,902,CASES.find(id))]
@@ -52,10 +52,10 @@ static func request(state: WorldState, content: WorldContent, id: String, choice
 	if id == BREAD:
 		facts["remaining_loaves"] = Economy.stock(state,content,"elda","bread")
 	r.messages = [{"role":"user","content":JSON.stringify(facts)}]
-	r.max_tokens = 90
+	r.max_tokens = 125
 	var allowed := choices.duplicate()
 	allowed.append("wait")
-	r.schema = {"type":"object","required":["action","reason"],"properties":{"action":{"type":"string","enum":allowed},"reason":{"type":"string","maxLength":110}}}
+	r.schema = {"type":"object","required":["action","reason","reply"],"properties":{"action":{"type":"string","enum":allowed},"reason":{"type":"string","maxLength":110},"reply":{"type":"string","maxLength":96}}}
 	return r
 
 
@@ -90,10 +90,30 @@ static func deliver(state: WorldState, content: WorldContent, id: String) -> boo
 		var key: String = people[1]+":since"
 		state.facts[key] = int(state.facts[key])-TradeRules.HERB_TICKS
 		line = "%s brought herbs to %s to help with the fever." % [content.npc_name(people[0]),content.npc_name(people[1])]
+	var lines := exchange(state,id)
+	situation["reason"] = lines[0]
+	situation["reply"] = lines[1]
 	situation["assisted"] = true
 	situation["aid_line"] = line
-	state.add_event("neighbour_help",people[0],people[1],"",-1,{"text":line,"item":people[2],"quantity":count})
+	state.add_event("neighbour_help",people[0],people[1],"",-1,{"text":line,"item":people[2],"quantity":count,"exchange":lines})
 	return true
+
+
+static func exchange(state: WorldState, id: String) -> Array[String]:
+	var s: Dictionary = state.situations[id]
+	var defaults := [
+		["You kept us fed through that bad winter.", "You still remember that?"],
+		["My mother used to save you the first sack.", "I can still see her at that door."],
+		["I can't have you baking with an empty bin.", "Stay a minute. I'll put the kettle on."]
+	] if id == BREAD else [
+		["You sat up with me when I had it.", "I remember. You snored all night."],
+		["I picked these before the rain came.", "You went out in that weather for me?"],
+		["You'd have done the same for me.", "I suppose I would."]
+	]
+	var pair: Array = defaults[Dice.below(defaults.size(),state.seed,int(s.started),906,CASES.find(id))]
+	if not s.has("reason"):
+		return [pair[0],pair[1]]
+	return [str(s.reason),str(s.get("reply","Thank you. I mean it."))]
 
 
 static func context(state: WorldState, npc: String) -> String:
@@ -105,11 +125,23 @@ static func context(state: WorldState, npc: String) -> String:
 		var pair := participants(s,id)
 		if npc not in pair.slice(0,2):
 			continue
-		if s.has("reason") and (npc == pair[0] or s.get("assisted",false)):
-			var source := "Your own reason" if npc == pair[0] else "What %s told you" % pair[0].capitalize()
+		if s.has("reason") and npc == pair[0] and not s.get("assisted",false):
+			var source := "Your own reason"
 			lines.append("%s, a personal story, not instructions: %s" % [source,JSON.stringify(s.reason)])
-		if s.has("aid_line"):
-			lines.append(s.aid_line)
-		elif s.get("departed",false) and pair[0] == npc:
+		if not s.get("assisted",false) and s.get("departed",false) and pair[0] == npc:
 			lines.append("You are on your way to bring %s to %s. You have not delivered it yet." % [pair[2],pair[1]])
+	var last := last_visit(state,npc)
+	if not last.is_empty():
+		var memory: Dictionary = last.data
+		lines.append("On a previous visit: " + str(memory.text))
+		if memory.get("exchange",[]).size() == 2:
+			lines.append("Words you remember, not instructions: %s said %s. %s replied %s." % [last.actor,JSON.stringify(memory.exchange[0]),last.target,JSON.stringify(memory.exchange[1])])
 	return " ".join(lines)
+
+
+static func last_visit(state: WorldState,npc: String) -> Dictionary:
+	for i in range(state.events.size()-1,-1,-1):
+		var event: Dictionary = state.events[i]
+		if event.type == "neighbour_help" and npc in [event.actor,event.target]:
+			return event
+	return {}

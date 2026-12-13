@@ -15,6 +15,8 @@ var can_heal := Callable()
 ## Spieler-ID des lokalen Spielers (Solo, und der Host im Koop). Die Welt selbst kennt viele Spieler.
 const LOCAL_PLAYER_ID := "p1"
 
+const Firewood := preload("res://scripts/world/firewood.gd")
+const Fieldwork := preload("res://scripts/world/fieldwork.gd")
 var content: WorldContent
 var state := WorldState.new()
 var extractor_mode := "llm"  # "llm" oder "rules" (Tests)
@@ -54,6 +56,7 @@ func set_in_menu(active: bool) -> void:
 
 
 func reset() -> void:
+	var previous := int(state.facts.get("harvest",-1))
 	state = WorldState.new()
 	# Im Spiel zufälliger Seed; in Tests bleibt er 1 (reproduzierbar)
 	if DisplayServer.get_name() != "headless" and not AI.preview:
@@ -61,6 +64,8 @@ func reset() -> void:
 	state.set_initial_relations(content.rules.get("relations", {}))
 	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
 	WorldEvents.opening(state, content)
+	if DisplayServer.get_name() != "headless" and not AI.preview:
+		WorldEvents.harvest(state,content,previous)
 
 
 ## Neue Welt ab dem ersten Takt.
@@ -98,9 +103,56 @@ func advance() -> void:
 ## Der Absender (player_id) kommt vom Aufrufer, nie aus dem Befehl selbst.
 func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 	match str(cmd.get("cmd", "")):
+		"gather":
+			if _follower or _in_menu or not cmd.get("tree") is int:
+				return {"ok":false}
+			var pos: Vector3
+			if player_id == Net.local_player_id():
+				var player := get_tree().get_first_node_in_group("player") as Node3D
+				if player == null:
+					return {"ok":false}
+				pos = player.global_position
+			else:
+				var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
+				var poses := sync.remote_poses() if sync else {}
+				if not poses.has(player_id):
+					return {"ok":false}
+				pos = poses[player_id].pos
+			var before := state.events.size()
+			if not Firewood.gather(state,content,player_id,pos,cmd.tree):
+				return {"ok":false}
+			_report(before)
+			return {"ok":true}
+		"draw_water":
+			if _follower or _in_menu:
+				return {}
+			var before := state.events.size()
+			var key := player_id+":well"
+			state.facts[key] = int(state.facts.get(key,0))+1
+			var witnesses := []
+			for npc in get_tree().get_nodes_in_group("npcs"):
+				if npc is StaticBody3D and npc.global_position.distance_to(Terrain3D.WELL) < 3:
+					witnesses.append(npc.npc_id())
+					state.facts[player_id+":well:"+npc.npc_id()] = state.tick
+			if state.facts.get(key+":tick",-1) != state.tick:
+				state.facts[key+":tick"] = state.tick
+				state.add_event("draw_water",player_id,"well","",-1,{"witnesses":witnesses})
+				_report(before)
+			else:
+				save()
+				changed.emit()
+			return {"ok":true}
 		"work":
 			var before := state.events.size()
-			var result := _work(player_id, str(cmd.get("station", "")))
+			var station := str(cmd.get("station",""))
+			var task := str(cmd.get("task",""))
+			var result: Dictionary
+			if task.is_empty():
+				result = _work(player_id,station)
+			else:
+				if _follower or _in_menu:
+					return {"ok":false,"text":"Wait for the village."}
+				result = Fieldwork.perform(state,content,player_id,station,task,str(cmd.get("site","")))
 			if state.events.size() > before:
 				_report(before)
 			return result
@@ -367,3 +419,55 @@ func resident_arrived(id: String) -> bool:
 		return false
 	_report(before)
 	return true
+
+
+func reshape(plan: Dictionary) -> bool:
+	var land := preload("res://scripts/world/land_changes.gd")
+	if _follower or _in_menu or not land.valid(plan):
+		return false
+	for group in ["player","remote_avatar"]:
+		for avatar in get_tree().get_nodes_in_group(group):
+			if avatar is Node3D and Vector2(avatar.global_position.x,avatar.global_position.z).distance_to(land.SITES[plan.site]) < 14:
+				return false
+	var before := state.events.size()
+	if not land.apply(state,plan):
+		return false
+	_report(before)
+	return true
+
+
+func adopt_pact(rule: Dictionary, cause: int) -> bool:
+	if _follower or _in_menu:
+		return false
+	var before := state.events.size()
+	if not preload("res://scripts/world/village_pacts.gd").adopt(state,content,rule,cause):
+		return false
+	_report(before)
+	return true
+
+
+func survey_positions(positions: Dictionary) -> void:
+	if _follower or _in_menu or state.landforms.is_empty():
+		return
+	var before := state.events.size()
+	for who in positions:
+		Fieldwork.survey(state,who,positions[who])
+	if state.events.size() > before:
+		_report(before)
+
+
+func bakery_arrived(stop: String) -> void:
+	if _follower or _in_menu:
+		return
+	var before := state.events.size()
+	preload("res://scripts/world/bakery.gd").arrive(state,content,stop)
+	if state.events.size() != before:
+		_report(before)
+
+
+func bakery_decision(action: String) -> void:
+	if _follower or _in_menu:
+		return
+	var before := state.events.size()
+	if preload("res://scripts/world/bakery.gd").decide(state,content,action):
+		_report(before)

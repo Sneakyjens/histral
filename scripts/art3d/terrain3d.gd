@@ -31,7 +31,35 @@ static func ring_distance(x: float, z: float) -> float:
 	return pow(pow(absf(x), 4.0) + pow(absf(z), 4.0), 0.25)
 
 
-static func height(x: float, z: float) -> float:
+const Land := preload("res://scripts/world/land_changes.gd")
+var _patches := {}
+var _material_shared: ShaderMaterial
+
+
+static func height(x: float, z: float, state: WorldState = null) -> float:
+	var h := base_height(x,z)
+	if maxf(absf(x),absf(z)) < 52:
+		return h
+	if state == null:
+		state = World.state
+	for site in state.landforms:
+		var offset: Vector2 = Vector2(x,z) - Land.SITES[site]
+		var plan: Dictionary = state.landforms[site].plan
+		if offset.length_squared() < plan.radius * plan.radius:
+			return h + _rise(offset,plan)
+	return h
+
+
+static func _rise(offset: Vector2, plan: Dictionary) -> float:
+	var t := offset.length() / float(plan.radius)
+	# Die dem Dorf zugewandte Seite bleibt als flacher Zugang offen.
+	var toward := -offset.normalized().dot(Vector2(Land.SITES[plan.site]).normalized())
+	var gap := smoothstep(0.42,0.86,toward)
+	var lip := smoothstep(0.43,0.73,t) * (1.0-smoothstep(0.73,1.0,t))
+	return plan.core * (1.0-smoothstep(0.0,0.8+0.2*gap,t)) + plan.rim * lip * (1.0-gap)
+
+
+static func base_height(x: float, z: float) -> float:
 	_noises()
 	var d := ring_distance(x, z)
 	var rise := smoothstep(CORE, HILLS_END, d)
@@ -43,9 +71,9 @@ static func height(x: float, z: float) -> float:
 	return h
 
 
-static func slope(x: float, z: float) -> float:
+static func slope(x: float, z: float, state: WorldState = null) -> float:
 	var e := 1.0
-	return Vector2(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)).length() / (2.0 * e)
+	return Vector2(height(x+e,z,state)-height(x-e,z,state), height(x,z+e,state)-height(x,z-e,state)).length() / (2.0 * e)
 
 
 func _ready() -> void:
@@ -55,27 +83,67 @@ func _ready() -> void:
 	var coordinate := -half
 	while coordinate <= half:
 		axis.append(coordinate)
-		coordinate += 0.25 if coordinate >= -16.0 and coordinate < 16.0 else CELL
-	var count := axis.size() - 1
+		var outer := absf(coordinate+0.125)
+		coordinate += 0.25 if outer < 16 else (1.0 if outer >= 52 and outer < 76 else CELL)
+	_material_shared = _material()
+	var holes := {}
+	for site in Land.SITES:
+		var p: Vector2 = Land.SITES[site]
+		var x := axis.find(p.x-12)
+		var z := axis.find(p.y-12)
+		var end_x := axis.find(p.x+12)
+		var end_z := axis.find(p.y+12)
+		for row in range(z,end_z):
+			for col in range(x,end_x):
+				holes[row*axis.size()+col] = true
+		_patches[site] = {"xs":axis.slice(x,end_x+1),"zs":axis.slice(z,end_z+1)}
+	_install({},_surface(axis,axis,holes))
+	_sync()
+	World.changed.connect(_sync)
+	add_child(preload("res://scripts/art3d/meadow.gd").new())
+
+
+func _sync() -> void:
+	for site in _patches:
+		var patch: Dictionary = _patches[site]
+		var plan: Dictionary = World.state.landforms.get(site,{}).get("plan",{})
+		if patch.get("plan") == plan:
+			continue
+		patch.plan = plan
+		_install(patch,_surface(patch.xs,patch.zs,{},plan))
+
+
+func _surface(xs: PackedFloat32Array, zs: PackedFloat32Array, holes: Dictionary, plan := {}) -> ArrayMesh:
+	var count := xs.size() - 1
 	var vertices := PackedVector3Array()
 	var paths := PackedVector2Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
-	for iz in count + 1:
+	for iz in zs.size():
 		for ix in count + 1:
-			var x := axis[ix]
-			var z := axis[iz]
-			var y := height(x, z)
+			var x := xs[ix]
+			var z := zs[iz]
+			var y := base_height(x,z)
+			var scar := 0.0
+			var normal := Vector3(base_height(x-1,z)-base_height(x+1,z),2,base_height(x,z-1)-base_height(x,z+1))
+			if not plan.is_empty():
+				var offset: Vector2 = Vector2(x,z)-Land.SITES[plan.site]
+				y += _rise(offset,plan)
+				normal.x += _rise(offset-Vector2.RIGHT,plan)-_rise(offset+Vector2.RIGHT,plan)
+				normal.z += _rise(offset-Vector2.DOWN,plan)-_rise(offset+Vector2.DOWN,plan)
+				scar = 1.0-smoothstep(0.65,1.0,offset.length()/plan.radius)
 			vertices.append(Vector3(x, y, z))
-			normals.append(Vector3(height(x - 1.0, z) - height(x + 1.0, z), 2.0, height(x, z - 1.0) - height(x, z + 1.0)).normalized())
+			normals.append(normal.normalized())
 			var worn := 0.0
 			if absf(x) <= 16 and absf(z) <= 16:
 				worn = 1.0 - smoothstep(-0.25, 0.5, trail_edge(Vector2(x,z)) + _noise_b.get_noise_2d(x*13.0,z*13.0)*0.32)
 				worn *= 1.0-smoothstep(11.0,15.0,z)
-			paths.append(Vector2(worn,0))
-	for iz in count:
+			paths.append(Vector2(worn,scar))
+	for iz in zs.size()-1:
 		for ix in count:
 			var a := iz * (count + 1) + ix
+			if holes.has(a):
+				continue
 			var b := a + 1
 			var c := a + count + 1
 			var d := c + 1
@@ -88,7 +156,15 @@ func _ready() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, _material())
+	mesh.surface_set_material(0, _material_shared)
+	return mesh
+
+
+func _install(patch: Dictionary, mesh: ArrayMesh) -> void:
+	if patch.has("view"):
+		patch.view.mesh = mesh
+		patch.shape.shape = mesh.create_trimesh_shape()
+		return
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # Gelände wirft keine Schatten auf sich (spart Kosten)
@@ -98,7 +174,8 @@ func _ready() -> void:
 	shape.shape = mesh.create_trimesh_shape()
 	body.add_child(shape)
 	add_child(body)
-	add_child(preload("res://scripts/art3d/meadow.gd").new())
+	patch.view = instance
+	patch.shape = shape
 
 
 static func trail_edge(point: Vector2) -> float:

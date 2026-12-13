@@ -127,7 +127,7 @@ func _build() -> void:
 	steady.button_pressed = bool(Settings.get_value("steady"))
 	steady.toggled.connect(func(on: bool) -> void: Settings.set_value("steady", on))
 	controls.add_child(steady)
-	for line in ["WASD    Move         Right mouse    Look         Wheel    Zoom", "E    Talk or inspect         Hold Ctrl    Speak         Enter    Send", "J    Journal         F    Attack         Space    Roll         Q    Eat"]:
+	for line in ["WASD    Move         Right mouse    Look         Wheel    Zoom", "E    Talk or inspect         Hold Ctrl    Speak         Enter    Send", "K    Craft      C    Character      I    Inventory      M    Map      J    Journal", "F    Attack      Space    Roll      Q    Eat"]:
 		var legend := Label.new()
 		legend.text = line
 		controls.add_child(legend)

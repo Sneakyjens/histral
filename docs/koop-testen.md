@@ -2,12 +2,25 @@
 
 ## Allein auf diesem PC losspielen
 
-Im Projektordner `build/Histral-Preview/Histral.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+Im Projektordner `build/Histral-Preview/Histral-Delivery.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
 
 - Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
 - Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“
 - Kauf bei Bram mit „I want to buy one sack of grain“ und bestätige den Preis. Geh an den Ofen im Gasthaus und drücke E. Bei Brotknappheit zählt „I give you one loaf of bread“ bei Elda als Beitrag.
 - In Eldas Haus liegt pro Spieler ein Bündel Kräuter bereit. Es trocknet ein Spieltag lang nach. Einem Kranken kannst du sagen „I give you a bundle of herbs“.
+
+## Wald und Backofen
+
+1. Öffne mit **K** das Handwerk und wähle **Mark nearest firewood**. Folge dem Wegpunkt zu einem ausgewachsenen Baum. Mit **E** sammelst du dort ein Bündel. Im Koop ist es damit für alle weg. Nach einem Spieltag liegen neue Zweige bereit, sofern der Baum noch lebt.
+2. Für den eigenen Backgang brauchst du bei Bram an der Mühle einen Sack Korn. Sag ihm „I want to buy one sack of grain.“ Im Gasthaus wählst du unter **K** die Aktion **Bake and share**. Ein Brot bleibt bei dir, eines kommt in Eldas Regal und zählt für ein offenes Brotversprechen an sie. Ist das Regal voll, behältst du die Zutaten. Mit **E** am Ofen kannst du weiterhin allein aus Korn ein einzelnes Brot backen.
+3. Alternativ verkaufst du Elda das Holz mit „I want to sell one bundle of firewood.“ Unter **K** siehst du ihre Vorräte und die letzte Entscheidung mit Spieltag. Bei höchstens sechs Broten kann sie zwei weitere backen oder das Holz aufheben. Fehlt Korn, braucht sie genügend Geld und Bram muss mindestens zwei Säcke haben. Elda läuft über den Dorfplatz, bezahlt erst an der Mühle und trägt einen Sack zurück. Bringst du ihr vor dem Kauf selbst Korn oder bleibt Bram nur seine Reserve, dreht sie ohne Zahlung um. Erst zurück am Gasthaus backt sie. Fehlt dann Holz oder Platz im Regal, lagert sie das Korn ein. Ohne lokales Modell backt sie bei höchstens vier Broten, wenn die Zutaten verfügbar sind.
+
+## Charakter und Erkundung
+
+- **C** zeigt Gesundheit, angelegte Ausrüstung, gebackene Brote, besuchte Geländeformen und abgegebene Berichte. Im geöffneten Fenster läuft die Zeit weiter.
+- Frag Mira „I want to buy two balls of wool“. Bestätige den Handel. Geh in Eldas Kräuterhaus bis zum Trockengestell. Mit **C** und **Make shawl** verarbeitest du beide Knäuel. Das Schultertuch erhöht die maximale Gesundheit um sechs, solange du es besitzt. Du kannst es verschenken. Das Trocknen der Kräuter läuft unabhängig davon weiter.
+- Nach einem Erdbeben kannst du das veränderte Gelände mit **C** markieren. Geh bis zum Rand der neuen Formation. Die Notizen entstehen automatisch. Öffne an Brams Buch in der Mühle **C** und gib deinen Bericht ab. Den ersten Bericht je Ort vergütet Bram mit drei Münzen aus seiner Kasse. Bei Krankheit oder leerer Kasse kannst du später wiederkommen. Im Koop besucht jeder den Ort selbst, die Bezahlung gibt es nur einmal pro Ort.
+- Für Koop müssen beide dieselbe Version verwenden. Die Spielstände dieser Vorschau liegen im selben Ordner wie die vorherigen Vorschauen.
 
 ## Einmalig für Koop
 - **Alle:** Tailscale installieren (tailscale.com, Konto kostenlos), im selben Tailnet anmelden. Der Host lädt die Freunde ein (Admin-Konsole → Users/Share). Danach hat der Host eine 100.x.y.z-Adresse.
@@ -23,6 +36,9 @@ Im Projektordner `build/Histral-Preview/Histral.exe` mit der beiliegenden `overr
 - WASD laufen, rechte Maustaste halten = umsehen, Mausrad = Zoom
 - **E** sprechen (an NPC), **Ctrl halten** = per Mikrofon sprechen, Enter = senden, Esc = schließen
 - **F oder linke Maustaste** = zuschlagen (nicht im Gespräch)
+- **I** öffnet dein Inventar. Wähle eine Ware aus, um Menge, mögliche Käufer und offene Zusagen zu sehen. Bei fehlender Gesundheit kannst du gezielt essen. Auch versprochene Vorräte bleiben nutzbar.
+- **M** öffnet die Karte. Wechsle zwischen Dorf und Tal. Ein Klick auf ein Haus markiert den Eingang, ein Klick ins Gelände setzt eine persönliche Fahne. Die Entfernung ist die Luftlinie. Rechtsklick auf die Karte entfernt die Fahne. Blau markiert Mitspieler, Grün deine Blickrichtung. Das Tal zeigt auch neu entstandene Geländeformen.
+- **Esc** schließt zuerst das offene Fenster. Die Welt läuft im Inventar und auf der Karte weiter.
 - **J** Chronik und Aufträge, **F3** Bildrate, **Esc** Pausemenü (Lautstärke, Maus, Sichtfeld, Mikrofon, Neues Spiel mit Rückfrage, Hauptmenü, Beenden)
 
 ## Was es gibt

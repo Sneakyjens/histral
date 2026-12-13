@@ -86,7 +86,8 @@ static func buy(state: WorldState, content: WorldContent, player_id: String, npc
 	Economy.take(state, content, npc, item, quantity)
 	Economy.earn(state, content, npc, cost)
 	mine["items"][item] = int(mine["items"].get(item, 0)) + quantity
-	state.add_event("trade", player_id, npc, "", -1, {"deal": "buy", "item": item, "quantity": quantity, "coins": cost})
+	var stock_after := Economy.stock(state, content, npc, item)
+	state.add_event("trade", player_id, npc, "", -1, {"deal": "buy", "item": item, "quantity": quantity, "coins": cost, "remaining": stock_after})
 	return {"ok": true, "reason": "", "cost": cost}
 
 

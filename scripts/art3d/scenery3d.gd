@@ -346,6 +346,7 @@ func _nature_tree(at: Vector3, size := 1.0) -> bool:
 	CombatObstacles.add_circle(at.x, at.z, 0.4)
 	var tree := preload("res://scripts/art3d/woodland.gd").make(pick%3,pick%7)
 	tree.position = at
+	tree.add_to_group("mapped_tree")
 	tree.rotation.y = fmod(at.x * 3.1 + at.z * 1.7, TAU)
 	tree.scale = Vector3.ONE * size * (1.0 + 0.2 * sin(at.x * 2.3 + at.z)) * 0.8
 	add_child(tree)
@@ -393,6 +394,8 @@ func _fence(from: Vector3, to: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.position = (from + to) / 2.0 + Vector3(0, 0.4, 0)
 	body.rotation.y = yaw
+	body.add_to_group("mapped_fence")
+	body.set_meta("span",length)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(length, 0.8, 0.2)
@@ -456,7 +459,9 @@ func _build_forest() -> void:
 			continue
 		var kind: String = NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
 		var scale := rng.randf_range(0.9, 1.6) * (1.8 if kind == "boulder_01" else 1.0)
-		_place_small(kind, Vector3(x, Terrain3D.height(x, z), z), scale, rng.randf() * TAU)
+		var yaw := rng.randf() * TAU
+		if not Terrain3D.Land.SITES.values().any(func(p: Vector2) -> bool: return p.distance_to(Vector2(x,z)) < 11):
+			_place_small(kind, Vector3(x, Terrain3D.height(x, z), z), scale, yaw)
 
 
 ## Kleine Baumgruppen bilden einen Rahmen um die Sicht aus dem Dorf.

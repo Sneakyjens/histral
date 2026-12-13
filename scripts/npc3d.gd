@@ -54,10 +54,59 @@ func _ready() -> void:
 
 var _base_yaw := 0.0
 var _facing := false
+var overheard := false
 var errand := ""
+var _grain_pack: Node3D
+
+
+func _make_pack() -> void:
+	_grain_pack = Node3D.new()
+	_figure.add_child(_grain_pack)
+	_grain_pack.position = Vector3(0,1.18,0.209)
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color("b18c60")
+	cloth.roughness = 1.0
+	var cord := StandardMaterial3D.new()
+	cord.albedo_color = Color("673f28")
+	for ring in [[0.11,0.17,0.05,-0.225],[0.17,0.19,0.11,-0.145],[0.19,0.177,0.16,-0.01],[0.177,0.14,0.08,0.11],[0.14,0.057,0.07,0.185],[0.057,0.103,0.075,0.2575]]:
+		var part := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.bottom_radius = ring[0]
+		mesh.top_radius = ring[1]
+		mesh.height = ring[2]
+		mesh.material = cloth
+		mesh.cap_top = false
+		part.mesh = mesh
+		part.position.y = ring[3]
+		part.scale.z = 0.79
+		_grain_pack.add_child(part)
+	for y in [0.217,0.229,-0.086,-0.072]:
+		var tie := MeshInstance3D.new()
+		var rope := TorusMesh.new()
+		rope.inner_radius = 0.054 if y>0 else 0.18
+		rope.outer_radius = rope.inner_radius+0.019
+		rope.rings = 24
+		rope.ring_segments = 8
+		rope.material = cord
+		tie.mesh = rope
+		tie.position.y = y
+		tie.scale.z = 0.79
+		_grain_pack.add_child(tie)
+	var straps := preload("res://scripts/art3d/village_mesh.gd").new()
+	# beam zeichnet in der lokalen XY-Ebene, die Gurte verlaufen entlang Z.
+	straps.frame = Transform3D(Basis(Vector3.UP,-PI/2),Vector3.ZERO)
+	for x in [-0.13,0.13]:
+		straps.beam(Vector3(0.07,0.01,x),Vector3(-0.25,0.22,x),0.025,0.04)
+		straps.beam(Vector3(0.05,-0.14,x),Vector3(-0.23,-0.22,x),0.025,0.04)
+	straps.finish(_grain_pack)
 
 
 func set_errand(title: String, moving: bool, yaw: float) -> void:
+	var carrying := title in ["Collecting grain","Carrying grain"]
+	if carrying and _grain_pack == null:
+		_make_pack()
+	if _grain_pack != null:
+		_grain_pack.visible = carrying
 	errand = title
 	_figure.set_moving(moving)
 	_figure.set_move_speed(0.94 if moving else 1.0)
@@ -178,6 +227,8 @@ func _turn_and_talk(box: DialogueBox, delta: float) -> void:
 		_figure.rotation.y = lerp_angle(_figure.rotation.y, target, minf(1.0, 6.0 * delta))
 		var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 		_figure.set_talking(speech != null and speech.is_speaking())
+	elif overheard:
+		_figure.set_talking(true)
 	elif not errand.is_empty():
 		_figure.set_talking(false)
 	elif player != null and player.global_position.distance_to(global_position) < NOTICE_RANGE:

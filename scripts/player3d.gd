@@ -83,7 +83,8 @@ func sees_station(point: Vector3) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if AI.preview:
+	var window := get_tree().get_first_node_in_group("blocks_pause") as Control
+	if AI.preview or (window and window.visible):
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):

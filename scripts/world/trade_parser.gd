@@ -59,6 +59,7 @@ static func inquiry(content: WorldContent, message: String) -> Dictionary:
 
 
 static func _product(content: WorldContent, phrase: String, deal: String) -> Dictionary:
+	phrase = phrase.replace("woollen shawl","shawl").replace("woolen shawl","shawl")
 	var order := RegEx.create_from_string("^" + COUNT + PRODUCT + ENDING).search(phrase)
 	if order == null:
 		return {}

@@ -201,7 +201,7 @@ static func _can_grow(state: WorldState, x_dm: int, z_dm: int) -> bool:
 	var x := x_dm / 10.0
 	var z := z_dm / 10.0
 	var d := Terrain3D.ring_distance(x, z)
-	if d < VILLAGE_FREE or d > FOREST_RADIUS or Terrain3D.slope(x, z) > 0.9:
+	if d < VILLAGE_FREE or d > FOREST_RADIUS or Terrain3D.slope(x, z, state) > 0.9:
 		return false
 	var limit := MIN_SPACING_DM * MIN_SPACING_DM
 	for tree: Dictionary in state.flora:

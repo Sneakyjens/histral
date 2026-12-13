@@ -18,6 +18,10 @@ func _ready() -> void:
 	add_child(preload("res://scripts/art3d/mill_scales.gd").new())
 	add_child(preload("res://scripts/art3d/village_well.gd").new())
 	add_child(preload("res://scripts/npc/resident_director.gd").new())
+	add_child(preload("res://scripts/world/land_director.gd").new())
+	add_child(preload("res://scripts/world/pact_director.gd").new())
+	add_child(preload("res://scripts/world/bakery.gd").new())
+	add_child(preload("res://scripts/art3d/woodland_pickup.gd").new())
 	add_child(PauseMenu.new())
 	add_child(AudioDirector.new())
 	$HUD.add_child(Guide.new())
@@ -98,7 +102,24 @@ func _setup_bag() -> void:
 
 func _refresh_bag() -> void:
 	var me := Net.local_player_id()
-	var parts := PackedStringArray(["%d coins" % TradeRules.coins(World.state, World.content, me)])
-	for item: String in World.state.inventory.get(me, {}).get("items", {}):
-		parts.append("%s x%d" % [World.content.items["items"][item]["name"], World.state.inventory[me]["items"][item]])
-	_bag.text = "   ·   ".join(parts.slice(0, 3)) + ("   +%d   (J)" % (parts.size() - 3) if parts.size() > 3 else "")
+	var count := 0
+	for quantity in World.state.inventory.get(me,{}).get("items",{}).values():
+		count += int(quantity)
+	_bag.text = "%d coins   ·   %d %s" % [TradeRules.coins(World.state,World.content,me),count,"item" if count==1 else "items"]
+
+
+var _survey_time := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if not Net.is_authority() or World.state.landforms.is_empty():
+		return
+	_survey_time -= delta
+	if _survey_time > 0:
+		return
+	_survey_time = 0.25
+	var positions := {Net.local_player_id():$Player.global_position}
+	var poses: Dictionary = $PlayerSync.remote_poses()
+	for who in poses:
+		positions[who] = poses[who].pos
+	World.survey_positions(positions)

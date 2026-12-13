@@ -3,7 +3,7 @@
 		"giver": "elda",
 		"title": "Know the valley",
 		"offer": "You could use a second opinion on your light sack of grain. Ask if the visitor can talk to Mira and Bram about it.",
-		"open": "You'd like to hear what Mira and Bram think about the missing grain. If asked why, you could carry this sack with one hand instead of two.",
+		"open": "You're waiting to hear what Mira and Bram think about the missing grain. If asked why, you could carry this sack with one hand instead of two.",
 		"thanks": "The newcomer has met Mira and Bram, as you asked. Thank them kindly.",
 		"requires": [],
 		"goals": [

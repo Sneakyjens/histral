@@ -14,6 +14,16 @@ var _since_send := 0.0
 func _ready() -> void:
 	add_to_group("player_sync")
 	Net.player_left.connect(_remove)
+	World.changed.connect(_dress)
+	_dress.call_deferred()
+
+
+func _dress() -> void:
+	var player := get_parent().get_node_or_null("Player")
+	if player != null and player.has_method("figure"):
+		player.figure().dress_traveller(Net.local_player_id())
+	for peer in _remote:
+		_remote[peer].figure().dress_traveller(Net.player_id_of(peer))
 
 
 func remote_count() -> int:
@@ -75,6 +85,7 @@ func _show(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
 		remote.add_to_group("remote_avatar")
 		remote.position = pos
 		_remote[peer_id] = remote
+		remote.figure().dress_traveller(Net.player_id_of(peer_id))
 	remote.set_player_name(str(Net.players.get(peer_id, {}).get("name", "Player")))
 	remote.set_pose(pos, yaw, moving)
 

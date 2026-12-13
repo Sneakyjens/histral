@@ -7,6 +7,10 @@ const LOADING_TEXT := "The valley is waking up..."
 const NOTICE_SEC := 5.0
 const SECTION_HEADS := ["Valley news", "The wild", "Tasks"]
 
+const Travel := preload("res://scripts/ui/travel_pages.gd")
+var _travel: Travel
+var _book := PanelContainer.new()
+var _tab := 0
 var _panel := Control.new()
 var _text := Label.new()  # linke Seite (Gerüchte)
 var _right := Label.new()  # rechte Seite (Neuigkeiten, Natur, Aufgaben)
@@ -22,6 +26,12 @@ func _ready() -> void:
 	_panel.visible = false
 	_panel.add_to_group("blocks_pause")
 	add_child(_panel)
+	if get_parent().has_node("Combat") and get_parent() is Node3D:
+		_travel = Travel.new()
+		_panel.add_child(_travel)
+		_travel.setup(self)
+		_travel.navigate.connect(_switch)
+		World.game_reset.connect(_switch.bind(0))
 	_notice.auto_visible = false
 	add_child(_notice)
 	_notice.place(Control.PRESET_TOP_LEFT, Vector2(16, 16))
@@ -57,18 +67,42 @@ func shown_text() -> String:
 	return _full
 
 
+func _input(event: InputEvent) -> void:
+	if _panel.visible and event.is_action_pressed("ui_cancel"):
+		_switch(0)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	var toggle := key != null and key.pressed and not key.echo and key.keycode == KEY_J
-	if toggle or (_panel.visible and event.is_action_pressed("ui_cancel")):
-		if event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-		_panel.visible = toggle and not _panel.visible
-		if _panel.visible:
-			World.play_log.write(PlayLog.CHRONICLE)
-		_notice.hide()
+	if key == null or not key.pressed or key.echo:
+		return
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	var menu := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	if (box and box.is_open) or (menu and menu.is_open()):
+		return
+	if key.keycode == KEY_J or (is_instance_valid(_travel) and key.keycode in [KEY_I,KEY_M,KEY_C,KEY_K]):
+		_switch(0 if _tab == key.keycode else key.keycode)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _switch(key: int) -> void:
+	_tab = key
+	_panel.visible = key != 0
+	_panel.set_meta("journal",key == KEY_J)
+	_book.visible = key == KEY_J
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if is_instance_valid(_travel):
+		if key in [KEY_I,KEY_M,KEY_C,KEY_K]:
+			_travel.show_page(key)
+		else:
+			_travel.hide()
+	if key == KEY_J:
+		World.play_log.write(PlayLog.CHRONICLE)
 		_refresh()
-		get_viewport().set_input_as_handled()
+	_notice.hide()
 
 
 func _on_world_changed() -> void:
@@ -87,7 +121,15 @@ func _on_world_changed() -> void:
 				if event["target"] == Net.local_player_id():
 					var name_ := World.content.npc_name(event["actor"])
 					line = ("%s heard what you said.  ·  J" if int(event["data"]["change"]) < 0 else "%s heard you spoke up for them.  ·  J") % name_
-			"situation":
+			"gather":
+				if event.actor == Net.local_player_id():
+					line = event.data.text + "   ·   K"
+			"survey":
+				if event.actor == Net.local_player_id():
+					line = event.data.text + "   ·   C"
+			"land_change":
+				line = str(event.data.text) + "   ·   M"
+			"bakery","pact_delay","situation":
 				line = str(event["data"]["text"]) + "  ·  J"
 			"claim_told":
 				if event["actor"] == Net.local_player_id():
@@ -102,6 +144,9 @@ func _on_world_changed() -> void:
 
 func _refresh() -> void:
 	if not _panel.visible:
+		return
+	if _tab != KEY_J:
+		_travel.refresh()
 		return
 	var lines := Chronicle.render(World.state, World.content, Net.local_player_id())
 	_full = "\n".join(lines)
@@ -137,7 +182,7 @@ func _build_book() -> void:
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(dim)
-	var book := PanelContainer.new()
+	var book := _book
 	book.set_anchors_preset(Control.PRESET_CENTER)
 	book.custom_minimum_size = Vector2(1180, 700)
 	book.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -172,7 +217,7 @@ func _build_book() -> void:
 	pages.add_child(spine)
 	pages.add_child(_page("The valley", _right))
 	var close := Label.new()
-	close.text = "J or Esc: close"
+	close.text = "K    Craft       C    Character       I    Inventory       M    Map       J / Esc    Close" if get_parent() is Node3D else "J / Esc    Close"
 	close.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
 	close.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 	close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

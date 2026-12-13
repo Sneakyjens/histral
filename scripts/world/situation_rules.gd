@@ -236,6 +236,14 @@ static func _matches(event: Dictionary, rule: Dictionary, bind: Dictionary, stat
 ## Sätze für den Prompt von "npc" (aktive Lagen, danach noch eine Weile die Nachwirkung)
 static func prompt_text(state: WorldState, content: WorldContent, npc: String) -> String:
 	var parts := PackedStringArray()
+	for form in state.landforms.values():
+		parts.append(Terrain3D.Land.describe(form.plan))
+	if not state.pact.is_empty() and state.tick < state.pact.until and state.pact.uses < 3:
+		parts.append(state.events[state.pact.seq].data.text)
+	if state.tick < int(content.rules.day_ticks):
+		for event in state.events.slice(0,2):
+			if event.type == "harvest":
+				parts.append(event.data.text)
 	var aid := preload("res://scripts/world/resident_plans.gd").context(state,npc)
 	if not aid.is_empty():
 		parts.append(aid)
@@ -263,6 +271,9 @@ static func prompt_text(state: WorldState, content: WorldContent, npc: String) -
 ## Aktive Lagen als Zeilen für die Anzeige
 static func tracker_lines(state: WorldState, content: WorldContent) -> Array[String]:
 	var lines: Array[String] = []
+	for form in state.landforms.values():
+		if state.tick - form.tick <= 8:
+			lines.append("• " + Terrain3D.Land.describe(form.plan))
 	for id: String in _sorted(content.situations.get("templates", {})):
 		var instance: Dictionary = state.situations.get(id, {})
 		if instance.get("status", "") == ACTIVE:
@@ -281,7 +292,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] in ["situation","neighbour_help"]:
+		if event["type"] in ["situation","neighbour_help","land_change","pact","pact_delivery","pact_delay","harvest","bakery"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 

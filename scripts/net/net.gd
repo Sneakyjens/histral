@@ -17,7 +17,7 @@ const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work"]
+const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work", "draw_water", "gather"]
 
 var _snapshot_queued := false
 var role := Role.OFFLINE
@@ -125,6 +125,11 @@ func _rpc_command(cmd: Dictionary) -> void:
 	if name == "give" and not _valid_give(cmd):
 		return
 	var peer := multiplayer.get_remote_sender_id()
+	if name == "draw_water":
+		var players := get_tree().get_first_node_in_group("player_sync")
+		var visitor = players.remote_player(peer) if players != null else null
+		if visitor == null or visitor.target_position.distance_to(Terrain3D.WELL) > 2.5:
+			return
 	if name == "work":
 		var sync := get_tree().get_first_node_in_group("player_sync")
 		var remote = sync.remote_player(peer) if sync != null else null

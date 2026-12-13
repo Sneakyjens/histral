@@ -4,7 +4,11 @@ Stand 13. Dezember 2026 · Godot 4.7.2 · Windows · englisches 3D-Spiel
 
 **Das erste Ziel ist ein Dorf, in dem eine Person nach zehn Minuten eine eigene Geschichte erzählen kann.** Sie hat etwas entdeckt, jemandem geholfen oder jemanden beschuldigt und später eine Folge wiedererkannt. Der [Review](review-histral.md) begründet die Prioritäten. Die [Auftragskarten](claude-pakete.md) beschreiben die delegierbaren Arbeiten. Nur eine ausdrückliche Zuteilung in [HANDOFF.md](../HANDOFF.md) startet ein Paket.
 
+Der [Plan für die lebendige Welt](lebendige-welt.md) legt das langfristige Ziel fest. Jede Interaktion in der Welt soll eine nachvollziehbare Spur hinterlassen. Unterschiedliche Geschichten entstehen durch veränderte Beziehungen, Orte und Handlungsmöglichkeiten. Für jede neue Mechanik prüfen wir zwei Verläufe mit derselben Ausgangslage und genau einer anderen Spielerentscheidung.
+
 ## 1 · Zuständigkeiten und Übergaben
+
+Für eine ausdrücklich gestartete Vertretung gilt das [Vertretungshandbuch](vertretung.md). Darin stehen der Einstieg, der Referenzfall und die vorab entschiedenen Arbeiten. Bis zur Aktivierung bleibt es bei der normalen Aufgabenverteilung.
 
 Der Entwickler bestimmt die Vision. Codex verantwortet Spielregeln, Erzählung, visuelle Richtung, Systemgrenzen, Abwägungen, Integration und Freigabe. Claude darf eng umrissene Hilfsarbeiten ausführen. Auch eine kleine Änderung an Preisen, Wissensregeln, Kamera, Stil, Datenschema, Spielstand oder Netzprotokoll bleibt bei Codex.
 

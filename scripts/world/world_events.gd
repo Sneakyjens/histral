@@ -7,6 +7,27 @@ extends RefCounted
 const PREDICATE := "is_ill"
 
 
+## Unterschiedliche Ausgangslagen bei gleichen Spielregeln. Benachbarte
+## Partien unterscheiden sich mindestens beim Warenangebot.
+static func harvest(state: WorldState, content: WorldContent, previous: int) -> void:
+	var options := [
+		["bram","grain",3,"The mill lost part of the harvest to damp."],
+		["bram","fish",8,"Bram has had an unusually good catch."],
+		["mira","herbs",1,"Late frost took most of Mira's herbs."],
+		["elda","herbs",6,"Elda dried extra herbs before the rain."],
+		["mira","wool",2,"Mira sold most of her wool to travellers."],
+		["bram","wood",7,"Bram brought in extra firewood before winter."]
+	]
+	var index := Dice.below(options.size(),state.seed,0,927,0)
+	if index == previous:
+		index = (index+1+Dice.below(options.size()-1,state.seed,0,927,1)) % options.size()
+	var variant: Array = options[index]
+	Economy.stock(state,content,variant[0],variant[1])
+	state.stocks[variant[0]][variant[1]] = variant[2]
+	state.facts["harvest"] = index
+	state.add_event("harvest",variant[0],"","",-1,{"text":variant[3],"item":variant[1]})
+
+
 ## Ein Teil der neuen Welten beginnt mit leeren Kornsäcken.
 ## Erst die reguläre Wirtschaft entscheidet, ob der Engpass behoben wird.
 static func opening(state: WorldState, content: WorldContent) -> void:

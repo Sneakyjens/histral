@@ -26,6 +26,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	World.reset()
 	var c := World.content
+	var wool := TradeParser.parse(c,"I want to buy two balls of wool")
+	_check("order crafting supplies",wool.get("item")=="wool" and wool.get("quantity")==2)
+	var shawl := TradeParser.parse(c,"I give you a woollen shawl")
+	_check("gift by inventory name",shawl.get("item")=="wool_wrap" and shawl.get("deal")=="gift")
 	_check("start coins", TradeRules.coins(World.state, c, "p1") == 10)
 	var r := World.apply("p1", {"cmd": "trade", "npc": "elda", "deal": "buy", "item": "bread", "quantity": 2})
 	_check("buy two loaves", r["ok"] and TradeRules.count(World.state, c, "p1", "bread") == 2 and TradeRules.coins(World.state, c, "p1") == 4)

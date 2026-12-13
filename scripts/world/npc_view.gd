@@ -52,7 +52,25 @@ static func attitude_text(state: WorldState, content: WorldContent, npc: String,
 		var info: Dictionary = state.claims[claim]
 		if not known[claim].get("superseded", false) and info["subject"] == npc and not info["negated"] and known[claim]["origin"] == player_id:
 			values["accusation"] = content.claim_text(info, npc)
-	return content.text("attitude_" + mood(state, content, npc, player_id), values)
+	var attitude := content.text("attitude_" + mood(state, content, npc, player_id), values)
+	if state.tick-int(state.facts.get(player_id+":well:"+npc,-10000)) < int(content.rules.day_ticks):
+		attitude += " You saw this traveller draw water while you were by the village well."
+	if state.inventory.get(player_id,{}).get("items",{}).get("wool_wrap",0)>0:
+		attitude += " The traveller wears a russet woollen shawl with a gold border. Mention it only if relevant."
+	if npc=="elda" and state.facts.has(player_id+":shared_loaf"):
+		attitude += " This traveller shared a loaf from the inn oven with you."
+	if npc=="elda" and state.facts.has("bakery:last"):
+		attitude += " Your last decision at the oven: "+str(state.events[state.facts["bakery:last"]].data.text)
+	if npc == "bram":
+		for site in state.landforms:
+			if state.facts.get("report:"+site) == player_id:
+				attitude += " You paid this traveller for the first survey of the %s site."%site
+	var index := int(state.facts.get(player_id+":delay:"+npc,-1))
+	if index >= 0 and index < state.events.size():
+		var memory: Dictionary = state.events[index]
+		if memory.type == "pact_delay":
+			attitude += " Once, after this traveller bought %s from you, you had to postpone a delivery to %s. Mention it only if relevant. They owed you nothing." % [memory.data.item,content.npc_name(memory.target)]
+	return attitude
 
 
 ## Frühere Gespräche als Text für den Prompt; leer, wenn es noch keines gab.

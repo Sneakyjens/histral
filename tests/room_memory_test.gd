@@ -64,6 +64,11 @@ func _ready() -> void:
 	# Kräuter-Frist gilt auch nach dem Laden
 	var again_after_load := _again_blocked(copy)
 	_check("load: herb cooldown still blocks a second pickup the same day", again_after_load)
+	var legacy := state.to_dict()
+	legacy.erase("facts")
+	var restored := WorldState.from_dict(legacy)
+	_check("older world has no phantom ledger",not "\n".join(Chronicle.render(restored,World.content,"p1")).contains(World.LEDGER))
+	_check("older world permits a first herb pickup",not _again_blocked(restored))
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 

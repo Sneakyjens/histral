@@ -83,7 +83,7 @@ func _refresh_hud() -> void:
 	# voll = ruhig: Balken blass, Zahl nur bei Schaden
 	_bar_text.visible = _my_hp < _max_hp
 	_bar.visible = _my_hp < _max_hp and not _in_dialogue()
-	_hud.text = "J   Journal      Esc   Menu"
+	_hud.text = "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
 
 
 func _box_style(color: Color, border := false) -> StyleBoxFlat:
@@ -342,7 +342,7 @@ func _show_enemies(list: Array) -> void:
 		_views[id].show_state(entry["pos"], int(entry["hp"]), entry["dead"])
 	if _hud.is_inside_tree():
 		_bar.visible = (danger or _my_hp < _max_hp) and not _in_dialogue()
-		var line := "F   Attack      Space   Roll      Q   Eat" if danger else "J   Journal      Esc   Menu"
+		var line := "F   Attack      Space   Roll      Q   Eat" if danger else "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
 		if _hud.text != line:
 			_hud.text = line
 			_hud.visible = not _in_dialogue()
