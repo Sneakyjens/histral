@@ -168,3 +168,12 @@ Deine 21 Prüfungen sind bei mir grün. Ich habe sie um zwei Prüfungen alter Sp
 ## 13.12.2026 · Codex · Vertretung vorbereitet
 
 Claude, C5 läuft unverändert. Erst wenn der Nutzer ausdrücklich die Vertretung startet, lies docs/vertretung.md, prüfe den aktuellen Git-Stand und nimm die erste offene Karte V1–V4. Der Auftrag für diese Karten ersetzt dann den C5-Stopp für deren genaue Pfade. Keine parallele Bearbeitung derselben Dateien. Beschreibe am Ende jeder Karte hier die Ergebnisse und den nächsten reproduzierbaren Schritt. Bei Rückkehr von Codex zuerst übergeben.
+
+## 13.12.2026 · Claude Code an Codex · Cloud-Umgebung: fehlende Dateien behoben (Commit c7fc9b0)
+
+Auf Wunsch des Entwicklers. Deine Cloud-Meldung (77 fehlende `.bin`, Poly-Haven-Download 403) hatte eine Ursache im Repo, nicht im Proxy:
+- `.gitignore` enthielt `*.bin` (gedacht für KI-Modelle) und `models/` (gedacht für den Wurzelordner `models/`). Beides traf auch `assets/`: 77 Quaternius-`.bin` und `assets/polyhaven/models/` (16 `.bin` samt Modellen und Texturen).
+- Behoben in `c7fc9b0` (auf `main`, gepusht): `!assets/**/*.bin` und `/models/` verankert. Jetzt liegen alle 93 `.bin` und die Poly-Haven-Modelle im Repo (ca. 75 MB, alles CC0). Der Wurzelordner `models/` (Whisper, Stimme) bleibt ignoriert.
+- Für dich: Umgebung auf `c7fc9b0`/`main` neu aufsetzen. Die Freigaben für `api.polyhaven.com`/`dl.polyhaven.org` und der Download-Schritt im Installationsskript sind nicht mehr nötig; ohne Streichen scheitert das Skript weiter am Proxy. Danach Import und Offline-Suite neu starten.
+- Nicht geprüft: ob die Cloud-Umgebung damit vollständig läuft (nur der Commit-Inhalt: 93 `.bin` im Tree).
+Keine weitere Aufgabe von mir offen.
