@@ -4,10 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const groups = {
-  rooms: 'rooms room_memory fieldwork firewood residents well_talk landscape pacts branches terrain_walk situation economy flow3d',
+  rooms: 'rooms room_memory fieldwork firewood residents well_talk well_outcome landscape pacts branches terrain_walk situation economy flow3d',
   dialogue: 'claim_language dialogue_flow trade promise quest valley_story session',
   ui: 'guide pause audio flow3d travel',
-  all: 'audio claim_language combat combat3d dialogue_flow ecology economy fauna flow3d guide model_paths nature_coupling pause promise quest rooms room_memory fieldwork firewood residents well_talk landscape pacts branches rules session situation stt terrain_walk trade travel tts valley_story wolf_bridge world'
+  all: 'audio claim_language combat combat3d dialogue_flow ecology economy fauna flow3d guide model_paths nature_coupling pause promise quest rooms room_memory fieldwork firewood residents well_talk well_outcome landscape pacts branches rules session situation stt terrain_walk trade travel tts valley_story wolf_bridge world'
 };
 const group = process.argv[2] || 'rooms';
 if (!Object.hasOwn(groups, group)) throw Error('Expected rooms, dialogue, ui or all');

@@ -16,7 +16,7 @@ func _ready() -> void:
 	var total := 0
 	var first := 0
 	var distinct := {}
-	for kind in ["loaf","grain","low","small"]:
+	for kind in ["loaf","grain","low","small","stuck"]:
 		for number in range(1,9):
 			var s := WorldState.new()
 			s.seed = number
@@ -24,6 +24,8 @@ func _ready() -> void:
 			s.set_initial_relations(c.rules.get("relations",{}))
 			Economy.stock(s,c,"elda","bread")
 			s.stocks.elda.merge({"bread":1 if kind=="low" else 5,"grain":4},true)
+			if kind=="stuck":
+				s.stocks.elda.merge({"grain":0,"wood":1},true)
 			if kind=="loaf":
 				TradeRules.wallet(s,c,"p1").items.merge({"grain":1,"wood":1},true)
 				World.Firewood.batch(s,c,"p1")

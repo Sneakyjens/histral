@@ -247,3 +247,25 @@ Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd,
 **Aufrufe** in docs/vertretung.md. Beide Proben sind nicht Teil von verify_histral, weil sie mehrere Prozesse brauchen. Den vollständigen Offline-Lauf habe ich nicht wiederholt, da der Spielcode seit dem letzten grünen Lauf (35 von 35) unverändert ist.
 **Offen:** Ein Test mit zwei echten Rechnern und mit sichtbarem Fenster steht aus. Der Mock hat die Dialogantworten geliefert, die Übergabe selbst erkennt der Regeltext.
 **Nächster Schritt:** V1 bis V3 sind geprüft, der Befund zu V4 liegt vor. Laut Handbuch geht die Entscheidung über das nächste System jetzt an den Nutzer oder Codex. Vorlagen sind docs/lieferwege-befund.md und docs/brunnen-folgen.md.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Eldas Einkauf aus dem Brunnengespräch
+
+**Basis** 3a8c256, sauber. Der Nutzer hat Variante A aus docs/brunnen-folgen.md freigegeben.
+
+**Ablauf:** Elda und Mira sprechen am Brunnen. Währenddessen fragt der Host das Modell einmal, ob Elda danach Korn holt oder nichts tut. Erst wenn sie den Brunnen verlässt, prüft die Regel den Bestand erneut und bestellt. Danach läuft der vorhandene Einkauf. Bezahlt wird wie bisher erst an der Mühle.
+**Regeln:** Nur mit Holz, ohne Korn, ohne laufenden Einkauf und wenn can_buy gilt. Ausfall, unbekannte oder verspätete Antwort bedeuten nichts. Ohne Modell passiert nie etwas. Das Gespräch darf ein früheres Aufschieben (save) und die Wartezeit der Backstube aufheben, höchstens einmal pro Spieltag.
+**Korrektur am eigenen Vorschlag:** Elda ging um 13 Uhr nur mit Korn im Haus zum Brunnen. Damit wäre der Fall fast nie eingetreten. Neu geht sie auch, wenn ein Einkauf möglich wäre, und spricht dann über das fehlende Korn. An diesen Tagen entfällt Brams Gang zur Waage um 13 Uhr.
+**Dateien:** bakery.gd, resident_plans.gd, world.gd, resident_director.gd. Neu: tests/well_outcome_test (in der Offline-Suite), tests/well_outcome_live_test. Erweitert: coop_bakery_test, well_live_test, well_words_gen.gd, verify_histral.cjs. Speicherformat und Netzprotokoll unverändert.
+
+| Prüfung | Ergebnis |
+|---|---|
+| verify_histral all | 36 von 36 |
+| coop_bakery_test, Host und Gast | 0 Fehler, Gast sieht Bestellung, Anlass und Weg |
+| coop_herbs_test, coop3d_test | 0 Fehler, vor der letzten Textanpassung am Anlass gelaufen |
+| Gegenproben | Korn kommt während des Gesprächs: keine Bestellung. Bram ohne Vorrat während des Wegs: Umkehr mit Grund, keine Zahlung. Eigene Bestellung der Backstube: nie zwei gleichzeitig. |
+| Entscheidung live, qwen3.5:9b | 40 von 40 gültig, Median 252 ms, höchstens 517 ms |
+| Wortlaut live | 38 von 40 angenommen, neuer Anlass 8 von 8 |
+
+**Entscheidung nach Lage** (Brote im Regal, Münzen): 0/30 ging 8 von 8 Mal, 2/8 8, 4/30 7, 6/30 1, 6/4 0. Im ersten Entwurf mit nackten Zahlen ging Elda 39 von 40 Mal. Jetzt bekommt das Modell Einordnungen wie "almost empty".
+**Offen:** Wie oft das im normalen Spiel vorkommt, ist nicht gemessen. Holz bekommt Elda über Lieferungen, und kauft sie schon vorher ein, gibt es keinen Anlass. Nicht im laufenden Spiel mit Ton gesehen. Miras Antworten passen inhaltlich nicht immer ganz. Windows-Vorschau nicht neu gebaut.
+**Nächster Schritt:** Entscheidung über share_herbs (Variante B) beim Nutzer oder bei Codex. Das wäre eine neue Wirtschaftsregel.

@@ -43,6 +43,8 @@ var _remote := {}
 var _world: WorldState
 ## Vorbereitetes Brunnengespräch. Gehört genau zu diesen beiden Wegen und diesem Thema.
 var _talk := {}
+## Was Elda aus dem laufenden Gespräch macht. Gilt nur, bis sie den Brunnen verlässt.
+var _outcome := {}
 
 
 
@@ -69,6 +71,7 @@ func _physics_process(delta: float) -> void:
 		_runs.clear()
 		_pending = ""
 		_talk = {}
+		_outcome = {}
 		_hour = -1
 		for id in people:
 			people[id].global_position = homes[id]
@@ -77,6 +80,7 @@ func _physics_process(delta: float) -> void:
 	for id in _runs.keys():
 		_follow(_runs[id],delta)
 	_meet_at_well()
+	_leave_well()
 	_broadcast -= delta
 	if Net.role == Net.Role.HOST and _broadcast <= 0.0 and Net.players.size() > 1:
 		_broadcast = 0.1
@@ -115,6 +119,30 @@ func _meet_at_well() -> void:
 	mira.title = "Talking to Elda"
 	people.elda._figure.rotation.y = atan2(-offset.x,-offset.z)
 	people.mira._figure.rotation.y = atan2(offset.x,offset.z)
+	_outcome = {"run":elda,"talk":int(_world.facts["well:conversation"]),"action":""}
+	_ask_outcome(_outcome)
+
+
+## Eigene Anfrage nach dem Wortlaut. Ohne Modell oder bei Ausfall passiert nichts.
+func _ask_outcome(outcome: Dictionary) -> void:
+	var options := Oven.talk_options(_world,World.content,outcome.talk)
+	if options.is_empty() or AI.text is MockTextGen or AI.loading>0:
+		return
+	var result := await AI.text.generate(Oven.talk_request(_world,World.content,outcome.talk,options))
+	if is_inside_tree() and is_same(_outcome,outcome) and result.ok:
+		outcome.action = str(result.data.get("action",""))
+
+
+func _leave_well() -> void:
+	if _outcome.is_empty():
+		return
+	var run: Trip = _outcome.run
+	if is_same(_runs.get("elda"),run) and not run.returning:
+		return
+	var done := _outcome
+	_outcome = {}
+	if is_same(_runs.get("elda"),run):
+		World.well_outcome(done.talk,done.action)
 
 
 ## Schon auf dem Weg zum Brunnen nach Worten fragen. Ändert sich der Anlass, gilt die alte Antwort nicht mehr.
@@ -267,7 +295,9 @@ func _plan(delta: float) -> void:
 		_routine(visit)
 		if hour==13:
 			var grain := Economy.stock(_world,World.content,"elda","grain")
-			if grain>0 and variation!=0 and _available("elda") and not Economy.is_ill(_world,"elda"):
+			# Auch mit Holz, aber ohne Korn hat Elda etwas zu erzählen.
+			var stuck := not _world.facts.has(MILL_RUN) and Oven.can_buy(_world,World.content)
+			if (grain>0 or stuck) and variation!=0 and _available("elda") and not Economy.is_ill(_world,"elda"):
 				_routine(ROUTINES[16])
 			else:
 				_routine(ROUTINES[11])

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Die Welt bietet nur ausführbare Handlungen an. Entscheidungen gehören zur
 ## jeweiligen Lage und überstehen Speichern und Laden mit dem Weltzustand.
+const Oven := preload("res://scripts/world/bakery.gd")
 const BREAD := "bread_runs_out"
 const ILL := "illness_in_valley"
 const CASES := [ILL,BREAD]
@@ -178,6 +179,9 @@ static func well_topic(state: WorldState, content: WorldContent) -> Dictionary:
 	if Economy.stock(state,content,"elda","bread")<=2:
 		return {"day":day,"cause":-1,"key":["bread","loaf","loaves","shelf"],"about":"Elda’s bread shelf is nearly empty again.",
 			"lines":["I’m nearly out of bread again.","Then let me draw yours. Get that oven hot."]}
+	if not state.facts.has("bakery:trip") and Oven.can_buy(state,content):
+		return {"day":day,"cause":Oven.fuel_source(state),"key":["grain"],"about":"Elda has run out of grain. Without grain she cannot bake, even with the firewood ready.",
+			"lines":["I’ve got firewood and no grain to bake with.","A cold oven suits nobody, least of all you."]}
 	var small_talk := [
 		{"key":["flour"],"about":"Elda has been baking and still has flour on her hands.",
 			"lines":["You go first. I’ve got flour on my hands.","I can see that. It’s in your hair, too."]},

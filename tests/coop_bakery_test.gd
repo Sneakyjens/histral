@@ -58,6 +58,17 @@ func _host() -> void:
 	_until(func(): return not director._runs.has("elda"))
 	_check("no coin moved",s.stocks.bram.grain==5 and s.purses.elda==cash[0] and s.purses.bram==cash[1] and s.stocks.elda.bread==4 and s.stocks.elda.grain==0)
 	await _publish(6)
+	# Dritter Fall: der Einkauf entsteht aus dem Gespräch am Brunnen.
+	World.reset()
+	s = World.state
+	Economy.stock(s,c,"elda","bread")
+	s.stocks.elda.merge({"bread":5,"grain":0,"wood":1},true)
+	Economy.stock(s,c,"bram","grain")
+	s.stocks.bram.grain = 5
+	_advance_route(2)
+	_check("talk leads to an order",World.well_meeting() and World.well_outcome(s.facts["well:conversation"],"ask_for_grain"))
+	_until(func(): return s.facts["bakery:trip"].step>=2)
+	await _publish(7)
 
 
 func sync_talks() -> bool:
@@ -114,6 +125,11 @@ func _guest() -> void:
 	_check("journal credits me","After your delivery" in pages.bakery.text and "donated grain" in pages.bakery.text)
 	journal._switch(0)
 	_seen_stage.rpc_id(1,6)
+	_check("sees the order and its reason",await _wait_until(func() -> bool:
+		var orders := World.state.events.filter(func(e): return e.type=="bakery" and e.data.action=="order")
+		return orders.size()==1 and World.state.events[orders[0].cause].type=="well_talk" and "After talking to Mira" in orders[0].data.text and elda.errand=="Going to the mill",8))
+	_check("guest cannot decide for Elda",not World.well_outcome(World.state.facts["well:conversation"],"ask_for_grain"))
+	_seen_stage.rpc_id(1,7)
 	await get_tree().create_timer(0.35).timeout
 
 

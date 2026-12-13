@@ -5,9 +5,21 @@ var words := {}
 var hold := false
 var fail := false
 var requests: Array[TextGenRequest] = []
+## Eldas Entschluss danach. Leer heißt Ausfall.
+var choice := ""
+var hold_choice := false
+var choices: Array[TextGenRequest] = []
 
 
 func generate(request: TextGenRequest) -> TextGenResult:
+	if "ask_for_grain" in request.schema.get("properties",{}).get("action",{}).get("enum",[]):
+		choices.append(request)
+		var picked := choice
+		if hold_choice:
+			await released
+		if picked.is_empty():
+			return TextGenResult.failure(TextGenResult.ErrorKind.TIMEOUT,"scripted timeout")
+		return TextGenResult.success({"action":picked},"scripted",0)
 	# Andere Bewohnerfragen laufen über dieselbe Rolle und bekommen hier keine Antwort.
 	if not request.schema.get("properties",{}).has_all(["elda","mira"]):
 		return TextGenResult.failure(TextGenResult.ErrorKind.UNAVAILABLE,"not scripted")

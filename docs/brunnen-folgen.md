@@ -1,6 +1,8 @@
 # Histral · Was nach einem Gespräch am Brunnen passieren könnte
 
-13.12.2026 · Vorschlag, nichts davon ist gebaut. Entscheidung beim Nutzer oder Codex.
+13.12.2026 · Variante A ist auf Wunsch des Nutzers gebaut. Variante B (share_herbs) bleibt ein Vorschlag.
+
+**Abweichung beim Bau:** Die Beschreibung unten übersah, dass Elda mittags nur mit Korn im Haus zum Brunnen ging. ask_for_grain setzt aber ein leeres Kornfach voraus. Deshalb geht sie jetzt auch dann zum Brunnen, wenn ein Einkauf möglich wäre, und hat dafür einen eigenen Anlass. Die Bestellung verweist auf das Gespräch, der Botengang selbst weiter auf das gelieferte Brennholz, damit das Journal dem Spieler seine Lieferung anrechnet.
 
 ## Ausgangspunkt
 

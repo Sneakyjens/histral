@@ -430,6 +430,17 @@ func well_meeting(draft := {}) -> bool:
 	return true
 
 
+## Eldas Entschluss nach dem Brunnengespräch. Geprüft wird der Bestand von jetzt.
+func well_outcome(talk: int,action: String) -> bool:
+	if _follower or _in_menu:
+		return false
+	var before := state.events.size()
+	if not preload("res://scripts/world/bakery.gd").decide_after_talk(state,content,talk,action):
+		return false
+	_report(before)
+	return true
+
+
 func herb_return() -> void:
 	if _follower or _in_menu:
 		return
