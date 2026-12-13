@@ -190,6 +190,31 @@ func test_parallel() -> void:
 		check("midday errands end "+second,director._runs.is_empty() and director.people[second].global_position.is_equal_approx(director.homes[second]))
 
 
+## Gleicher Seed, gleiche Vorräte. Nur im zweiten Lauf teilt der Spieler vorher ein Brot.
+func test_shared_loaf() -> void:
+	var c := World.content
+	var talks := []
+	for share in [false,true]:
+		World.reset()
+		var s := World.state
+		s.tick = 6
+		while Dice.below(3,s.seed,0,905,13)==0:
+			s.seed += 1
+		Economy.stock(s,c,"elda","grain")
+		Economy.stock(s,c,"elda","bread")
+		s.stocks.elda.merge({"grain":4,"bread":5},true)
+		TradeRules.wallet(s,c,"p1").items.merge({"grain":1,"wood":1},true)
+		if share:
+			check("share a loaf at the oven",World.Firewood.batch(s,c,"p1").ok)
+		simulate(10.5)
+		var said := s.events.filter(func(e): return e.type=="well_talk")
+		check("offline meeting, shared "+str(share),said.size()==1 and said[0].data.exchange.size()==2)
+		talks.append([s.seed,said[0],s.events[said[0].cause].type if said[0].cause>=0 else ""])
+	check("same seed in both runs",talks[0][0]==talks[1][0])
+	check("only the shared loaf becomes the cause",talks[0][1].cause==-1 and talks[1][2]=="gift")
+	check("different words for it",talks[0][1].data.exchange!=talks[1][1].data.exchange and "shared oven" in talks[1][1].data.exchange[0])
+
+
 func _ready() -> void:
 	main = preload("res://scenes/main3d.tscn").instantiate()
 	add_child(main)
@@ -252,6 +277,7 @@ func _ready() -> void:
 	check("Mira treats Elda",World.state.facts["elda:since"] == -TradeRules.HERB_TICKS and Economy.stock(World.state,World.content,"mira","herbs")==before-1)
 	test_herbs()
 	test_parallel()
+	test_shared_loaf()
 	World.reset()
 	World.state.tick = 6
 	simulate(1.0)

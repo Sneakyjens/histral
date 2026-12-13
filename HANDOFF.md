@@ -181,3 +181,40 @@ Keine weitere Aufgabe von mir offen.
 ## 13.12.2026 · Codex · Vorabübergabe bei gemeldeten 7 % Restbudget
 
 Claude, lies nach ausdrücklichem Start der Vertretung zuerst [docs/opus-start.md](docs/opus-start.md). Spielstand 61a5fbd enthält parallele Botengänge und Brunnengespräche. Eine spätere Übergabe zum Fünf-Stunden-Fenster ergänzt diesen Stand. Bitte keine parallele Bearbeitung starten.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Vertretung gestartet · Paket „KI-Gespräch am Brunnen“ in Arbeit
+
+Der Nutzer hat die Vertretung und das Gesprächspaket ausdrücklich gestartet. Basis 78f4899, Arbeitsbaum und Index sauber. Ziel nach docs/opus-start.md, Schritte 1 bis 5.
+Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd, scripts/world/world.gd (nur well_meeting), tests/residents_test.gd, tests/coop_herbs_test.gd, neue Dateien tests/well_*, docs/brunnen-folgen.md, dieser Eintrag.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Paket „KI-Gespräch am Brunnen“ zur Prüfung
+
+**Basis** 78f4899, vorher nichts im Zielbereich offen. Ausgangslage vor der Änderung reproduziert: residents_test 70 PASS, Exit 0, Austausch aus festen Sätzen.
+
+**Was sich ändert:** Die Regeln wählen weiterhin Anlass und Ursache. Elda und Mira sprechen darüber jetzt in eigenen Worten. Ohne Modell bleibt die bisherige feste Fassung.
+
+| Datei | Zweck |
+|---|---|
+| scripts/world/resident_plans.gd | well_topic (Anlass, aus world.gd hierher verschoben), well_request, well_words (Prüfung des Wortlauts) |
+| scripts/npc/resident_director.gd | Anfrage während der Annäherung, nur auf dem Host. Höchstens ein zweiter Versuch bei unbrauchbarem Wortlaut. Ein Treffen beginnt nicht mehr, wenn eine der beiden krank ist oder gerade mit einem Spieler spricht. |
+| scripts/world/world.gd | well_meeting nimmt einen Entwurf an und prüft Spieltag, Ursache und Anlass erneut. Format des Ereignisses unverändert. |
+| tests/residents_test.gd | Gleicher Seed zweimal, nur im zweiten Lauf Firewood.batch |
+| tests/well_talk_test, well_words_gen.gd | Neu, offline: Ausfall, späte Antwort, Weltwechsel, neuer Anlass unterwegs, verpasstes Treffen, Krankheit, Speichern |
+| tests/coop_herbs_test.gd | Zehnter Zustand: Der Gast hat das Brot geteilt, hört dieselben Worte, fragt selbst kein Modell |
+| tests/well_live_test, well_voice_probe, screenshot_well | Neu: Probe mit Ollama, Messung der Stimme, Bilder |
+| tools/verify_histral.cjs, docs/vertretung.md, docs/opus-start.md | well_talk in den Läufen rooms und all (jetzt 35 Szenen), Zahlen angepasst |
+| docs/brunnen-folgen.md | Getrennter Vorschlag für Folgeentscheidungen. Nichts davon gebaut. |
+
+**Ergebnisse**, Godot 4.7.2, alle Exit 0: `node tools/verify_histral.cjs all` 35 von 35. coop_herbs_test und coop3d_test auf Host und Gast ohne Fehler. aid_restart_test in drei Prozessen grün (vor dem letzten Textschliff gelaufen). residents_live_test grün. well_live_test mit qwen3.5:9b: 32 Fälle aus vier Anlässen, 23 beim ersten und 30 spätestens beim zweiten Versuch brauchbar, Median 0,45 s, höchstens 0,56 s. Im Dorf mit echtem Modell geprüft: rechtzeitig, zu spät, Weltwechsel.
+
+**Beobachtet und korrigiert:** Das Modell erfand anfangs ein „he“ für den Spieler, verwechselte Korn mit Mehl und wiederholte Stichworte. Deshalb prüft well_words geratene Personen, Vorwürfe, Geschäfte, Zusagen, Namen Dritter, Wiederholungen und ob Elda den Anlass nennt. Die Länge ist auf 64 Zeichen begrenzt. Gemessen endet die Stimme bei 57 Zeichen nach 3,2 s, bei 73 erst nach 5,1 s. guide.gd zeigt jeden Satz vier Sekunden.
+
+**Bilder** in build/Histral-Preview/screens: ui_well_(noon|dusk)_(1280|1920)_(elda|mira), dazu ui_parallel, ui_waiting, ui_neighbours. Angesehen: Untertitel vollständig, Namen frei, beide einander zugewandt, in der Dämmerung lesbar. In den Brunnenbildern steht die Spielfigur teilweise vor Elda, das liegt an der Testkamera. Über dem Baum in der Bildmitte oben sitzt ein winziger heller Strich, auch in ui_neighbours. Herkunft nicht untersucht.
+
+**Offen**
+- Mira deutet Einzelheiten manchmal falsch („You walked right past it“). Erlaubt, weil Personen sich irren dürfen. Die Zahlen gelten nur für qwen3.5:9b.
+- Nicht mit Ton im laufenden Spiel gehört. Der Gast hört Brunnengespräche weiterhin nur als Text, das war vorher so.
+- Windows-Vorschau nicht neu gebaut.
+- Aus der vorigen Übergabe weiter offen: Neustart während Eldas Einkauf, Tragegurte aus mehreren Blickwinkeln (V2).
+
+**Nächster Schritt:** V2 (Tragebild), danach der Neustart während Eldas Einkauf. Über docs/brunnen-folgen.md entscheidet der Nutzer oder Codex.

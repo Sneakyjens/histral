@@ -4,6 +4,10 @@ extends RefCounted
 const BREAD := "bread_runs_out"
 const ILL := "illness_in_valley"
 const CASES := [ILL,BREAD]
+## Gemessen: bis hier endet die Stimme innerhalb der vier Sekunden, die guide.gd je Satz zeigt.
+const WELL_LENGTH := 64
+## Regieanweisung, Sprechername, Zahl, Geschäft, Vorwurf, geratene Person oder Zusage über Waren.
+const WELL_FORBIDDEN := "(?i)[\\n*()\\[\\]{}<>\"“”:#_0-9]|\\b(coins?|buy|bought|sell|sold|pay|payment|paid|price|owe|trade|deal|promise|steal|steals|stole|thief|cheat|cheats|liar)\\b|\\b(he|she|him|his|her|man|woman|innkeeper|he’s|she’s)\\b|\\b(i’ll|i will|we’ll|let me|i can)\\b.*\\b(bring|give|send|share|save|lend|bake|fetch|get|take|deliver)\\b"
 
 
 static func participants(situation: Dictionary, id: String) -> Array:
@@ -149,6 +153,117 @@ static func exchange(state: WorldState, id: String) -> Array[String]:
 	if not s.has("reason"):
 		return [pair[0],pair[1]]
 	return [str(s.reason),str(s.get("reply","Thank you. I mean it."))]
+
+
+## Worüber Elda und Mira heute am Brunnen reden. Leer, wenn sie heute schon gesprochen haben.
+## "about" ist die einzige Beobachtung, die das Modell bekommt, "lines" der Wortlaut ohne Modell.
+static func well_topic(state: WorldState, content: WorldContent) -> Dictionary:
+	var length := int(content.rules.day_ticks)
+	var day := state.tick/length
+	var previous: int = state.facts.get("well:conversation",-1)
+	if previous>=0 and int(state.events[previous].tick)/length==day:
+		return {}
+	for i in range(state.events.size()-1,-1,-1):
+		var event: Dictionary = state.events[i]
+		if state.tick-event.tick>length or i<=previous:
+			break
+		if event.type=="gift" and event.target=="elda" and event.data.get("source")=="oven":
+			return {"day":day,"cause":i,"key":["loaf","bread"],
+				"about":"Elda found a loaf waiting for her. A traveller had baked at the shared oven and left it for her.",
+				"lines":["Someone left me a loaf from the shared oven.","Was it any good? You’re a hard judge."]}
+		if event.type=="bakery" and event.data.get("action")=="gift_bake":
+			return {"day":day,"cause":i,"key":["grain"],
+				"about":"Elda was walking to the mill for grain. On the road a traveller simply gave her a sack of grain. She turned around and baked at home.",
+				"lines":["Someone gave me grain on my way to the mill.","Good. You’ve been on your feet all day."]}
+	if Economy.stock(state,content,"elda","bread")<=2:
+		return {"day":day,"cause":-1,"key":["bread","loaf","loaves","shelf"],"about":"Elda’s bread shelf is nearly empty again.",
+			"lines":["I’m nearly out of bread again.","Then let me draw yours. Get that oven hot."]}
+	var small_talk := [
+		{"key":["flour"],"about":"Elda has been baking and still has flour on her hands.",
+			"lines":["You go first. I’ve got flour on my hands.","I can see that. It’s in your hair, too."]},
+		{"key":["handle"],"about":"The handle of the well is loose.",
+			"lines":["Mind that loose handle.","I know. It pinched me yesterday."]},
+		{"key":["mint"],"about":"Elda’s sleeves smell of mint from her herbs.",
+			"lines":["Smell that? Is that mint?","My sleeves. I can never get the scent out."]}
+	]
+	var topic: Dictionary = small_talk[Dice.below(small_talk.size(),state.seed,day,912,0)]
+	topic.merge({"day":day,"cause":-1})
+	return topic
+
+
+static func same_topic(a: Dictionary, b: Dictionary) -> bool:
+	return not a.is_empty() and not b.is_empty() and a.day==b.day and a.cause==b.cause and a.about==b.about
+
+
+## Elda beginnt, Mira antwortet. Das Modell bekommt nur das Thema und was beide schon voneinander wissen.
+static func well_request(state: WorldState, content: WorldContent, topic: Dictionary, attempt := 0) -> TextGenRequest:
+	var r := TextGenRequest.new()
+	r.role = "resident"
+	r.system_prompt = "You write overheard village small talk. Elda, the old baker and herbalist, and Mira, who runs the inn, meet at the well. One short spoken line each. Elda opens by telling Mira the news in her own words and names the thing. Mira did not know. She answers what Elda just said, in the mood given. Everyday English with contractions, four to ten words a line. Keep to where and how it happened in the news, add no new events. Never guess who the traveller was: say someone or they. Mira reacts with an opinion or a remark. Only a curious Mira asks a question. She never repeats Elda's words back. No offers, promises, money, other people, names or narration."
+	r.seed_value = Dice.below(2147483647,state.seed,int(topic.day),913,attempt)
+	var moods := ["teasing","pleased for her","a little worried","dry and unimpressed","curious about one detail","mock envy","practical"]
+	var facts := {"news":topic.about,"mira_mood":moods[Dice.below(moods.size(),state.seed,int(topic.day),914,0)],
+		"elda":{"manner":content.npcs.elda.get("speech_style",""),"feeling_about_mira":_warmth(state,"elda","mira")},
+		"mira":{"manner":content.npcs.mira.get("speech_style",""),"feeling_about_elda":_warmth(state,"mira","elda")}}
+	var earlier := []
+	var previous: int = state.facts.get("well:conversation",-1)
+	if previous>=0 and previous<state.events.size():
+		earlier.append_array(state.events[previous].data.exchange)
+	for i in range(state.events.size()-1,-1,-1):
+		var event: Dictionary = state.events[i]
+		if event.type=="neighbour_help" and event.actor in ["elda","mira"] and event.target in ["elda","mira"]:
+			earlier.append_array(event.data.get("exchange",[]))
+			break
+	# Beim zweiten Versuch ohne alte Sätze, damit das Modell sie nicht abschreibt.
+	if not earlier.is_empty() and attempt==0:
+		facts["earlier_words_between_them"] = earlier
+	# Zwei Beispiele zu fremden Anlässen geben den Ton vor, ohne den Inhalt vorwegzunehmen.
+	r.messages = []
+	for sample in [["Elda’s bucket has a new dent.","dry and unimpressed","My bucket’s got a new dent. Look at that.","It matches the old one, at least."],
+			["A traveller fixed Elda’s gate.","pleased for her","Somebody mended my gate. Not a word about it.","About time you had some luck with that gate."],
+			["A crow took a ribbon from Elda’s window.","teasing","A crow ran off with my good ribbon.","He’ll look better in it than you did."]]:
+		r.messages.append({"role":"user","content":JSON.stringify({"news":sample[0],"mira_mood":sample[1]})})
+		r.messages.append({"role":"assistant","content":JSON.stringify({"elda":sample[2],"mira":sample[3]})})
+	r.messages.append({"role":"user","content":JSON.stringify(facts)})
+	r.max_tokens = 90
+	var line := {"type":"string","maxLength":100}
+	r.schema = {"type":"object","required":["elda","mira"],"properties":{"elda":line,"mira":line},"additionalProperties":false}
+	return r
+
+
+static func _warmth(state: WorldState, from: String, to: String) -> String:
+	var regard := state.relation(from,to,"regard")
+	return "fond" if regard>=20 else ("cool" if regard<0 else "neighbourly")
+
+
+## Prüft den Wortlaut. Leer heißt: die Regelfassung sprechen lassen.
+static func well_words(state: WorldState, content: WorldContent, topic: Dictionary, data: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	var previous: int = state.facts.get("well:conversation",-1)
+	var said: Array = state.events[previous].data.exchange if previous>=0 else []
+	for id in ["elda","mira"]:
+		if not data.get(id) is String:
+			return []
+		var line: String = data[id].strip_edges().replace("'","’")
+		if line.length()<4 or line.length()>WELL_LENGTH or line.right(1) not in [".","!","?"] or line in said or _matches(WELL_FORBIDDEN,line):
+			return []
+		# Über Dritte wird hier nichts behauptet, sonst entstünde ein Gerücht ohne Quelle.
+		for other: String in content.npcs:
+			if other not in ["elda","mira"] and _matches("(?i)\\b%s\\b"%content.npc_name(other),line):
+				return []
+		lines.append(line)
+	# „Grain? Did …“ wiederholt nur das letzte Stichwort und antwortet nicht.
+	var echo := RegEx.create_from_string("^(\\w+)\\?").search(lines[1])
+	if echo!=null and echo.get_string(1).to_lower() in lines[0].to_lower():
+		return []
+	# Wer zuhört, muss den Anlass schon im ersten Satz erkennen.
+	if not topic.key.any(func(word: String): return word in lines[0].to_lower()) or lines[0].to_lower()==lines[1].to_lower():
+		return []
+	return lines
+
+
+static func _matches(pattern: String, text: String) -> bool:
+	return RegEx.create_from_string(pattern).search(text)!=null
 
 
 static func context(state: WorldState, npc: String) -> String:

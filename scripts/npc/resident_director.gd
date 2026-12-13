@@ -41,6 +41,8 @@ var _wait := 0.0
 var _broadcast := 0.0
 var _remote := {}
 var _world: WorldState
+## Vorbereitetes Brunnengespräch. Gehört genau zu diesen beiden Wegen und diesem Thema.
+var _talk := {}
 
 
 
@@ -66,6 +68,7 @@ func _physics_process(delta: float) -> void:
 		_world = World.state
 		_runs.clear()
 		_pending = ""
+		_talk = {}
 		_hour = -1
 		for id in people:
 			people[id].global_position = homes[id]
@@ -90,12 +93,21 @@ func _physics_process(delta: float) -> void:
 func _meet_at_well() -> void:
 	var elda: Trip = _runs.get("elda")
 	var mira: Trip = _runs.get("mira")
-	if not elda or not mira or elda.title!="Fetching water" or mira.title!="Fetching water":
+	if not elda or not mira or elda.title!="Fetching water" or mira.title!="Fetching water" or Economy.is_ill(_world,"elda") or Economy.is_ill(_world,"mira"):
+		_talk = {}
 		return
-	if elda.linger<=0 or mira.linger<=0:
+	_prepare_talk(elda,mira)
+	if elda.linger<=0 or mira.linger<=0 or _in_conversation("elda") or _in_conversation("mira"):
 		return
 	var offset: Vector3 = people.mira.global_position-people.elda.global_position
-	if offset.length()>2.4 or not World.well_meeting():
+	if offset.length()>2.4:
+		return
+	# Auf eine späte Antwort nur warten, solange beide ohnehin noch Wasser schöpfen.
+	if _talk.get("open",false) and minf(elda.linger,mira.linger)>0.5:
+		return
+	var draft := _talk
+	_talk = {}
+	if not World.well_meeting(draft):
 		return
 	elda.linger = 8.5
 	mira.linger = 8.5
@@ -103,6 +115,40 @@ func _meet_at_well() -> void:
 	mira.title = "Talking to Elda"
 	people.elda._figure.rotation.y = atan2(-offset.x,-offset.z)
 	people.mira._figure.rotation.y = atan2(offset.x,offset.z)
+
+
+## Schon auf dem Weg zum Brunnen nach Worten fragen. Ändert sich der Anlass, gilt die alte Antwort nicht mehr.
+func _prepare_talk(elda: Trip,mira: Trip) -> void:
+	if AI.text is MockTextGen or AI.loading>0:
+		return
+	var known := is_same(_talk.get("elda"),elda) and is_same(_talk.get("mira"),mira)
+	if known and _talk.seen==_world.events.size() and _talk.tick==_world.tick:
+		return
+	var topic := Plans.well_topic(_world,World.content)
+	if topic.is_empty():
+		_talk = {}
+		return
+	if known and Plans.same_topic(_talk.topic,topic):
+		_talk.seen = _world.events.size()
+		_talk.tick = _world.tick
+		return
+	_talk = {"elda":elda,"mira":mira,"topic":topic,"seen":_world.events.size(),"tick":_world.tick,"open":true,"words":{}}
+	_ask_words(_talk)
+
+
+func _ask_words(talk: Dictionary) -> void:
+	for attempt in 2:
+		var result := await AI.text.generate(Plans.well_request(_world,World.content,talk.topic,attempt))
+		# Verspätet, anderes Thema, andere Welt oder schon gesprochen: verwerfen.
+		if not is_inside_tree() or not is_same(_talk,talk):
+			return
+		if not result.ok:
+			break
+		# Unbrauchbarer Wortlaut: der Weg ist lang genug für genau einen neuen Versuch.
+		if not Plans.well_words(_world,World.content,talk.topic,result.data).is_empty():
+			talk.words = result.data
+			break
+	talk.open = false
 
 
 @rpc("authority","unreliable_ordered")
@@ -329,13 +375,18 @@ func _recipient(run: Trip) -> String:
 	return "elda" if run.title=="Visiting Elda" else ""
 
 
+func _in_conversation(id: String) -> bool:
+	var npc = people[id]
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
+	return (box != null and box.is_open and box.focus_3d == npc) or (sync != null and sync.speaking_to(id,npc.global_position))
+
+
 func _follow(run: Trip,delta: float) -> void:
 	var npc = people[run.actor]
 	if run.task == MILL_RUN and not run.returning and _world.facts[MILL_RUN].get("donated",false):
 		_go_home(run)
-	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
-	var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
-	if (box != null and box.is_open and box.focus_3d == npc) or (sync and sync.speaking_to(run.actor,npc.global_position)):
+	if _in_conversation(run.actor):
 		npc.set_errand(run.label(),false,npc._figure.rotation.y)
 		return
 	if not run.returning and run.linger <= 0.0:

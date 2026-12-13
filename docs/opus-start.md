@@ -14,7 +14,7 @@ Lies [Vertretung](vertretung.md), [Studio-Plan](studio-plan.md) Abschnitte 2, 3 
 
 Mira ist krank. Elda trägt Kräuter zu ihr, während Bram Korn zu Elda bringt. Er wartet vor dem leeren Haus. Liefert der Spieler selbst Korn, entfällt die zweite Lieferung. Sonst übergibt Bram erst nach Eldas Rückkehr. Auf M lassen sich beide Routen einzeln verfolgen. Die Hilfswege werden getrennt gespeichert. Gewöhnliche Besorgungen starten beim Laden anhand der Spielstunde neu.
 
-Gegen 13 Uhr kann Mira Elda am Brunnen treffen, sofern beide frei und gesund sind. Die Begegnung ist abhängig vom Tagesverlauf und dem Kornbestand. Wer vorher im Gasthaus mit K ein Brot geteilt hat, kann es im Gespräch wiedererkennen. Nur Elda und Mira erinnern sich daran. Der Austausch ist derzeit vorformuliert. Eine echte KI-Unterhaltung am Brunnen ist noch offen.
+Gegen 13 Uhr kann Mira Elda am Brunnen treffen, sofern beide frei und gesund sind. Die Begegnung ist abhängig vom Tagesverlauf und dem Kornbestand. Wer vorher im Gasthaus mit K ein Brot geteilt hat, kann es im Gespräch wiedererkennen. Nur Elda und Mira erinnern sich daran. Den Wortlaut schreibt das lokale Modell, den Anlass wählen die Regeln. Ohne Modell gilt die feste Fassung. Stand und Grenzen im letzten Eintrag von HANDOFF.md.
 
 | Datei | Bestehende Funktion und zu erhaltende Grenze |
 |---|---|

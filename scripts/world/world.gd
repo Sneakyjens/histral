@@ -411,35 +411,20 @@ func _work(who: String, station: String) -> Dictionary:
 	return {"ok": true, "text": line}
 
 
-func well_meeting() -> bool:
+## Höchstens ein Treffen pro Spieltag. "draft" ist ein Vorschlag des Modells für genau dieses Thema.
+func well_meeting(draft := {}) -> bool:
 	if _follower or _in_menu:
 		return false
-	var day := state.tick / int(content.rules.day_ticks)
-	var previous: int = state.facts.get("well:conversation",-1)
-	if previous>=0 and int(state.events[previous].tick)/int(content.rules.day_ticks)==day:
+	var plans := preload("res://scripts/world/resident_plans.gd")
+	var topic := plans.well_topic(state,content)
+	if topic.is_empty():
 		return false
-	var cause := -1
-	var small_talk := [
-		["You go first. I’ve got flour on my hands.","I can see that. It’s in your hair, too."],
-		["Mind that loose handle.","I know. It pinched me yesterday."],
-		["Smell that? Is that mint?","My sleeves. I can never get the scent out."]
-	]
-	var exchange: Array = small_talk[Dice.below(small_talk.size(),state.seed,day,912,0)]
-	for i in range(state.events.size()-1,-1,-1):
-		var event: Dictionary = state.events[i]
-		if state.tick-event.tick>int(content.rules.day_ticks) or i<=previous:
-			break
-		if event.type=="gift" and event.target=="elda" and event.data.get("source")=="oven":
-			exchange = ["Someone left me a loaf from the shared oven.","Was it any good? You’re a hard judge."]
-			cause = i
-			break
-		if event.type=="bakery" and event.data.get("action")=="gift_bake":
-			exchange = ["Someone gave me grain on my way to the mill.","Good. You’ve been on your feet all day."]
-			cause = i
-			break
-	if cause<0 and Economy.stock(state,content,"elda","bread")<=2:
-		exchange = ["I’m nearly out of bread again.","Then let me draw yours. Get that oven hot."]
-	var seq := state.add_event("well_talk","elda","mira","",cause,{"exchange":exchange})
+	var exchange: Array = topic.lines
+	if plans.same_topic(draft.get("topic",{}),topic):
+		var words := plans.well_words(state,content,topic,draft.get("words",{}))
+		if not words.is_empty():
+			exchange = words
+	var seq := state.add_event("well_talk","elda","mira","",topic.cause,{"exchange":exchange})
 	state.facts["well:conversation"] = seq
 	_report(seq)
 	return true

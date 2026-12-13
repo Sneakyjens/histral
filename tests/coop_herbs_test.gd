@@ -1,5 +1,6 @@
 extends "res://tests/coop3d_test.gd"
 ## Gleiche Ausgangslage zweimal. Nur die Reihenfolge von Pflege und Absprache wechselt.
+const Words := preload("res://tests/well_words_gen.gd")
 const Pacts := preload("res://scripts/world/village_pacts.gd")
 var director
 var atlas
@@ -92,6 +93,22 @@ func _host() -> void:
 	_advance_route(570)
 	_check("neighbours meet",s.facts.has("well:conversation"))
 	await _publish(9)
+	# Zweites Treffen mit Modellworten. Diesmal hat der Gast das Brot geteilt.
+	var guest: String = Net.players.values().filter(func(p): return p.id!="p1")[0].id
+	var gen = Words.plug_in()
+	gen.words = {"elda":"Someone left a warm loaf on my shelf.","mira":"And you haven’t eaten it yet?"}
+	World.reset()
+	s = World.state
+	s.tick = 6
+	while Dice.below(3,s.seed,0,905,13)==0:
+		s.seed += 1
+	Economy.stock(s,c,"elda","grain")
+	s.stocks.elda.grain = 4
+	TradeRules.wallet(s,c,guest).items.merge({"grain":1,"wood":1},true)
+	_check("guest's loaf is shared",World.Firewood.batch(s,c,guest).ok)
+	_advance_route(570)
+	_check("host asked once for words",gen.requests.size()==1)
+	await _publish(10)
 
 
 func _guest() -> void:
@@ -136,6 +153,15 @@ func _guest() -> void:
 	var plans := preload("res://scripts/world/resident_plans.gd")
 	_check("only participants remember the loaf", "shared oven" in plans.context(World.state,"mira") and "shared oven" not in plans.context(World.state,"bram"))
 	_seen_stage.rpc_id(1,9)
+	var gen = Words.plug_in()
+	_check("guest hears the host's words",await _wait_until(func() -> bool:
+		var said := World.state.events.filter(func(e): return e.type=="well_talk")
+		return said.size()==1 and said[0].data.exchange==["Someone left a warm loaf on my shelf.","And you haven’t eaten it yet?"],5))
+	var talk: Dictionary = World.state.events[World.state.facts["well:conversation"]]
+	var gift: Dictionary = World.state.events[talk.cause]
+	_check("the guest's own gift is the cause",gift.type=="gift" and gift.actor==Net.local_player_id() and gift.actor!="p1")
+	_check("guest never asks the model",gen.requests.is_empty())
+	_seen_stage.rpc_id(1,10)
 	await get_tree().create_timer(0.35).timeout
 
 

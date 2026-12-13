@@ -76,7 +76,7 @@ node tools/verify_histral.cjs rooms
 node tools/verify_histral.cjs all
 ```
 
-Der vollständige Lauf umfasst aktuell 34 Szenen. Logs unter build/qa. Jeden Fehler, fehlenden Abschlussmarker und Ressourcenfehler prüfen. Bei fehlender lokaler Abhängigkeit den genauen Fall nennen. Niemals eine ausgelassene Prüfung als Erfolg verbuchen.
+Der vollständige Lauf umfasst aktuell 35 Szenen. Logs unter build/qa. Jeden Fehler, fehlenden Abschlussmarker und Ressourcenfehler prüfen. Bei fehlender lokaler Abhängigkeit den genauen Fall nennen. Niemals eine ausgelassene Prüfung als Erfolg verbuchen.
 
 ```powershell
 $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
@@ -87,7 +87,7 @@ godot_console --headless --path . --quit-after 18000 res://tests/residents_live_
 
 Die letzte Probe braucht lokales Ollama samt qwen3.5:9b. Für Koop in zwei isolierten Konsolen zuerst Host, dann Gast innerhalb von zwei Sekunden starten. Jeweils `godot_console --headless --path . --quit-after 3000 res://tests/coop3d_test.tscn -- role=host` bzw. `role=client`. Beide Abschlussmeldungen und Fehlerausgaben prüfen. Bilder in build/Histral-Preview/screens bleiben lokal. Keine Spielstände, Modelle, persönlichen Pfade oder Builds einchecken.
 
-Für die Konkurrenz um Kräuter in zwei Konsolen wie oben tests/coop_herbs_test.tscn verwenden. Beide Seiten müssen neun Zustände bestätigen, einschließlich paralleler Wege, Warten und Brunnengespräch. Für den Neustarttest mit einem eigenen APPDATA nacheinander in derselben Shell ausführen. Die drei Prozesse nutzen eine eigene Testdatei.
+Für die Konkurrenz um Kräuter in zwei Konsolen wie oben tests/coop_herbs_test.tscn verwenden. Beide Seiten müssen zehn Zustände bestätigen, einschließlich paralleler Wege, Warten und zweier Brunnengespräche. Im zweiten hat der Gast das Brot geteilt. Für den Neustarttest mit einem eigenen APPDATA nacheinander in derselben Shell ausführen. Die drei Prozesse nutzen eine eigene Testdatei.
 
 ```powershell
 foreach ($phase in @("depart","arrive","return")) {
