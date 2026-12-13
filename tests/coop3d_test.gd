@@ -91,7 +91,7 @@ func _ready() -> void:
 			var paused_at: Vector3 = baker.global_position
 			for i in 200:
 				director._physics_process(1.0/60)
-			_check("guest conversation pauses return",baker.global_position==paused_at and director._linger>0)
+			_check("guest conversation pauses return",baker.global_position==paused_at and director._runs.elda.linger>0)
 			WorldEvents._happen(s,c,"mira",true)
 			SituationRules.tick(s,c)
 			Economy.stock(s,c,"mira","herbs")

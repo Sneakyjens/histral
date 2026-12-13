@@ -2,7 +2,7 @@
 
 ## Allein auf diesem PC losspielen
 
-Im Projektordner `build/Histral-Preview/Histral-Routes.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+Im Projektordner `build/Histral-Preview/Histral-Neighbours.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
 
 - Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
 - Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“
@@ -11,9 +11,13 @@ Im Projektordner `build/Histral-Preview/Histral-Routes.exe` mit der beiliegenden
 
 ## Botengänge auf der Karte
 
-Öffne mit **M** die Dorfansicht. Eine blaue Raute markiert die Person auf dem Botengang. Die gestrichelte Linie führt bis zum nächsten Ziel. Klicke auf die Raute oder rechts auf **Follow**, damit die rote Fahne der Person folgt. Mit **Clear waypoint** löst du die Markierung. Das Ziel kannst du jederzeit durch einen eigenen Wegpunkt ersetzen.
+Öffne mit **M** die Dorfansicht. Jede Raute markiert eine Person auf einem Botengang. Sind mehrere Bewohner unterwegs, siehst du ihre Namen, unterschiedliche Farben und jeweils eine eigene Schaltfläche. Die gestrichelte Linie führt bis zum nächsten Ziel. Klicke auf die Raute oder rechts auf **Follow**, damit die rote Fahne der Person folgt. Mit **Clear waypoint** löst du die Markierung. Das Ziel kannst du jederzeit durch einen eigenen Wegpunkt ersetzen.
 
 Die Karte zeigt persönliche Hilfsgänge für Korn und Kräuter sowie Eldas Einkauf. Bei einer Umkehr wechselt die Linie auf den Rückweg. Gründe wie verkaufte Kräuter oder Hilfe durch einen anderen Spieler erscheinen rechts und in der Chronik. Die Dorfabsprache selbst wird weiterhin direkt gebucht. Nach dem Laden setzt der Bewohner den Weg am letzten erreichten Wegpunkt fort. Eine bereits abgeschlossene Übergabe wird nicht wiederholt.
+
+Mehrere Bewohner können gleichzeitig aufbrechen. Ist Elda bei Mira, wartet Bram mit dem Korn, bis Elda zurück ist. Ein Gespräch mit Elda hält Bram unterwegs nicht auf. Während er wartet, kannst du durch eine eigene Lieferung seinen Weg überflüssig machen. Beide persönlichen Hilfswege haben getrennte Speicherpunkte.
+
+Gegen 13 Uhr holt Mira Wasser, sofern sie gesund und frei ist. Je nach Tagesverlauf kann Elda mitkommen oder Bram prüft seine Waage. Treffen sich Elda und Mira am Brunnen, kannst du draußen in Hörweite ihren kurzen Austausch mitlesen. Pro Spieltag findet dort höchstens ein solches Gespräch statt. Ein geteiltes Brot oder eine Kornspende auf dem Weg zur Mühle kann dabei zur Sprache kommen. Der Austausch besteht aus vorformulierten Sätzen. Für spätere KI-Dialoge erinnern sich nur die beiden Beteiligten daran.
 
 ## Wenn jemand Fieber hat
 

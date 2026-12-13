@@ -98,6 +98,98 @@ func test_herbs() -> void:
 	check("only the second bundle enters storage",World.gift("p1","elda","herbs",2).ok and s.stocks.elda.herbs==5 and TradeRules.count(s,c,"p1","herbs")==0)
 
 
+func test_parallel() -> void:
+	World.reset()
+	main.get_node("Player").global_position = Vector3(0,0,6)
+	var c := World.content
+	var s := World.state
+	Economy.stock(s,c,"elda","bread")
+	Economy.stock(s,c,"bram","grain")
+	s.stocks.elda.grain = 0
+	s.stocks.elda.bread = 1
+	s.stocks.elda.herbs = 3
+	s.stocks.bram.grain = 5
+	WorldEvents._happen(s,c,"mira",true)
+	SituationRules.tick(s,c)
+	s.situations[Plans.ILL].plan = "bring_herbs"
+	s.situations[Plans.BREAD].plan = "one_sack"
+	s.tick += 1
+	simulate(2.5)
+	check("both neighbours travel",director.journeys().size()==2 and director._runs.has("elda") and director._runs.has("bram"))
+	var pages = main.get_node("Chronicle")._travel
+	main.get_node("Chronicle")._switch(KEY_M)
+	pages.atlas.refresh_journey()
+	check("two map buttons",pages.atlas.journey_buttons[1].visible and not pages.atlas.journey_buttons[2].visible)
+	for i in 2:
+		var button = pages.atlas.journey_buttons[i]
+		button.pressed.emit()
+		check("follow individual route "+str(i),pages.atlas.pin_name==c.npc_name(button.get_meta("traveller")))
+	main.get_node("Chronicle")._switch(0)
+	var box = main.get_node("DialogueBox")
+	box.open_thinking("Elda")
+	box.focus_3d = main.get_node("Elda")
+	var at: Vector3 = box.focus_3d.global_position
+	simulate(1.0)
+	check("only Elda pauses",box.focus_3d.global_position==at and main.get_node("Bram").global_position.distance_to(director.homes.bram)>4)
+	box.close()
+	World.state = WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s = World.state
+	simulate(0.1)
+	check("both routes restored",director.journeys().size()==2)
+	simulate(9.0)
+	check("no handoff at an empty house",s.stocks.elda.herbs==2 and s.stocks.elda.grain==0 and s.stocks.bram.grain==5 and director._runs.bram.waiting=="Waiting for Elda")
+	check("Bram knows he is waiting","waiting for elda" in Plans.context(s,"bram") and "waiting for elda" not in Plans.context(s,"mira"))
+	var waiting := JSON.stringify(s.to_dict())
+	var nearest := 100.0
+	for i in 2400:
+		director._physics_process(1.0/60)
+		nearest = minf(nearest,main.get_node("Bram").global_position.distance_to(main.get_node("Elda").global_position))
+	check("give way at doorway",nearest>=0.65)
+	check("both finish once",director.journeys().is_empty() and s.stocks.elda.grain==1 and s.stocks.bram.grain==4 and s.stocks.elda.herbs==2 and s.facts["mira:since"]==-TradeRules.HERB_TICKS)
+	check("both checkpoints cleared",not s.facts.has("village:aid_run") and not s.facts.has("village:aid_run:"+Plans.BREAD))
+	World.state = WorldState.from_dict(JSON.parse_string(waiting))
+	s = World.state
+	TradeRules.wallet(s,c,"p1").items.grain = 1
+	World.gift("p1","elda","grain",1)
+	simulate(35)
+	check("donation cancels only the waiting delivery",s.stocks.elda.grain==1 and s.stocks.bram.grain==5 and s.stocks.elda.herbs==2 and director.journeys().is_empty())
+	check("waiting memory clears","waiting for elda" not in Plans.context(s,"bram"))
+	World.reset()
+	simulate(0.1)
+	var a = main.get_node("Bram")
+	var b = main.get_node("Mira")
+	a.global_position = Vector3(3,0,-1.32)
+	b.global_position = Vector3(-3,0,-1.32)
+	director._start("bram",[b.global_position],"Crossing","")
+	director._start("mira",[a.global_position],"Crossing","")
+	nearest = 100
+	for i in 360:
+		director._physics_process(1.0/60)
+		nearest = minf(nearest,a.global_position.distance_to(b.global_position))
+	check("pass head on without overlap",nearest>=0.65 and a.global_position.x< -2.95 and b.global_position.x>2.95)
+	for grain in [0,4]:
+		World.reset()
+		s = World.state
+		s.tick = 6
+		while Dice.below(3,s.seed,0,905,13)==0:
+			s.seed += 1
+		Economy.stock(s,c,"elda","grain")
+		s.stocks.elda.grain = grain
+		var gift_id := s.add_event("gift","p1","elda","",-1,{"source":"oven","item":"bread","quantity":1})
+		simulate(0.5)
+		var second := "bram" if grain==0 else "elda"
+		check("midday with "+second,director._runs.has("mira") and director._runs.has(second))
+		simulate(10.0)
+		if grain==4:
+			check("both stop to talk",director.journeys().size()==2 and director._runs.elda.title=="Talking to Mira")
+			check("well talk remembers shared bread",s.events.back().type=="well_talk" and s.events.back().cause==gift_id and "shared oven" in Plans.context(s,"mira"))
+			check("private exchange once",not World.well_meeting() and "shared oven" not in Plans.context(s,"bram"))
+		else:
+			check("no conversation across village",not s.facts.has("well:conversation"))
+		simulate(24.0)
+		check("midday errands end "+second,director._runs.is_empty() and director.people[second].global_position.is_equal_approx(director.homes[second]))
+
+
 func _ready() -> void:
 	main = preload("res://scenes/main3d.tscn").instantiate()
 	add_child(main)
@@ -114,7 +206,7 @@ func _ready() -> void:
 	director._pending = Plans.BREAD
 	director._decide(World.state,Plans.BREAD,"one_sack","I still owe her for last winter.")
 	check("private motive before visit",Plans.context(World.state,"bram").contains("last winter") and not Plans.context(World.state,"elda").contains("last winter"))
-	check("no action before the grace period",director._actor == "")
+	check("no action before the grace period",director._runs.is_empty())
 	World.advance()
 	var start := Economy.stock(World.state,World.content,"bram","grain")
 	simulate(2.0)
@@ -159,6 +251,7 @@ func _ready() -> void:
 	simulate(9.0)
 	check("Mira treats Elda",World.state.facts["elda:since"] == -TradeRules.HERB_TICKS and Economy.stock(World.state,World.content,"mira","herbs")==before-1)
 	test_herbs()
+	test_parallel()
 	World.reset()
 	World.state.tick = 6
 	simulate(1.0)

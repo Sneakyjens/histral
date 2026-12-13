@@ -15,7 +15,7 @@ Mira hat zwei Bündel, Elda hat Fieber. Ein Bündel könnte in Eldas Vorrat wand
 | Hilfe durch Spieler | Die nächste Prüfung sieht geänderte Vorräte. Volles Lager blockiert die Lieferung. | Ein Geschenk an die erkrankte Person setzt player_treated. Eine laufende Behandlung durch Mira entfällt. |
 | Krankheit unterwegs | Ein erkrankter Geber darf beim Takt nichts abgeben. | Bei Krankheit der Helferin oder Genesung des Ziels vor Übergabe entfallen die Optionen. Sie kehrt um. |
 | Abbruch und Rückgabe | Der direkte Transfer hat keinen Zwischenzustand. | Vor der Übergabe gehört alles weiter Mira. Eine Rückbuchung würde Kräuter erzeugen. |
-| Laden und Koop | Regel, uses, next und Lager gehören zur Welt des Hosts. | Der Director speichert den Wegpunkt und die Rückkehr in village:aid_run. Er stellt die Route aus der Situation wieder her. Positionsmeldungen an Gäste buchen nichts. Nach assisted darf kein zweiter Verbrauch stattfinden. |
+| Laden und Koop | Regel, uses, next und Lager gehören zur Welt des Hosts. | Der Director speichert Wegpunkt und Rückkehr für die Pflege in village:aid_run, für Kornhilfe in village:aid_run:bread_runs_out. Ein früherer einzelner Kornweg wird beim Laden zugeordnet. Er stellt die Route aus der Situation wieder her. Positionsmeldungen an Gäste buchen nichts. Nach assisted darf kein zweiter Verbrauch stattfinden. |
 
 ## Gegenproben und offene Fälle
 

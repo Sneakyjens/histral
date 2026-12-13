@@ -1,6 +1,5 @@
 extends Node
-## Der Host entscheidet und führt die Wege aus. Ein Botengang zur Zeit hält
-## Empfänger erreichbar. Alle Wege beginnen und enden am eigenen Arbeitsplatz.
+## Der Host führt pro Bewohner einen eigenen Weg aus. Übergaben brauchen beide Personen vor Ort.
 const Plans := preload("res://scripts/world/resident_plans.gd")
 const Oven := preload("res://scripts/world/bakery.gd")
 const MILL_RUN := "bakery:trip"
@@ -19,19 +18,30 @@ const ROUTINES := {
 }
 var people := {}
 var homes := {}
-var _route: Array = []
-var _actor := ""
-var _case := ""
-var _title := ""
-var _returning := false
-var _linger := 0.0
+class Trip:
+	var actor: String
+	var task: String
+	var title: String
+	var route: Array
+	var steps: Array
+	var returning := false
+	var linger := 0.0
+	var waiting := ""
+	var passing := ""
+	var side := 1.0
+
+	func label() -> String:
+		return title if waiting.is_empty() else waiting
+
+
+var _runs := {}
 var _hour := -1
 var _pending := ""
 var _wait := 0.0
 var _broadcast := 0.0
 var _remote := {}
 var _world: WorldState
-var _steps: Array = []
+
 
 
 func _ready() -> void:
@@ -54,15 +64,16 @@ func _physics_process(delta: float) -> void:
 		return
 	if _world != World.state:
 		_world = World.state
-		_actor = ""
+		_runs.clear()
 		_pending = ""
 		_hour = -1
 		for id in people:
 			people[id].global_position = homes[id]
 			people[id].set_errand("",false,0.0)
 	_plan(delta)
-	if not _actor.is_empty():
-		_follow(delta)
+	for id in _runs.keys():
+		_follow(_runs[id],delta)
+	_meet_at_well()
 	_broadcast -= delta
 	if Net.role == Net.Role.HOST and _broadcast <= 0.0 and Net.players.size() > 1:
 		_broadcast = 0.1
@@ -70,9 +81,28 @@ func _physics_process(delta: float) -> void:
 		for id in people:
 			var npc = people[id]
 			poses[id] = [npc.global_position,npc.errand,npc._figure.rotation.y]
-			if id == _actor and not _case.is_empty():
-				poses[id].append([_title,PackedVector3Array(_route)])
+			if _runs.has(id):
+				var run: Trip = _runs[id]
+				poses[id].append([run.label(),PackedVector3Array(run.route),run.task])
 		_poses.rpc(poses)
+
+
+func _meet_at_well() -> void:
+	var elda: Trip = _runs.get("elda")
+	var mira: Trip = _runs.get("mira")
+	if not elda or not mira or elda.title!="Fetching water" or mira.title!="Fetching water":
+		return
+	if elda.linger<=0 or mira.linger<=0:
+		return
+	var offset: Vector3 = people.mira.global_position-people.elda.global_position
+	if offset.length()>2.4 or not World.well_meeting():
+		return
+	elda.linger = 8.5
+	mira.linger = 8.5
+	elda.title = "Talking to Mira"
+	mira.title = "Talking to Elda"
+	people.elda._figure.rotation.y = atan2(-offset.x,-offset.z)
+	people.mira._figure.rotation.y = atan2(offset.x,offset.z)
 
 
 @rpc("authority","unreliable_ordered")
@@ -81,16 +111,41 @@ func _poses(data: Dictionary) -> void:
 
 
 ## Die Karte zeigt die echte Reststrecke. Rückwege ändern nur die Darstellung.
-func journey() -> Dictionary:
-	if Net.is_authority():
-		if _actor.is_empty() or _case.is_empty() or _world != World.state:
-			return {}
-		return {"npc":people[_actor],"title":_title,"path":PackedVector3Array(_route)}
-	for id in _remote:
-		if _remote[id].size()>3:
+func journeys() -> Array:
+	var result := []
+	for id in people:
+		if Net.is_authority():
+			if _world==World.state and _runs.has(id):
+				var run: Trip = _runs[id]
+				result.append({"npc":people[id],"title":run.label(),"path":PackedVector3Array(run.route),"task":run.task})
+		elif _remote.get(id,[]).size()>3:
 			var trip: Array = _remote[id][3]
-			return {"npc":people[id],"title":trip[0],"path":trip[1]}
+			result.append({"npc":people[id],"title":trip[0],"path":trip[1],"task":trip[2] if trip.size()>2 else ""})
+	return result
+
+
+func journey() -> Dictionary:
+	for run in journeys():
+		if run.task!="":
+			return run
 	return {}
+
+
+func _aid_key(id: String) -> String:
+	return AID_RUN if id==Plans.ILL else AID_RUN+":"+id
+
+
+func _busy(id: String) -> bool:
+	return _runs.has(id)
+
+
+func _available(id: String) -> bool:
+	if _busy(id):
+		return false
+	for run: Trip in _runs.values():
+		if not run.returning and run.linger>0 and _recipient(run)==id:
+			return false
+	return true
 
 
 func _plan(delta: float) -> void:
@@ -98,23 +153,32 @@ func _plan(delta: float) -> void:
 		_wait -= delta
 		if _wait <= 0.0:
 			_decide(_world,_pending,"")
-		return
-	if not _actor.is_empty():
-		return
-	if _world.facts.has(AID_RUN):
-		var saved: Dictionary = _world.facts[AID_RUN]
-		var visit: Dictionary = _world.situations.get(saved.id,{})
-		if not visit.is_empty() and visit.started==saved.started:
-			_start_aid(saved.id,visit,saved)
-			return
+	# Alte Spielstände hatten nur einen Speicherplatz für beide Arten von Hilfe.
+	if _world.facts.get(AID_RUN,{}).get("id")==Plans.BREAD:
+		_world.facts[_aid_key(Plans.BREAD)] = _world.facts[AID_RUN]
 		_world.facts.erase(AID_RUN)
+	for id in Plans.CASES:
+		var key := _aid_key(id)
+		if not _world.facts.has(key):
+			continue
+		var saved: Dictionary = _world.facts[key]
+		if _runs.values().any(func(active: Trip): return active.task==id):
+			continue
+		var visit: Dictionary = _world.situations.get(id,{})
+		if visit.is_empty() or visit.started!=saved.started:
+			_world.facts.erase(key)
+		elif not _busy(Plans.participants(visit,id)[0]):
+			_start_aid(id,visit,saved)
 	var trip: Dictionary = _world.facts.get(MILL_RUN,{})
-	if not trip.is_empty() and trip.phase != "waiting":
-		_resume_trip(trip)
-		return
+	if not trip.is_empty() and trip.phase != "waiting" and _available("elda"):
+		if trip.phase!="out" or trip.step>0 or not _busy("bram"):
+			_resume_trip(trip)
 	for id: String in Plans.CASES:
 		var s: Dictionary = _world.situations.get(id,{})
-		if s.get("status") != "active" or s.get("assisted",false):
+		if s.get("status") != "active" or s.get("assisted",false) or _world.facts.has(_aid_key(id)):
+			continue
+		var pair := Plans.participants(s,id)
+		if not _available(pair[0]) or (id==Plans.BREAD and not trip.is_empty() and trip.phase!="waiting"):
 			continue
 		var age: int = _world.tick-int(s.started)
 		if age < 1:
@@ -123,23 +187,25 @@ func _plan(delta: float) -> void:
 		if choices.is_empty():
 			continue
 		if not s.has("plan"):
+			if not _pending.is_empty():
+				continue
 			_pending = id
 			_wait = 5.0
 			if AI.text is MockTextGen or AI.loading > 0:
 				_decide(_world,id,"")
 			else:
 				_consult(_world,id,s,choices)
-			return
+			continue
 		if s.plan == "wait" and age < 4:
 			continue
 		if not s.plan in choices:
 			s.plan = Plans.choose(_world,World.content,id,"")
 		_start_aid(id,s,{})
 		s["departed"] = true
+		s.erase("waiting_for")
 		s["departure_seq"] = _world.events.size()
 		World.save()
 		World.changed.emit()
-		return
 	var hour := int(World.hour())
 	if hour == _hour:
 		return
@@ -152,14 +218,25 @@ func _plan(delta: float) -> void:
 			visit = ["elda",Vector3(-1.48,0,4.7),"Fetching water"]
 		elif hour == 19 and variation == 2:
 			visit = ["mira",Vector3(1.63,0,1.2),"Visiting Elda"]
-		if not Economy.is_ill(_world,visit[0]):
-			var path: Array = PATHS[visit[0]].duplicate()
-			if visit[2] == "Visiting Elda":
-				path.append(Vector3(1.65,0,-0.75))
-			if visit[0] == "bram":
-				path.pop_back()
-			path.append(visit[1])
-			_start(visit[0],path,visit[2],"")
+		_routine(visit)
+		if hour==13:
+			var grain := Economy.stock(_world,World.content,"elda","grain")
+			if grain>0 and variation!=0 and _available("elda") and not Economy.is_ill(_world,"elda"):
+				_routine(ROUTINES[16])
+			else:
+				_routine(ROUTINES[11])
+
+
+func _routine(visit: Array) -> void:
+	if not _available(visit[0]) or Economy.is_ill(_world,visit[0]):
+		return
+	var path: Array = PATHS[visit[0]].duplicate()
+	if visit[2] == "Visiting Elda":
+		path.append(Vector3(1.65,0,-0.75))
+	if visit[0] == "bram":
+		path.pop_back()
+	path.append(visit[1])
+	_start(visit[0],path,visit[2],"")
 
 
 func _consult(state: WorldState,id: String,s: Dictionary,choices: Array[String]) -> void:
@@ -183,15 +260,15 @@ func _decide(state: WorldState,id: String,answer: String,reason := "",reply := "
 		World.save()
 
 
-func _start(id: String,path: Array,title: String,crisis: String) -> void:
-	_actor = id
-	_case = crisis
-	_title = title
-	_route = path
-	_returning = false
-	_linger = 0.0
-	_steps.clear()
-	_steps.append(homes[id])
+func _start(id: String,path: Array,title: String,crisis: String) -> Trip:
+	var run := Trip.new()
+	run.actor = id
+	run.task = crisis
+	run.title = title
+	run.route = path
+	run.steps = [homes[id]]
+	_runs[id] = run
+	return run
 
 
 func _start_aid(id: String,visit: Dictionary,saved: Dictionary) -> void:
@@ -202,15 +279,15 @@ func _start_aid(id: String,visit: Dictionary,saved: Dictionary) -> void:
 	end.reverse()
 	points.append_array(end.slice(1))
 	var step := clampi(int(saved.get("step",0)),0,points.size()-1)
-	_start(pair[0],points.slice(step+1),"Delivering grain" if id==Plans.BREAD else "Bringing herbs",id)
-	_steps = points.slice(0,step+1)
+	var run := _start(pair[0],points.slice(step+1),"Delivering grain" if id==Plans.BREAD else "Bringing herbs",id)
+	run.steps = points.slice(0,step+1)
 	if saved.is_empty():
-		_world.facts[AID_RUN] = {"id":id,"started":visit.started,"step":0}
+		_world.facts[_aid_key(run.task)] = {"id":id,"started":visit.started,"step":0}
 		return
-	people[_actor].global_position = points[step]
+	people[run.actor].global_position = points[step]
 	if saved.has("return_title") or visit.get("assisted",false):
-		_steps.pop_back()
-		_go_home(saved.get("return_title","Heading home"))
+		run.steps.pop_back()
+		_go_home(run,saved.get("return_title","Heading home"))
 
 
 func _resume_trip(trip: Dictionary) -> void:
@@ -218,90 +295,109 @@ func _resume_trip(trip: Dictionary) -> void:
 	points.append_array(PATHS.elda)
 	points.append_array([PATHS.bram[1],PATHS.bram[0]])
 	var step := clampi(int(trip.step),0,points.size()-1)
-	_start("elda",points.slice(step+1),"Going to the mill",MILL_RUN)
+	var run := _start("elda",points.slice(step+1),"Going to the mill",MILL_RUN)
 	if step>0:
 		people.elda.global_position = points[step]
-	_steps = points.slice(0,step+1)
+	run.steps = points.slice(0,step+1)
 	if trip.phase != "out":
-		_steps.pop_back()
-		_go_home()
+		run.steps.pop_back()
+		_go_home(run)
 
 
-func _go_home(reason := "") -> void:
-	if not _case.is_empty() and _world.situations.has(_case):
-		_world.situations[_case].erase("departed")
-	_returning = true
-	_title = "Heading home" if reason.is_empty() else reason
-	if _case in Plans.CASES:
-		_world.facts[AID_RUN]["return_title"] = _title
+func _go_home(run: Trip,reason := "") -> void:
+	if not run.task.is_empty() and _world.situations.has(run.task):
+		_world.situations[run.task].erase("departed")
+		_world.situations[run.task].erase("waiting_for")
+	run.returning = true
+	run.waiting = ""
+	run.title = "Heading home" if reason.is_empty() else reason
+	if run.task in Plans.CASES:
+		_world.facts[_aid_key(run.task)]["return_title"] = run.title
 		World.save()
-	if _case == MILL_RUN and _world.facts[MILL_RUN].phase == "carrying":
-		_title = "Carrying grain"
-	_route = _steps.duplicate()
-	_route.reverse()
-	_linger = 0.0
+	if run.task == MILL_RUN and _world.facts[MILL_RUN].phase == "carrying":
+		run.title = "Carrying grain"
+	run.route = run.steps.duplicate()
+	run.route.reverse()
+	run.linger = 0.0
 
 
-func _follow(delta: float) -> void:
-	var npc = people[_actor]
-	if _case == MILL_RUN and not _returning and _world.facts[MILL_RUN].get("donated",false):
-		_go_home()
+func _recipient(run: Trip) -> String:
+	if run.task==MILL_RUN:
+		return "bram"
+	if run.task in Plans.CASES:
+		return Plans.participants(_world.situations[run.task],run.task)[1]
+	return "elda" if run.title=="Visiting Elda" else ""
+
+
+func _follow(run: Trip,delta: float) -> void:
+	var npc = people[run.actor]
+	if run.task == MILL_RUN and not run.returning and _world.facts[MILL_RUN].get("donated",false):
+		_go_home(run)
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
-	if (box != null and box.is_open and box.focus_3d == npc) or (sync and sync.speaking_to(_actor,npc.global_position)):
-		npc.set_errand(_title,false,npc._figure.rotation.y)
+	if (box != null and box.is_open and box.focus_3d == npc) or (sync and sync.speaking_to(run.actor,npc.global_position)):
+		npc.set_errand(run.label(),false,npc._figure.rotation.y)
 		return
-	if not _returning and _linger <= 0.0:
-		if _case == MILL_RUN:
+	if not run.returning and run.linger <= 0.0:
+		if run.task == MILL_RUN:
 			if not Oven.can_buy(_world,World.content):
 				World.bakery_arrived("cancel")
-				_go_home()
-		elif Economy.is_ill(_world,_actor) or (not _case.is_empty() and _world.situations.get(_case,{}).get("plan","") not in Plans.options(_world,World.content,_case)):
+				_go_home(run)
+		elif Economy.is_ill(_world,run.actor) or (not run.task.is_empty() and _world.situations.get(run.task,{}).get("plan","") not in Plans.options(_world,World.content,run.task)):
 			var interrupted := ""
-			if _case == Plans.ILL:
+			if run.task == Plans.ILL:
 				var before := _world.events.size()
 				World.herb_return()
 				if _world.events.size()>before and _world.events[before].type=="aid_return":
 					interrupted = _world.events[before].data.get("reason","")
-			_go_home(interrupted)
-	if _route.is_empty():
-		npc.set_errand(_title,false,npc._figure.rotation.y)
-		if _returning:
-			if _case in Plans.CASES:
-				_world.facts.erase(AID_RUN)
+			_go_home(run,interrupted)
+	if run.route.is_empty():
+		npc.set_errand(run.label(),false,npc._figure.rotation.y)
+		if run.returning:
+			if run.task in Plans.CASES:
+				_world.facts.erase(_aid_key(run.task))
 				World.save()
-			if _case == MILL_RUN:
+			if run.task == MILL_RUN:
 				World.bakery_arrived("inn")
 				npc._figure.play_once("Interact")
 			npc.set_errand("",false,PI)
-			_actor = ""
+			_runs.erase(run.actor)
 			return
-		if _linger <= 0.0:
-			_linger = 4.0
-			if _case == MILL_RUN:
-				World.bakery_arrived("mill")
-				_title = "Collecting grain" if _world.facts[MILL_RUN].phase=="carrying" else "No purchase"
-				_linger = 2.0
-				npc._figure.rotation.y = 0.0
-			elif not _case.is_empty():
-				_linger = 8.5
-				if not World.resident_arrived(_case):
-					_go_home()
+		if run.linger <= 0.0:
+			var recipient := _recipient(run)
+			if not recipient.is_empty():
+				var other: Node3D = people[recipient]
+				if not _available(recipient) or npc.global_position.distance_to(other.global_position)>2.25:
+					run.waiting = "Waiting for "+World.content.npc_name(recipient)
+					if run.task in Plans.CASES:
+						_world.situations[run.task]["waiting_for"] = recipient
 					return
-				_title = "Grain delivered" if _case == Plans.BREAD else "Herbs delivered"
-				var pair := Plans.participants(_world.situations[_case],_case)
+			run.waiting = ""
+			run.linger = 4.0
+			if run.task == MILL_RUN:
+				World.bakery_arrived("mill")
+				run.title = "Collecting grain" if _world.facts[MILL_RUN].phase=="carrying" else "No purchase"
+				run.linger = 2.0
+				npc._figure.rotation.y = 0.0
+			elif not run.task.is_empty():
+				run.linger = 8.5
+				if not World.resident_arrived(run.task):
+					_go_home(run)
+					return
+				run.title = "Grain delivered" if run.task == Plans.BREAD else "Herbs delivered"
+				var pair := Plans.participants(_world.situations[run.task],run.task)
 				var offset: Vector3 = homes[pair[1]]-npc.global_position
 				npc._figure.rotation.y = atan2(-offset.x,-offset.z)
-			if _title == "Fetching water":
+			if run.title == "Fetching water":
 				var well := get_tree().get_first_node_in_group("village_well")
 				if well != null:
 					well.draw_water()
 			npc._figure.play_once("Interact")
-		_linger -= delta
-		if _linger <= 0.0:
-			_go_home()
+		run.linger -= delta
+		if run.linger <= 0.0:
+			_go_home(run)
 		return
-	var goal: Vector3 = _route.front()
+	var goal: Vector3 = run.route.front()
 	var direction: Vector3 = goal-npc.global_position
 	var next: Vector3 = npc.global_position.move_toward(goal,delta*1.42)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
@@ -311,38 +407,67 @@ func _follow(delta: float) -> void:
 		var tangent := Vector3(-radial.z,0,radial.x)
 		if tangent.dot(direction) < 0:
 			tangent = -tangent
-		if not _case.is_empty() and goal.distance_to(player.global_position)<0.75:
-			if _case == MILL_RUN and _route.size()==1 and not _returning:
+		if not run.task.is_empty() and goal.distance_to(player.global_position)<0.75:
+			if run.task == MILL_RUN and run.route.size()==1 and not run.returning:
 				World.bakery_arrived("cancel")
-				_go_home()
+				_go_home(run)
 				return
-			_reached(npc.global_position)
+			_reached(run,npc.global_position)
 			return
-		if goal.distance_to(player.global_position) < 0.75 and not _returning:
-			_route.pop_front()
-			_steps.append(npc.global_position)
+		if goal.distance_to(player.global_position) < 0.75 and not run.returning:
+			run.route.pop_front()
+			run.steps.append(npc.global_position)
 			return
-		if _returning and goal.distance_to(player.global_position) < 0.75:
-			if _route.size() > 1:
-				_route.pop_front()
+		if run.returning and goal.distance_to(player.global_position) < 0.75:
+			if run.route.size() > 1:
+				run.route.pop_front()
 			else:
 				# Bei belegtem Standplatz den Weg für andere Botengänge freigeben.
-				_route.clear()
-			npc.set_errand(_title,false,npc._figure.rotation.y)
+				run.route.clear()
+			npc.set_errand(run.title,false,npc._figure.rotation.y)
 			return
 		direction = tangent
 		next = npc.global_position + tangent*delta*1.42
-	npc.set_errand(_title,true,atan2(-direction.x,-direction.z))
+	# Bei Gegenverkehr rechts vorbeigehen. Die gewählte Seite bis zum Passieren
+	# beibehalten, auch wenn sich der andere Bewohner bewegt.
+	var blocker := ""
+	var origin: Vector3 = npc.global_position
+	for id in people:
+		if id == run.actor:
+			continue
+		var at: Vector3 = people[id].global_position
+		var away := origin-at
+		if next.distance_to(at)>=0.86 or next.distance_to(at)>=away.length():
+			continue
+		if goal.distance_to(at)<0.73:
+			if run.route.size()>1:
+				_reached(run,origin)
+				return
+			if not run.returning and _recipient(run)==id:
+				_reached(run,origin)
+				return
+			npc.set_errand(run.title,false,npc._figure.rotation.y)
+			return
+		blocker = id
+		var tangent := Vector3(-away.z,0,away.x).normalized()
+		if run.passing!=id:
+			run.side = -1.0 if tangent.dot(direction)<-0.05 else 1.0
+		direction = tangent*run.side
+		next = origin+direction*delta*1.42
+		break
+	run.passing = blocker
+	run.waiting = ""
+	npc.set_errand(run.title,true,atan2(-direction.x,-direction.z))
 	npc.global_position = next
 	if next.is_equal_approx(goal):
-		_reached(goal)
+		_reached(run,goal)
 
 
-func _reached(goal: Vector3) -> void:
-	_route.pop_front()
-	if not _returning:
-		_steps.append(goal)
-	if not _case.is_empty():
-		var key := MILL_RUN if _case==MILL_RUN else AID_RUN
-		_world.facts[key].step = maxi(0,_route.size()-1) if _returning else _steps.size()-1
+func _reached(run: Trip,goal: Vector3) -> void:
+	run.route.pop_front()
+	if not run.returning:
+		run.steps.append(goal)
+	if not run.task.is_empty():
+		var key := MILL_RUN if run.task==MILL_RUN else _aid_key(run.task)
+		_world.facts[key].step = maxi(0,run.route.size()-1) if run.returning else run.steps.size()-1
 		World.save()

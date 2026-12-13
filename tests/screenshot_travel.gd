@@ -56,6 +56,47 @@ func _ready() -> void:
 	for i in 18:
 		director._physics_process(1.0/60)
 	await _shot("turnback")
+	World.reset()
+	s = World.state
+	Economy.stock(s,World.content,"elda","bread")
+	s.stocks.elda.grain = 0
+	s.stocks.elda.bread = 1
+	s.stocks.elda.herbs = 3
+	WorldEvents._happen(s,World.content,"mira",true)
+	SituationRules.tick(s,World.content)
+	s.situations.illness_in_valley.plan = "bring_herbs"
+	s.situations.bread_runs_out.plan = "one_sack"
+	s.tick += 1
+	pages.atlas.clear_pin()
+	for i in 235:
+		director._physics_process(1.0/60)
+	await _shot("parallel")
+	for i in 440:
+		director._physics_process(1.0/60)
+	await _shot("waiting")
+	scene.get_node("Chronicle")._switch(0)
+	World.reset()
+	s = World.state
+	World._clock.paused = true
+	s.tick = 6
+	while Dice.below(3,s.seed,0,905,13)==0:
+		s.seed += 1
+	Economy.stock(s,World.content,"elda","grain")
+	s.stocks.elda.grain = 4
+	World.game_reset.emit()
+	World.changed.emit()
+	player.global_position = Vector3(-0.2,0,2.1)
+	player._yaw = PI-0.44
+	player._pitch = -0.3
+	player._distance = 4.0
+	player._apply_camera()
+	await get_tree().create_timer(0.3).timeout
+	for node in scene.get_node("HUD").get_children():
+		if node is Guide:
+			node._seen = s.events.size()
+	for i in 550:
+		director._physics_process(1.0/60)
+	await _shot("neighbours")
 	scene.queue_free()
 	await get_tree().create_timer(0.5).timeout
 	get_tree().quit()

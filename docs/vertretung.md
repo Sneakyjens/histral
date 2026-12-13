@@ -26,7 +26,7 @@ V1 ist mit der Karte und dem Gespräch erweitert. In tests/firewood_test.gd sind
 
 ## Referenzfall · Elda kauft Korn
 
-Stand 13.12.2026. Godot 4.7.2, Einstieg über `scenes/main3d.tscn`. Die 2D-Szene ist keine visuelle Referenz. Die Gebäudearbeit des Spielers findet drinnen statt. Elda und Bram treffen sich bisher draußen an ihren Arbeitsplätzen. Die bewegliche Kartenmarkierung kommt aus scripts/ui/valley_map.gd. scripts/net/player_sync.gd meldet den Gesprächspartner des Gastes an den Host. Der Director führt jeweils einen Botengang aus. Die Dorfabsprachen in village_pacts.gd buchen noch direkt.
+Stand 13.12.2026. Godot 4.7.2, Einstieg über `scenes/main3d.tscn`. Die 2D-Szene ist keine visuelle Referenz. Die Gebäudearbeit des Spielers findet drinnen statt. Elda und Bram treffen sich bisher draußen an ihren Arbeitsplätzen. Die bewegliche Kartenmarkierung kommt aus scripts/ui/valley_map.gd. scripts/net/player_sync.gd meldet den Gesprächspartner des Gastes an den Host. Der Director verwaltet einen Weg pro Person. Kornhilfe und Pflege haben getrennte Speicherpunkte. Alltagswege laufen parallel und beginnen beim Laden anhand der Spielstunde neu. Die Dorfabsprachen in village_pacts.gd buchen noch direkt.
 
 | Bereich | Datei und Verantwortung |
 |---|---|
@@ -87,7 +87,7 @@ godot_console --headless --path . --quit-after 18000 res://tests/residents_live_
 
 Die letzte Probe braucht lokales Ollama samt qwen3.5:9b. Für Koop in zwei isolierten Konsolen zuerst Host, dann Gast innerhalb von zwei Sekunden starten. Jeweils `godot_console --headless --path . --quit-after 3000 res://tests/coop3d_test.tscn -- role=host` bzw. `role=client`. Beide Abschlussmeldungen und Fehlerausgaben prüfen. Bilder in build/Histral-Preview/screens bleiben lokal. Keine Spielstände, Modelle, persönlichen Pfade oder Builds einchecken.
 
-Für die Konkurrenz um Kräuter in zwei Konsolen wie oben tests/coop_herbs_test.tscn verwenden. Beide Seiten müssen fünf Zustände bestätigen. Für den Neustarttest mit einem eigenen APPDATA nacheinander in derselben Shell ausführen. Die drei Prozesse nutzen eine eigene Testdatei.
+Für die Konkurrenz um Kräuter in zwei Konsolen wie oben tests/coop_herbs_test.tscn verwenden. Beide Seiten müssen neun Zustände bestätigen, einschließlich paralleler Wege, Warten und Brunnengespräch. Für den Neustarttest mit einem eigenen APPDATA nacheinander in derselben Shell ausführen. Die drei Prozesse nutzen eine eigene Testdatei.
 
 ```powershell
 foreach ($phase in @("depart","arrive","return")) {

@@ -157,7 +157,7 @@ func _overhear() -> void:
 	if first >= _seen or (_seen-first > 5 and Net.role == Net.Role.CLIENT):
 		return
 	for event in events.slice(first):
-		if event.type == "neighbour_help" and event.data.get("exchange",[]).size() == 2:
+		if event.type in ["neighbour_help","well_talk"] and event.data.get("exchange",[]).size() == 2:
 			_silence()
 			_exchange = event
 			_listen(0.0)

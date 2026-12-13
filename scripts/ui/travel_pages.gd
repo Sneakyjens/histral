@@ -135,6 +135,7 @@ func setup(layer: CanvasLayer) -> void:
 	_place(page,atlas,Rect2(0,0,630,512))
 	atlas.setup(layer)
 	atlas.marked.connect(_location)
+	atlas.route_layout.connect(_route_layout)
 	_button(page,Rect2(658,0,354,46),"",_toggle,zoom)
 	_place(page,targets,Rect2(658,60,354,250))
 	targets.add_theme_constant_override("separation",4)
@@ -193,11 +194,19 @@ func _map() -> void:
 	for key in spots:
 		var b := Button.new()
 		b.text = "%s     ·     %d m"%[key,roundi(Map.flat(atlas.player.global_position).distance_to(spots[key]))]
-		b.custom_minimum_size.y = 44
+		b.custom_minimum_size.y = 32 if atlas._compact else 44
 		b.pressed.connect(atlas.focus.bind(spots[key],key.get_slice("   ·   ",0)))
 		targets.add_child(b)
 	_location()
 	atlas.refresh_journey()
+
+
+func _route_layout(compact: bool) -> void:
+	targets.size.y = 180 if compact else 250
+	for b in targets.get_children():
+		b.custom_minimum_size.y = 32 if compact else 44
+	location.position.y = 251 if compact else 308
+	location.add_theme_font_size_override("font_size",17 if compact else 19)
 
 
 func _location() -> void:

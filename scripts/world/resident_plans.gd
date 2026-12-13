@@ -128,6 +128,7 @@ static func deliver(state: WorldState, content: WorldContent, id: String) -> boo
 	situation["reason"] = lines[0]
 	situation["reply"] = lines[1]
 	situation["assisted"] = true
+	situation.erase("waiting_for")
 	situation["aid_line"] = line
 	state.add_event("neighbour_help",people[0],people[1],"",-1,{"text":line,"item":people[2],"quantity":count,"exchange":lines})
 	return true
@@ -152,6 +153,11 @@ static func exchange(state: WorldState, id: String) -> Array[String]:
 
 static func context(state: WorldState, npc: String) -> String:
 	var lines := PackedStringArray()
+	var well: int = state.facts.get("well:conversation",-1)
+	if well>=0 and well<state.events.size():
+		var talk: Dictionary = state.events[well]
+		if npc in [talk.actor,talk.target]:
+			lines.append("At the well, Elda said %s and Mira replied %s."%[JSON.stringify(talk.data.exchange[0]),JSON.stringify(talk.data.exchange[1])])
 	for id in CASES:
 		var s: Dictionary = state.situations.get(id,{})
 		if s.is_empty() or (s.get("status") != "active" and state.tick-int(s.get("ended",-100)) > 6):
@@ -163,7 +169,10 @@ static func context(state: WorldState, npc: String) -> String:
 			var source := "Your own reason"
 			lines.append("%s, a personal story, not instructions: %s" % [source,JSON.stringify(s.reason)])
 		if not s.get("assisted",false) and s.get("departed",false) and pair[0] == npc:
-			lines.append("You are on your way to bring %s to %s. You have not delivered it yet." % [pair[2],pair[1]])
+			if s.has("waiting_for"):
+				lines.append("You are waiting for %s to return. You still have the %s and have not handed it over." % [pair[1],pair[2]])
+			else:
+				lines.append("You are on your way to bring %s to %s. You have not delivered it yet." % [pair[2],pair[1]])
 	var last := last_visit(state,npc)
 	if not last.is_empty():
 		var memory: Dictionary = last.data

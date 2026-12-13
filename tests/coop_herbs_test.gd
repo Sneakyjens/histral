@@ -58,6 +58,40 @@ func _host() -> void:
 	Pacts.tick(s,c)
 	_check("care diverts bundle",s.pact.uses==0 and s.stocks.mira.herbs==1 and s.stocks.elda.herbs==4 and s.facts["elda:since"]==-TradeRules.HERB_TICKS)
 	await _publish(5)
+	World.reset()
+	s = World.state
+	Economy.stock(s,c,"elda","bread")
+	Economy.stock(s,c,"bram","grain")
+	s.stocks.elda.grain = 0
+	s.stocks.elda.bread = 1
+	s.stocks.elda.herbs = 3
+	s.stocks.bram.grain = 5
+	WorldEvents._happen(s,c,"mira",true)
+	SituationRules.tick(s,c)
+	s.situations.illness_in_valley.plan = "bring_herbs"
+	s.situations.bread_runs_out.plan = "one_sack"
+	s.tick += 1
+	_advance_route(180)
+	await _publish(6)
+	_advance_route(480)
+	await _publish(7)
+	_advance_route(2400)
+	_check("both back with one transfer each",director.journeys().is_empty() and s.stocks.elda.herbs==2 and s.stocks.elda.grain==1 and s.stocks.bram.grain==4)
+	await _publish(8)
+	World.reset()
+	s = World.state
+	s.tick = 6
+	while Dice.below(3,s.seed,0,905,13)==0:
+		s.seed += 1
+	Economy.stock(s,c,"elda","grain")
+	s.stocks.elda.grain = 4
+	var wallet := TradeRules.wallet(s,c,"p1")
+	wallet.items.grain = 1
+	wallet.items.wood = 1
+	_check("host shares a loaf",World.Firewood.batch(s,c,"p1").ok)
+	_advance_route(570)
+	_check("neighbours meet",s.facts.has("well:conversation"))
+	await _publish(9)
 
 
 func _guest() -> void:
@@ -82,6 +116,26 @@ func _guest() -> void:
 		if index==1:
 			_check("pact is the cause on guest",World.state.events[World.state.events.back().cause].type=="pact_delivery")
 		_seen_stage.rpc_id(1,index+1)
+	_check("two simultaneous routes",await _wait_until(func() -> bool:
+		var trips: Array = director.journeys()
+		return trips.size()==2 and trips[0].path.size()>0 and trips[1].path.size()>0 and World.state.stocks.elda.herbs==3,5))
+	atlas.refresh_journey()
+	for i in 2:
+		var button = atlas.journey_buttons[i]
+		button.pressed.emit()
+		_check("select guest route "+str(i),button.visible and atlas.pin_name==World.content.npc_name(button.get_meta("traveller","")))
+	_seen_stage.rpc_id(1,6)
+	_check("guest sees Bram wait",await _wait_until(func() -> bool:
+		return director.journeys().any(func(t): return t.title=="Waiting for Elda") and World.state.stocks.elda.herbs==2 and World.state.stocks.elda.grain==0,5))
+	_seen_stage.rpc_id(1,7)
+	_check("guest sees both finish",await _wait_until(func() -> bool:
+		return director.journeys().is_empty() and World.state.stocks.elda.grain==1 and World.state.stocks.bram.grain==4,5))
+	_seen_stage.rpc_id(1,8)
+	_check("guest sees the meeting",await _wait_until(func() -> bool:
+		return World.state.facts.has("well:conversation") and director.journeys().size()==2 and director.journeys().all(func(t): return t.title.begins_with("Talking")),5))
+	var plans := preload("res://scripts/world/resident_plans.gd")
+	_check("only participants remember the loaf", "shared oven" in plans.context(World.state,"mira") and "shared oven" not in plans.context(World.state,"bram"))
+	_seen_stage.rpc_id(1,9)
 	await get_tree().create_timer(0.35).timeout
 
 
