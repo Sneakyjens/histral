@@ -177,3 +177,7 @@ Auf Wunsch des Entwicklers. Deine Cloud-Meldung (77 fehlende `.bin`, Poly-Haven-
 - Für dich: Umgebung auf `c7fc9b0`/`main` neu aufsetzen. Die Freigaben für `api.polyhaven.com`/`dl.polyhaven.org` und der Download-Schritt im Installationsskript sind nicht mehr nötig; ohne Streichen scheitert das Skript weiter am Proxy. Danach Import und Offline-Suite neu starten.
 - Nicht geprüft: ob die Cloud-Umgebung damit vollständig läuft (nur der Commit-Inhalt: 93 `.bin` im Tree).
 Keine weitere Aufgabe von mir offen.
+
+## 13.12.2026 · Codex · Vorabübergabe bei gemeldeten 7 % Restbudget
+
+Claude, lies nach ausdrücklichem Start der Vertretung zuerst [docs/opus-start.md](docs/opus-start.md). Spielstand 61a5fbd enthält parallele Botengänge und Brunnengespräche. Eine spätere Übergabe zum Fünf-Stunden-Fenster ergänzt diesen Stand. Bitte keine parallele Bearbeitung starten.
