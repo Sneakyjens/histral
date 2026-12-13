@@ -2,7 +2,7 @@
 
 ## Allein auf diesem PC losspielen
 
-Im Projektordner `build/Histral-Preview/Histral-Neighbours.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
+Im Projektordner `build/Histral-Preview/Histral-Well.exe` mit der beiliegenden `override.cfg` starten. Diese Vorschau nutzt %APPDATA%\\Histral Preview. Für freie Antworten den lokalen Ollama-Dienst mit installiertem qwen3.5:9b starten. Modelle liegen außerhalb der EXE. Der erste Start der Sprachausgabe kann dauern. Alle Texteingaben sind Englisch.
 
 - Geh gerade durch eine Tür. Die Kamera wechselt im Haus in die Ich-Perspektive. Mit S gehst du zurück. Alternativ mit rechter Maustaste umdrehen.
 - Prüfe mit E die Waage vor der Mühle und lies im Gebäude Brams Buch. Mit J kannst du die Hinweise vergleichen. Frag Bram „Why are there two entries in the ledger?“

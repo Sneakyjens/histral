@@ -269,3 +269,9 @@ Schreibpfade: scripts/world/resident_plans.gd, scripts/npc/resident_director.gd,
 **Entscheidung nach Lage** (Brote im Regal, Münzen): 0/30 ging 8 von 8 Mal, 2/8 8, 4/30 7, 6/30 1, 6/4 0. Im ersten Entwurf mit nackten Zahlen ging Elda 39 von 40 Mal. Jetzt bekommt das Modell Einordnungen wie "almost empty".
 **Offen:** Wie oft das im normalen Spiel vorkommt, ist nicht gemessen. Holz bekommt Elda über Lieferungen, und kauft sie schon vorher ein, gibt es keinen Anlass. Nicht im laufenden Spiel mit Ton gesehen. Miras Antworten passen inhaltlich nicht immer ganz. Windows-Vorschau nicht neu gebaut.
 **Nächster Schritt:** Entscheidung über share_herbs (Variante B) beim Nutzer oder bei Codex. Das wäre eine neue Wirtschaftsregel.
+
+## 13.12.2026 · Claude Code (Opus 5.5) · Windows-Vorschau neu gebaut
+
+build/Histral-Preview/Histral-Well.exe aus 9f66a5d, enthält Brunnengespräche, neuen Kornsack und Eldas Einkauf nach dem Gespräch. Ältere Vorschauen sind unverändert. docs/koop-testen.md nennt jetzt die neue Datei.
+**Geprüft** mit eigenem leerem APPDATA: EXE startet ins Menü und ins Dorf, Bilder angesehen. Die neuen Regeln sind im Paket enthalten. Modelldateien für Stimme und Mikrofon liegen dort, wo die EXE sucht.
+**Nicht geprüft:** Gespräch, Ton und Mikrofon in der EXE selbst. tools/build_package.ps1 (Paket mit ZIP) nicht neu gelaufen.
