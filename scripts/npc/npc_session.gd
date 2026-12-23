@@ -5,6 +5,7 @@ extends RefCounted
 ## erzählte Behauptungen. Ändert die Welt nur über World.
 ## Beim Koop läuft eine Session pro Spieler und NPC beim Host.
 
+const ALREADY_DONE := "A moment ago this was completed and nothing is owed:"
 const GREETING := "Hello."  # erste Zeile des Spielers, wenn er den NPC anspricht
 
 var profile: NpcProfile
@@ -17,6 +18,13 @@ var _quest_text := ""  # Auftragssatz für den Prompt, gilt für dieses Gespräc
 var _trade_note := ""  # Ergebnis eines Handels in der letzten Nachricht, nur für die nächste Antwort
 var _offer := {}
 var _receipt := ""
+var _last_item := ""  # Ware, um die es im Gespräch zuletzt ging ("here, take it")
+var _last_lines := ""  # letzter Wortwechsel, nur zum Deuten von Handelswünschen
+var _people := {}  # Fürwort -> zuletzt genannte Person
+var _settled_turn := -9  # letzte Nachricht, in der wirklich etwas den Besitzer wechselte
+var _settled_item := ""
+var _settled_note := ""
+var _total := 0  # Betrag des Handels oder Angebots dieser Nachricht
 var _turn := 0
 var _thread := ""
 
@@ -36,6 +44,10 @@ func is_hostile() -> bool:
 func begin() -> void:
 	_offer = {}
 	_thread = ""
+	_last_item = ""
+	_last_lines = ""
+	_people = {}
+	_settled_turn = -9
 	brain.begin_conversation()
 	# Erinnerung festhalten, bevor dieses Gespräch dazuzählt
 	brain.past_talk = NpcView.past_talk_text(World.state, World.content, profile.id, player_id)
@@ -53,6 +65,7 @@ func reply_to(player_text: String) -> Dictionary:
 	var turn := _turn
 	brain.player_name = World.state.player_name(npc_id, player_id)
 	_receipt = ""
+	_total = 0
 	var retracting := _withdraw(player_text)
 	var promise := PromiseRules.parse(World.content, player_text)
 	if retracting:
@@ -61,7 +74,15 @@ func reply_to(player_text: String) -> Dictionary:
 		_offer = {}
 		_trade_note = _handle_promise(promise)
 	else:
-		_trade_note = _handle_trade(player_text)
+		var note := await _handle_trade(player_text)
+		if World.state != world or turn != _turn:
+			return {"say": "", "fallback": true, "goes_on": false, "hostile": false, "discard": true}
+		_trade_note = note
+		if _settled_turn == _turn:
+			_settled_note = note
+		elif note.is_empty() and _settled_turn == _turn - 1:
+			# Sonst verlangt der NPC die Münzen ein zweites Mal
+			_trade_note = ALREADY_DONE + " \"%s\" Nothing new changed hands since." % _settled_note
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id, player_id)
 	var village := _village_talk(player_text)
 	if not village.is_empty():
@@ -76,6 +97,10 @@ func reply_to(player_text: String) -> Dictionary:
 	var quest_note := _quest_text if player_text == GREETING or player_text.contains("?") else ""
 	_trade_note = " ".join([_trade_note, Interrogation.note(World.state, World.content, npc_id, player_id, player_text)]).strip_edges()
 	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), quest_note, TradeRules.shop_text(World.content, npc_id, World.state) if not _trade_note.is_empty() or RegEx.create_from_string("(?i)\\b(buy|sell|price|cost|trade|stock|bread|herbs|grain|fish|wool|wood|firewood)\\b").search(player_text) != null else "", SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
+	if not _trade_note.is_empty():
+		# Ganz ans Ende der Anfrage, sonst übergeht das Modell den gebuchten Handel
+		brain.topic = "What just happened (true, never contradict it, never quote it): %s" % _trade_note
+	brain.review = _review.bind(player_text)
 	var reply: Dictionary = await brain.ask(AI.text, player_text)
 	if World.state != world or turn != _turn:
 		return {"say": "", "fallback": true, "goes_on": false, "hostile": false, "discard": true}
@@ -83,6 +108,7 @@ func reply_to(player_text: String) -> Dictionary:
 		reply["say"] = _offline_line(str(reply["say"]), village)
 	if not brain.player_name.is_empty():
 		World.apply(player_id, {"cmd": "learn_name", "npc": npc_id, "name": brain.player_name})
+	_follow(player_text, str(reply["say"]))
 	if player_text != GREETING:
 		World.apply(player_id, {"cmd": "note_said", "npc": npc_id, "said": player_text})
 	World.play_log.write(npc_id + PlayLog.SAID + player_text)
@@ -96,6 +122,10 @@ func reply_to(player_text: String) -> Dictionary:
 
 ## Bei Modellausfall bleibt die erste Geschichte mit festen Sätzen spielbar.
 func _offline_line(default_line: String, village: String) -> String:
+	if _offer.get("deal", "") == "gift":
+		return "For me? If you mean it, I’d be glad of it."
+	if _offer.get("deal", "") == "sell":
+		return "I could give you %d coins for that. Deal?" % _offer["quoted"]
 	if not _offer.is_empty():
 		return "That comes to %d coins. Will you take it?" % _offer["quoted"]
 	if _receipt.begins_with("Correction"):
@@ -178,7 +208,10 @@ func listen_for_rumor(player_text: String) -> void:
 	if _claims_told >= int(World.content.rules["max_claims_per_conversation"]):
 		return
 	var world := World.state
-	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode, profile.id)
+	# Fürwörter beziehen sich auf den Stand vor dieser Nachricht, deshalb erst danach merken
+	var people := _people.duplicate()
+	ClaimValidator.note_people(World.content, player_text, profile.id, _people)
+	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode, profile.id, people)
 	if world != World.state:
 		return
 	World.play_log.write(profile.id + PlayLog.RUMOR + (str(claim) if not claim.is_empty() else PlayLog.NO_RUMOR))
@@ -198,19 +231,31 @@ func _handle_trade(player_text: String) -> String:
 	var previous := _offer
 	_offer = {}
 	var wish := TradeParser.parse(World.content, player_text)
-	var confirm := " ".join(TradeParser.words_of(player_text)) in ["yes", "yes please", "deal", "i ll take it", "i will take it", "okay i will take it", "i ll take them", "i will take them", "i take that"]
 	var quoting := false
-	if confirm and not previous.is_empty():
+	if TradeIntent.agrees(player_text, previous):
 		wish = previous
 	elif wish.is_empty():
 		wish = TradeParser.inquiry(World.content, player_text)
 		quoting = true
 	if wish.is_empty():
+		wish = await _read_intent(player_text, previous)
+		if wish.has("accept"):
+			wish = previous
+			quoting = false
+		elif not wish.is_empty():
+			# Gedeutete Geschenke gelten sofort, eine Frage danach erst nach dem Ja
+			quoting = wish["deal"] != "gift" or player_text.contains("?")
+	if wish.is_empty():
 		return ""
+	_last_item = str(wish["item"])
 	var item_name: String = World.content.items["items"][wish["item"]]["name"]
 	var quantity := int(wish["quantity"])
 	var discount := TradeRules.haggle_discount(World.state, World.content, profile.id, player_id) if wish.get("haggle", false) else 0
-	if quoting or wish.has("quoted"):
+	if quoting and wish["deal"] != "buy":
+		var note := _propose(wish, item_name)
+		if not note.is_empty():
+			return note
+	elif wish["deal"] == "buy" and (quoting or wish.has("quoted")):
 		var item := str(wish["item"])
 		var price := TradeRules.purchase_cost(World.state, World.content, profile.id, item, quantity, discount)
 		if not TradeRules.can_offer(World.state, World.content, player_id, profile.id, item, quantity):
@@ -219,6 +264,7 @@ func _handle_trade(player_text: String) -> String:
 		if quoting or int(wish["quoted"]) != price:
 			_offer = wish
 			_offer["quoted"] = price
+			_total = price
 			_receipt = "%d × %s · %d coins · Say “yes” to buy" % [quantity, item_name, price]
 			return "Quote %d coins in total for %d x %s. Ask if they want it. Nothing has been sold yet." % [price, quantity, item_name]
 	if wish["deal"] == "gift":
@@ -226,6 +272,9 @@ func _handle_trade(player_text: String) -> String:
 	var result: Dictionary = World.apply(player_id, {"cmd": "trade", "npc": profile.id, "deal": wish["deal"], "item": wish["item"], "quantity": wish["quantity"], "discount": discount})
 	World.play_log.write("trade %s %s x%d -> %s" % [wish["deal"], wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
 	if result["ok"]:
+		_settled_turn = _turn
+		_settled_item = str(wish["item"])
+		_total = int(result["cost"])
 		_receipt = "%s %d × %s · %s%d coins" % ["Bought" if wish["deal"] == "buy" else "Sold", quantity, item_name, "−" if wish["deal"] == "buy" else "+", result["cost"]]
 		var verb := "sold the player" if wish["deal"] == "buy" else "bought from the player"
 		return "You just %s %d x %s for %d coins. The deal is done." % [verb, wish["quantity"], item_name, result["cost"]] + _haggle_note(wish, discount)
@@ -250,6 +299,73 @@ func _handle_trade(player_text: String) -> String:
 	return "The deal did not happen. Nothing was exchanged."
 
 
+## Verkauf oder Geschenk erst anbieten. Leer = geht nicht, dann nennt der normale Weg den Grund.
+func _propose(wish: Dictionary, item_name: String) -> String:
+	var item := str(wish["item"])
+	var quantity := int(wish["quantity"])
+	if TradeRules.count(World.state, World.content, player_id, item) < quantity:
+		return ""
+	if wish["deal"] == "gift":
+		_offer = wish
+		_receipt = "%d × %s · Say “yes” to give" % [quantity, item_name]
+		return "The player asks if you want %d x %s as a present. Nothing has been given yet. Say whether you would like it." % [quantity, item_name]
+	if not TradeRules.can_sell(World.state, World.content, player_id, profile.id, item, quantity):
+		return ""
+	_offer = wish
+	_offer["quoted"] = TradeRules.sell_price(World.content, item) * quantity
+	_total = _offer["quoted"]
+	_receipt = "%d × %s · %d coins for you · Say “yes” to sell" % [quantity, item_name, _total]
+	return "Offer the player %d coins in total for their %d x %s. Ask if they agree. Nothing has been sold yet." % [_total, quantity, item_name]
+
+
+## Coroutine: Was die Satzmuster nicht kennen, deutet das Modell. Die Regeln prüfen den Vorschlag.
+func _read_intent(player_text: String, previous: Dictionary) -> Dictionary:
+	if player_text == GREETING or World.extractor_mode != "llm" or not TradeIntent.worth_asking(World.content, player_text, _last_item):
+		return {}
+	var goods := PackedStringArray()
+	var bag: Dictionary = TradeRules.wallet(World.state, World.content, player_id)["items"]
+	for item: String in bag:
+		goods.append("%d x %s" % [bag[item], item])
+	var shop: Dictionary = World.content.items["shops"].get(profile.id, {})
+	var situation := "%s sells: %s. %s buys: %s.\nThe visitor carries: %s.\nGoods last talked about: %s.\nOpen offer: %s." % [
+		profile.display_name, ", ".join(PackedStringArray(shop.get("sells", []))), profile.display_name, ", ".join(PackedStringArray(shop.get("buys", []))),
+		"nothing" if goods.is_empty() else ", ".join(goods), "none" if _last_item.is_empty() else _last_item,
+		"none" if previous.is_empty() else "%s %d x %s" % [previous["deal"], previous["quantity"], previous["item"]]]
+	if not _last_lines.is_empty():
+		situation += "\nJust before:\n" + _last_lines
+	var turn := _turn
+	var world := World.state
+	var wish: Dictionary = await TradeIntent.read(AI.text, World.content, player_text, profile.display_name, situation, _last_item, previous, bag)
+	# Weltwechsel oder neue Nachricht während des Wartens: nichts mehr buchen
+	return wish if turn == _turn and world == World.state else {}
+
+
+## Merkt sich, worum es geht. Der Spieler hat Vorrang vor dem NPC, mehrere Waren sind unklar.
+func _follow(player_text: String, say: String) -> void:
+	if _settled_turn == _turn:
+		_last_item = ""  # erledigt: ein weiteres "take it" darf nichts mehr auslösen
+	else:
+		for text: String in [say, player_text]:
+			var goods := TradeIntent.mentioned(World.content, text)
+			if goods.size() == 1 and (text == player_text or goods[0] != _settled_item):
+				_last_item = goods[0]
+	_last_lines = "Visitor: %s\n%s: %s" % [player_text, profile.display_name, say]
+
+
+## Der NPC darf keine Übergabe und keinen Preis erfinden.
+func _review(say: String, player_text: String) -> String:
+	var goods := TradeIntent.mentioned(World.content, player_text)
+	if goods.is_empty() and _trade_note.is_empty() and _last_item.is_empty():
+		return ""
+	for item in TradeIntent.mentioned(World.content, say) + [_last_item]:
+		if not item.is_empty() and not item in goods:
+			goods.append(item)
+	var settled := _settled_item if _turn - _settled_turn <= 1 else ""
+	if not settled.is_empty() and not settled in goods:
+		goods.append(settled)
+	return TradeTalk.problem(World.content, say, settled, _turn == _settled_turn or _trade_note.begins_with(ALREADY_DONE), TradeTalk.prices_for(World.state, World.content, profile.id, goods, _total))
+
+
 func _haggle_note(wish: Dictionary, discount: int) -> String:
 	if not wish.get("haggle", false):
 		return ""
@@ -262,6 +378,8 @@ func _handle_gift(wish: Dictionary, item_name: String) -> String:
 	var result: Dictionary = World.apply(player_id, {"cmd": "gift", "npc": profile.id, "item": wish["item"], "quantity": wish["quantity"]})
 	World.play_log.write("gift %s x%d -> %s" % [wish["item"], wish["quantity"], "ok" if result["ok"] else result["reason"]])
 	if result["ok"]:
+		_settled_turn = _turn
+		_settled_item = str(wish["item"])
 		_receipt = "Gave %d × %s" % [wish["quantity"], item_name]
 		if result.get("treated",false):
 			_receipt += " · One bundle used for the fever"

@@ -71,6 +71,11 @@ static func can_offer(state: WorldState, content: WorldContent, player_id: Strin
 	return _check_shop(state, content, player_id, npc, item, quantity, "sells").is_empty() and Economy.stock(state, content, npc, item) >= quantity
 
 
+static func can_sell(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> bool:
+	return _check_shop(state, content, player_id, npc, item, quantity, "buys").is_empty() and count(state, content, player_id, item) >= quantity \
+			and Economy.room_for(state, content, npc, item) >= quantity and Economy.purse(state, content, npc) >= sell_price(content, item) * quantity
+
+
 ## Spieler kauft von einem NPC. Gibt {"ok", "reason", "cost"} zurück.
 static func buy(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int, discount_percent := 0) -> Dictionary:
 	var problem := _check_shop(state, content, player_id, npc, item, quantity, "sells")

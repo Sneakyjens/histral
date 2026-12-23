@@ -4,14 +4,17 @@ extends RefCounted
 ## Regel-Vorfilter -> Sprachmodell wählt aus festen Listen -> ClaimValidator.
 
 const PROMPT_PATH := "res://data/prompts/claim_extract.v1.txt"
+const MEANING_PATH := "res://data/prompts/claim_meaning.v1.txt"
 
 
 ## Coroutine. Leeres Dictionary = nichts Weitererzählenswertes.
 ## "listener" = der NPC, mit dem der Spieler spricht.
-static func extract(text_gen: TextGen, content: WorldContent, message: String, mode: String, listener := "") -> Dictionary:
+## "people" = wer vorher im Gespräch genannt wurde (Fürwort -> NPC).
+static func extract(text_gen: TextGen, content: WorldContent, message: String, mode: String, listener := "", people := {}) -> Dictionary:
+	message = ClaimValidator.with_people(content, message, people)
 	var candidates := ClaimValidator.candidates(content, message, listener)
 	if candidates.is_empty():
-		return {}
+		return await _by_meaning(text_gen, content, message) if mode == "llm" else {}
 	# Ein ausdrücklicher Widerruf in derselben Äußerung unterdrückt den Vorwurf.
 	if RegEx.create_from_string("(?i)[.!;,]\\s*(?:actually[ ,]+)?no[ ,]+(?:he|she|they) (?:did not|didn't|doesn't|does not)[.!]*\\s*$").search(message) != null:
 		return {}
@@ -40,7 +43,24 @@ static func extract(text_gen: TextGen, content: WorldContent, message: String, m
 	return {}
 
 
-static func build_request(content: WorldContent, message: String) -> TextGenRequest:
+## Kein Stichwort, aber eine Aussage über jemanden ("Bram puts his thumb on the scale").
+static func _by_meaning(text_gen: TextGen, content: WorldContent, message: String) -> Dictionary:
+	if not ClaimValidator.may_mean_something(content, message):
+		return {}
+	var request := build_request(content, message)
+	request.system_prompt = _fill(MEANING_PATH, content)
+	var entry: Dictionary = request.schema["properties"]["claims"]["items"]
+	entry["required"] = ["subject", "predicate", "evidence"]
+	entry["properties"].erase("is_question")
+	entry["properties"].erase("negated")
+	entry["properties"]["evidence"] = {"type": "string", "maxLength": 200}
+	var result: TextGenResult = await text_gen.generate(request)
+	if not result.ok or not SchemaCheck.validate(result.data, request.schema).is_empty() or result.data["claims"].is_empty():
+		return {}
+	return ClaimValidator.validate_meaning(content, message, result.data["claims"][0])
+
+
+static func _fill(path: String, content: WorldContent) -> String:
 	var people: Array[String] = []
 	for npc: String in content.npcs:
 		people.append("- %s = %s" % [npc, content.npc_name(npc)])
@@ -48,11 +68,14 @@ static func build_request(content: WorldContent, message: String) -> TextGenRequ
 	for predicate: String in content.predicates:
 		var info: Dictionary = content.predicates[predicate]
 		kinds.append("- %s = %s" % [predicate, info.get("hint", str(info["text"]).format({"subject": "someone"}))])
+	return FileAccess.get_file_as_string(path).replace("{people}", "\n".join(people)).replace("{predicates}", "\n".join(kinds))
+
+
+static func build_request(content: WorldContent, message: String) -> TextGenRequest:
 	var request := TextGenRequest.new()
 	request.role = "extractor"
 	request.max_tokens = 120
-	request.system_prompt = FileAccess.get_file_as_string(PROMPT_PATH) \
-		.replace("{people}", "\n".join(people)).replace("{predicates}", "\n".join(kinds))
+	request.system_prompt = _fill(PROMPT_PATH, content)
 	request.messages = [{"role": "user", "content": message}]
 	request.schema = {
 		"type": "object",

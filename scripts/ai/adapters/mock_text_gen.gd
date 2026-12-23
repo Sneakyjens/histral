@@ -27,6 +27,9 @@ func generate(request: TextGenRequest) -> TextGenResult:
 	if request.schema.get("properties", {}).has("claims"):
 		return TextGenResult.success({"claims": []}, "mock", latency)
 
+	if request.schema.get("properties", {}).has("intent"):
+		return TextGenResult.success({"intent": "none", "item": "none", "quantity": 1}, "mock", latency)
+
 	var say: String = REPLIES[_counter % REPLIES.size()]
 	_counter += 1
 	var actions: Array = []

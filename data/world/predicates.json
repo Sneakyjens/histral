@@ -1,7 +1,7 @@
 {
 	"cheats_customers": {
 		"severity": 2,
-		"keywords": ["cheat", "rig\\b", "rigs\\b", "rigged", "rigging", "short weight", "short-weight", "short chang", "short-chang", "false weight", "false scale", "crooked", "tamper", "overcharg", "swindl", "dishonest"],
+		"keywords": ["cheat", "rig\\b", "rigs\\b", "rigged", "rigging", "short weight", "short-weight", "short chang", "short-chang", "false weight", "false scale", "crooked", "tamper", "overcharg", "swindl", "dishonest", "scam", "defraud", "fraud", "con ?m[ae]n\\b", "conned", "ripp?(?:s|ed|ing)? \\w+ off", "ripp?(?:s|ed|ing)? off"],
 		"hint": "someone cheats, swindles, overcharges, short-changes or is dishonest in trade",
 		"text": "{subject} cheats customers on the scales",
 		"negated_text": "{subject} does not cheat anyone",

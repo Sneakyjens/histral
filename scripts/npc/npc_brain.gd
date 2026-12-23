@@ -20,6 +20,7 @@ var attitude := "You have no strong feelings about the player yet."
 var past_talk := ""  # frühere Gespräche (NpcView.past_talk_text)
 
 var topic := ""
+var review := Callable()  # zusätzliche Prüfung des Satzes: "" = gut, sonst Hinweis für den zweiten Versuch
 var _history: Array = []  # [{"role": "user"|"assistant", "content": "..."}]
 var _schema: Dictionary = {}
 
@@ -76,6 +77,11 @@ func ask(text_gen: TextGen, player_message: String) -> Dictionary:
 			continue
 		if player_name.is_empty() and _mistaken_identity(verdict.say):
 			request.system_prompt += "\nTry again without addressing the visitor by a villager's name."
+			continue
+		var objection: String = str(review.call(verdict["say"])) if review.is_valid() else ""
+		if not objection.is_empty():
+			print("NpcBrain[%s]: attempt %d rejected: %s" % [npc_name, attempts, objection])
+			request.system_prompt += "\nTry again. " + objection
 			continue
 		for problem in verdict["problems"]:
 			print("NpcBrain[%s]: dropped action: %s" % [npc_name, problem])

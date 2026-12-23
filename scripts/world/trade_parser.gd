@@ -7,13 +7,13 @@ const NUMBER_WORDS := {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 
 
 # Verb und Ware müssen zusammengehören. Bei unklarer Menge oder mehreren
 # Artikeln ändert das Gespräch den Beutel nicht.
-const POLITE := "^(?:please |yes |okay |ok |hey |thanks |dear |mira |bram |elda )*"
-const REQUEST := "(?:(?:can|could|may|shall) (?:i|we) |(?:can|could|would) you |(?:i|we) (?:would |d )like to |(?:i|we) (?:want to |wanna |will |ll )?)?(?:please )?(buy|purchase|sell|give|gift|present|take|grab) "
+const POLITE := "^(?:please |then |yes |okay |ok |hey |thanks |dear |mira |bram |elda )*"
+const REQUEST := "(?:(?:can|could|may|shall) (?:i|we) |(?:can|could|would) you |(?:i|we) (?:would |d )(?:like|love) to |(?:i|we) (?:want to |wanna |will |ll )?)?(?:please )?(buy|purchase|sell|give|gift|present|take|grab) "
 const ORDER := "(?:(?:i|we) (?:want|need|wanna|would like|d like|ll have)|(?:can|could|may) (?:i|we) (?:please )?(?:get|have)|let me (?:get|have)) "
 const QUESTION := "^(?:how much(?: for| is| are)?|do you sell|do you have|what s the price of|what is the price of) "
-const COUNT := "(?:(a couple of|a dozen|a|an|some|the|one|two|three|four|five|six|seven|eight|nine|ten|\\d+) )?"
+const COUNT := "(?:(a couple of|a dozen|a|an|some|any|my|your|this|the|one|two|three|four|five|six|seven|eight|nine|ten|\\d+) )?"
 const PRODUCT := "(?:(?:balls?|bundles?|loaves|loaf|sacks?) of )?(?:smoked |iron |leather )?([a-z]+)"
-const ENDING := "(?: please| thanks| from you| to you| as a gift| for me| cheaper| for a discount| at a discount)*$"
+const ENDING := "(?: please| pls| thanks| from you| to you| as a gift| for me| cheaper| for a discount| at a discount)*$"
 
 
 static func declined(words: PackedStringArray) -> bool:
@@ -46,6 +46,9 @@ static func parse(content: WorldContent, message: String) -> Dictionary:
 		if order == null:
 			return {}
 		phrase = phrase.substr(order.get_end())
+	# "Take my bread" ist kein Kauf. Was gemeint ist, deutet TradeIntent.
+	if deal == "buy" and (phrase.begins_with("my ") or phrase.begins_with("this ")):
+		return {}
 	return _product(content, phrase, deal)
 
 
@@ -70,7 +73,7 @@ static func _product(content: WorldContent, phrase: String, deal: String) -> Dic
 	elif count == "a dozen":
 		quantity = 12
 	for item: String in content.items["items"]:
-		if order.get_string(2) in content.items["items"][item]["words"]:
+		if order.get_string(2) in content.items["items"][item]["words"] or order.get_string(2).trim_suffix("s") in content.items["items"][item]["words"]:
 			var haggle := deal == "buy" and (phrase.contains("cheaper") or phrase.contains("discount"))
 			return {"deal": deal, "item": item, "quantity": quantity, "haggle": haggle}
 	return {}

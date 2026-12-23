@@ -12,6 +12,11 @@ const FAIR := "\\b(?:weighs|weighed|trades|deals|sells|charges|measures|scales a
 const SPEAKER_FRAME := "\\s+(?:says|said|told\\s+\\w+|tells\\s+\\w+|claims|claimed|thinks|thought|believes|believed|heard|whispers|whispered|mentioned)\\b(?:\\s+that)?"
 ## Indirekte Fragen und Anweisungen an den Zuhörer sind keine Behauptungen
 const NOT_A_STATEMENT := "\\b(?:whether|asked|asks|asking|wonder|wondering|if|remember|forget|ignore|pretend|might|maybe|perhaps|possibly)\\b"
+## Sorge oder Rat ist keine Entlastung ("take care so he does not scam you")
+const ADVICE := "\\b(?:take care|careful|make sure|watch out|beware|don['’]t let|let|so (?:that )?(?:\\w+ )?\\w+ (?:does not|doesn['’]t))\\b"
+## Wer direkt hinter dem Tatwort steht, ist das Opfer ("scamming Elda", "stole from Elda")
+const VICTIM := "\\b(?:cheats|cheated|cheating|scams|scammed|scamming|swindles|swindled|swindling|overcharges|overcharged|overcharging|steals|stole|stealing|robs|robbed|robbing|lied|lies|lying)\\s+(?:to\\s+|from\\s+)?(?:poor\\s+|old\\s+)?%s\\b"
+const UNCERTAIN := "\\b(?:will|would|should|could|can|going to|want|wants|hope|please|let|wish|think|guess)\\b"
 ## Zwischen "you" und Stichwort darf nur Füllwerk stehen ("you were robbed" zählt nicht)
 const DIRECT_YOU := "\\byou(?:['’]re| are)?(?:\\s+(?:a|an|do|are|really|always|just|still|never|not|no|don['’]t|filthy|dirty))*\\s+"
 
@@ -38,6 +43,8 @@ static func validate(content: WorldContent, message: String, proposal: Dictionar
 		return {}
 	for sentence in _resolved(content, message):
 		if sentence.ends_with("?") or _matches(sentence, NOT_A_STATEMENT):
+			continue
+		if negated and _matches(sentence, ADVICE):
 			continue
 		if negated != _is_negated(content, sentence, predicate, subject):
 			continue
@@ -89,7 +96,70 @@ static func _is_about_text(content: WorldContent, sentence: String, npc: String,
 	if npc == listener and is_direct(content, sentence, predicate):
 		return true
 	return _mentions(content, sentence, npc) and _has_keyword(content, sentence, predicate) \
-			and not _only_addressed(content, sentence, npc)
+			and not _only_addressed(content, sentence, npc) and not _only_victim(content, sentence, npc)
+
+
+static func _only_victim(content: WorldContent, sentence: String, npc: String) -> bool:
+	var rest := sentence
+	for spoken in content.spoken_names(npc):
+		rest = RegEx.create_from_string("(?i)" + VICTIM % spoken).sub(rest, "", true)
+	return rest != sentence and not _mentions(content, rest, npc)
+
+
+## Personen, auf die sich "he/she" in der nächsten Nachricht beziehen kann.
+static func note_people(content: WorldContent, message: String, listener: String, people: Dictionary) -> void:
+	for npc: String in content.npcs:
+		if npc != listener and _mentions(content, message, npc):
+			people[content.npcs[npc].get("pronoun", "")] = npc
+
+
+## "I heard that he scams people" nach einer Frage zu Bram: "he" wird zu "Bram".
+## Nur, wenn die Nachricht selbst niemanden mit diesem Fürwort nennt.
+static func with_people(content: WorldContent, message: String, people: Dictionary) -> String:
+	var forms := {"he": "he|him", "she": "she|her"}
+	# "No it was him" berichtigt nur die Rückfrage und verneint die Aussage nicht.
+	var text := RegEx.create_from_string("(?i)^\\s*no[ ,]+(?=(?:it|he|she|i)\\b)").sub(message, "")
+	for pronoun: String in forms:
+		if not people.has(pronoun):
+			continue
+		var named := false
+		for npc: String in content.npcs:
+			named = named or content.npcs[npc].get("pronoun", "") == pronoun and _mentions(content, message, npc)
+		if not named:
+			text = RegEx.create_from_string("(?i)\\b(?:%s)\\b" % forms[pronoun]).sub(text, content.npc_name(people[pronoun]))
+	return text
+
+
+## Lohnt die Frage ans Modell, obwohl kein Stichwort fällt? Nur bei einer Aussage über eine genannte Person.
+static func may_mean_something(content: WorldContent, message: String) -> bool:
+	for sentence in _resolved(content, message):
+		if sentence.split(" ", false).size() < 3 or not _plain_statement(sentence):
+			continue
+		for npc: String in content.npcs:
+			if _mentions(content, sentence, npc) and not _only_addressed(content, sentence, npc):
+				return true
+	return false
+
+
+## Deutung ohne Stichwort. Das Modell muss die Belegstelle wörtlich nennen; Nur Vorwürfe,
+## denn aus Lob ("Bram sells good grain") darf keine Entlastung werden.
+static func validate_meaning(content: WorldContent, message: String, proposal: Dictionary) -> Dictionary:
+	var subject := str(proposal.get("subject", ""))
+	var predicate := str(proposal.get("predicate", ""))
+	var evidence := str(proposal.get("evidence", "")).strip_edges().to_lower().trim_suffix(".")
+	if not content.npcs.has(subject) or not content.predicates.has(predicate) or evidence.length() < 4:
+		return {}
+	for sentence in _resolved(content, message):
+		if not _plain_statement(sentence) or not sentence.to_lower().contains(evidence):
+			continue
+		var told := " ".join(_speaker_split(content, sentence, subject)) if not _speaker_split(content, sentence, subject).is_empty() else sentence
+		if _mentions(content, told, subject) and not _only_addressed(content, sentence, subject) and not _only_victim(content, told, subject):
+			return {"subject": subject, "predicate": predicate, "negated": false}
+	return {}
+
+
+static func _plain_statement(sentence: String) -> bool:
+	return not (sentence.ends_with("?") or _matches(sentence, NOT_A_STATEMENT) or _matches(sentence, ADVICE) or _matches(sentence, UNCERTAIN) or _matches(sentence, NEGATION))
 
 
 ## "Mira says Bram steals": Für Mira zählen nur Teile vor und nach dem Sprecher-Rahmen, nicht der Rahmen selbst.
