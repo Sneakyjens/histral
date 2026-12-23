@@ -4,7 +4,7 @@ Das Tal läuft auf einem Rechner, auf dem niemand mitspielt. Wer geht, findet se
 
 ## Ausprobieren auf einem PC
 
-1. Im Projektordner starten: `godot_console --headless --path . res://scenes/main3d.tscn -- server report=60`. Zusätze: `port=7777`, `max=16`, `world=valley`, `ai=off`. Bereit ist er bei „valley open on port 7777“.
+1. Im Projektordner starten: `godot_console --headless --path . res://scenes/main3d.tscn -- server report=60`. Zusätze: `port=7777`, `max=16` (bis 32 mit Bots geprüft), `world=valley`, `ai=off`. Bereit ist er bei „valley open on port 7777“.
 2. Spiel in Godot starten (F5), **Join a game**, Adresse `127.0.0.1`.
 3. Ein paar Schritte gehen, mit Elda reden, etwas kaufen. Dann über **Esc** ins Hauptmenü und wieder beitreten: gleicher Ort, gleicher Beutel, Elda kennt dich noch.
 4. Server mit Strg+C beenden und neu starten. Auch danach ist alles da. Gespeichert wird alle 5 Sekunden, so viel kann höchstens fehlen.
@@ -16,6 +16,18 @@ Zwei Spieler auf einem PC teilen sich den Charakterschlüssel. Das zweite Fenste
 - **Enter** öffnet das Feld. Ohne Zusatz hören dich Spieler im Umkreis von 25 Metern.
 - `/v Text` geht an das ganze Tal, `/who` zeigt die Anwesenden.
 - `/mute Name` und `/unmute Name` gelten nur für dich und bleiben gespeichert.
+
+## Tauschen
+
+- Nah an jemandem **T** drücken oder `/trade Name` schreiben. Der andere antwortet mit **Y** oder **N**.
+- Beide legen Münzen und Waren hinein. Gebucht wird erst, wenn beide demselben Stand zustimmen. Ändert einer etwas, gelten beide Zusagen nicht mehr.
+- **Esc**, Weglaufen oder ein Verbindungsabbruch beenden den Tausch. Alles bleibt bei seinem Besitzer.
+
+## Gruppe
+
+- **G** oder `/invite Name` lädt ein, höchstens fünf Personen. Oben links stehen Leben und Entfernung, auf der Karte die Orte.
+- `/g Text` hört nur die Gruppe, egal wie weit weg. `/leave` verlässt sie, `/remove Name` darf nur, wer sie führt.
+- Wer die Verbindung verliert, behält seinen Platz fünf Minuten. Nach einem Neustart des Servers gibt es die Gruppe nicht mehr.
 
 ## Dein Charakter
 
@@ -36,5 +48,5 @@ Zwei Spieler auf einem PC teilen sich den Charakterschlüssel. Das zweite Fenste
 
 ## Prüfen
 
-- `node tools/test_server.cjs`: 16 Bots, Schummelversuche, harter Abbruch, Neustart, rund eine Minute.
+- `node tools/test_server.cjs`: 16 Bots, Schummelversuche, Tausch und Gruppe, harter Abbruch, Neustart, rund eine Minute. `bots=32` prüft ein volles Tal.
 - `node tools/test_server.cjs ai=on bots=4`: vier Spieler reden gleichzeitig mit dem echten Modell.

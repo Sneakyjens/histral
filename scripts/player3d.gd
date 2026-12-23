@@ -119,7 +119,8 @@ func _interface_open() -> bool:
 	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
 	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
 	var chat := get_tree().get_first_node_in_group("chat_panel") as ChatPanel
-	return (chat != null and chat.is_typing()) or (box != null and box.is_open) or (journal != null and journal.visible) or (pause != null and pause.is_open())
+	var barter := get_tree().get_first_node_in_group("barter_panel") as BarterPanel
+	return (barter != null and barter.is_open()) or (chat != null and chat.is_typing()) or (box != null and box.is_open) or (journal != null and journal.visible) or (pause != null and pause.is_open())
 
 
 func _input(event: InputEvent) -> void:

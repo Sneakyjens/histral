@@ -129,6 +129,8 @@ func _play() -> void:
 	await _privacy(bots)
 	await _cheat(bots)
 	await _chatter(bots)
+	await _deal(bots)
+	await _together(bots)
 	await _load(bots)
 	# Für die zweite Phase: Ort und Beutel festhalten
 	var id: String = first.net.welcome["id"]
@@ -249,6 +251,106 @@ func _chatter(bots: Array[Bot]) -> void:
 	var heard := func(bot: Bot, text: String) -> bool: return bot.net.chat.lines.any(func(l: Dictionary) -> bool: return l["text"] == text and l["name"] == "Bot 6")
 	_check("the valley hears a call", await _until(func() -> bool: return heard.call(far, "Hello valley") and heard.call(close, "Hello valley"), 4.0))
 	_check("only neighbours hear a quiet word", heard.call(close, "Is anyone here?") and not heard.call(far, "Is anyone here?"))
+
+
+## Taschen beider zusammen: bei jedem Tausch und jedem Abbruch gleich
+func _goods(bots: Array) -> Dictionary:
+	var sum := {"coins": 0}
+	for bot: Bot in bots:
+		var bag: Dictionary = bot.net.world["inventory"].get(bot.net.welcome["id"], {"coins": 10, "items": {}})
+		sum["coins"] += int(bag["coins"])
+		for item: String in bag["items"]:
+			sum[item] = int(sum.get(item, 0)) + int(bag["items"][item])
+	return sum
+
+
+func _coins(bot: Bot) -> int:
+	return _goods([bot])["coins"]
+
+
+func _open_trade(a: Bot, b: Bot) -> bool:
+	a.net.social.request("ask", {"kind": "trade", "to": b.net.welcome["id"]})
+	if not await _until(func() -> bool: return not b.net.social.ask.is_empty(), 3.0):
+		return false
+	b.net.social.request("answer", {"yes": true})
+	return await _until(func() -> bool: return not a.net.social.barter.is_empty() and not b.net.social.barter.is_empty(), 3.0)
+
+
+func _put(bot: Bot, other: Bot, coins: int) -> void:
+	bot.net.social.request("offer", {"offer": {"coins": coins, "items": {}}})
+	await _until(func() -> bool: return other.net.social.barter.get("theirs", {}).get("coins", -1) == coins, 3.0)
+
+
+func _deal(bots: Array[Bot]) -> void:
+	var a := bots[9]
+	var b := bots[10]
+	var far := bots[8]
+	a.sync.send(a.pos)
+	b.sync.send(b.pos)
+	await get_tree().create_timer(0.3).timeout
+	far.net.social.request("ask", {"kind": "trade", "to": a.net.welcome["id"]})
+	await get_tree().create_timer(0.5).timeout
+	_check("no trade across the valley", a.net.social.ask.is_empty())
+	var before := _goods([a, b])
+	_check("two players open a trade", await _open_trade(a, b))
+	await _put(a, b, 4)
+	await _put(b, a, 1)
+	await get_tree().create_timer(1.2).timeout
+	var seen: int = b.net.social.barter["rev"]
+	a.net.social.request("agree", {"rev": seen})
+	await _until(func() -> bool: return b.net.social.barter["they_agree"], 3.0)
+	# Betrug: Angebot senken und im selben Augenblick auf die alte Zusage hoffen
+	a.net.social.request("offer", {"offer": {"coins": 0, "items": {}}})
+	b.net.social.request("agree", {"rev": seen})
+	await get_tree().create_timer(1.5).timeout
+	_check("a last moment switch does not go through", _coins(a) == 10 and _coins(b) == 10 and not b.net.social.barter.get("i_agree", true))
+	await _put(a, b, 4)
+	await get_tree().create_timer(1.2).timeout
+	for bot: Bot in [a, b]:
+		bot.net.social.request("agree", {"rev": bot.net.social.barter["rev"]})
+	_check("an honest trade is booked", await _until(func() -> bool: return _coins(a) == 7 and _coins(b) == 13, 4.0) and a.net.social.barter.is_empty())
+	_check("nothing appears or vanishes", _goods([a, b]) == before)
+	for junk: Variant in [null, [], "x", -3, 1e20, {"coins": "9"}]:
+		for action in ["ask", "answer", "offer", "agree", "stop", "remove", "nonsense"]:
+			a.net.social.request(action, {"kind": junk, "to": junk, "yes": junk, "offer": junk, "rev": junk, "id": junk})
+			await get_tree().create_timer(0.11).timeout
+	_check("junk requests change nothing", _goods([a, b]) == before and a.net.social.barter.is_empty())
+	# Weglaufen und Trennen mitten im Tausch
+	_check("a second trade opens", await _open_trade(a, b))
+	await _put(a, b, 7)
+	var spot := a.pos
+	await _walk(a, a.pos + Vector3(-13, 0, 0))
+	_check("walking off ends the trade", await _until(func() -> bool: return b.net.social.barter.is_empty(), 3.0))
+	await _walk(a, spot)
+	await get_tree().create_timer(1.0).timeout
+	_check("a third trade opens", await _open_trade(a, b))
+	await _put(a, b, 7)
+	_quit_bot(a)
+	_check("a lost connection ends the trade", await _until(func() -> bool: return b.net.social.barter.is_empty(), 12.0))
+	bots[9] = await _enter("Bot 9", "bot9")
+	_check("both still own what is theirs", _coins(bots[9]) == 7 and _coins(b) == 13)
+
+
+func _together(bots: Array[Bot]) -> void:
+	var a := bots[11]
+	var b := bots[12]
+	var far := bots[8]
+	for other: Bot in [b, far]:
+		a.net.social.request("ask", {"kind": "party", "to": other.net.welcome["id"]})
+		await _until(func() -> bool: return not other.net.social.ask.is_empty(), 3.0)
+		other.net.social.request("answer", {"yes": true})
+		await _until(func() -> bool: return other.net.social.party.size() > 1, 3.0)
+	_check("three form a group", await _until(func() -> bool: return a.net.social.party.size() == 3 and far.net.social.party.size() == 3, 3.0))
+	var entry: Array = a.net.social.party.filter(func(m: Dictionary) -> bool: return m["id"] == far.net.welcome["id"])
+	_check("friends are found beyond sight", entry.size() == 1 and entry[0]["pos"].distance_to(far.pos) < 1.0 and int(entry[0].get("hp", 0)) > 0)
+	a.net.chat.submit("/g Meet at the well")
+	var heard := func(bot: Bot) -> bool: return bot.net.chat.lines.any(func(l: Dictionary) -> bool: return l["text"] == "Meet at the well")
+	_check("group chat reaches the group only", await _until(func() -> bool: return heard.call(far) and heard.call(b), 3.0) and not heard.call(bots[13]))
+	b.net.social.request("remove", {"id": far.net.welcome["id"]})
+	await get_tree().create_timer(0.5).timeout
+	_check("only the leader removes", far.net.social.party.size() == 3)
+	b.net.social.request("leave")
+	_check("leaving works", await _until(func() -> bool: return b.net.social.party.is_empty() and a.net.social.party.size() == 2, 3.0))
 
 
 func _load(bots: Array[Bot]) -> void:

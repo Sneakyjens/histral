@@ -35,7 +35,8 @@ func _dress() -> void:
 	if player != null and player.has_method("figure"):
 		player.figure().dress_traveller(Net.local_player_id())
 	for peer in _remote:
-		_remote[peer].figure().dress_traveller(Net.player_id_of(peer))
+		if _remote[peer].figure() != null:
+			_remote[peer].figure().dress_traveller(Net.player_id_of(peer))
 
 
 ## Der Server setzt jemanden um (Beitritt, Aufwachen im Dorf).
@@ -83,6 +84,7 @@ func _rpc_pose(pos: Vector3, yaw: float, moving: bool, focus: String) -> void:
 	if Net.dedicated and not _guard.accept(peer_id, pos, Time.get_ticks_msec()):
 		if Time.get_ticks_msec() - int(_corrected.get(peer_id, -10000)) > CORRECT_MSEC:
 			_corrected[peer_id] = Time.get_ticks_msec()
+			print("Net: pulled back %s: %s" % [Net.players[peer_id]["name"], _guard.last_reason])
 			_rpc_correct.rpc_id(peer_id, _guard.position_of(peer_id))
 		return
 	_show(peer_id, pos, yaw, moving)
@@ -172,7 +174,8 @@ func _show(peer_id: int, pos: Vector3, yaw: float, moving: bool) -> void:
 		remote.add_to_group("remote_avatar")
 		remote.position = pos
 		_remote[peer_id] = remote
-		remote.figure().dress_traveller(Net.player_id_of(peer_id))
+		if remote.figure() != null:
+			remote.figure().dress_traveller(Net.player_id_of(peer_id))
 	remote.set_player_name(str(Net.players.get(peer_id, {}).get("name", "Player")))
 	remote.set_pose(pos, yaw, moving)
 

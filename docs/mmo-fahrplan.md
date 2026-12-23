@@ -1,18 +1,18 @@
-# Histral · Fahrplan zum MMORPG
+# Histral · Fahrplan zum Online-Rollenspiel
 
 Stand 23. Dezember 2026. Vom Entwickler beauftragt. Dieser Plan legt ab jetzt die Reihenfolge fest. [Studio-Plan](studio-plan.md) und [lebendige Welt](lebendige-welt.md) bleiben Maßstab für Qualität und Ton.
 
-## Was Histral als MMORPG sein soll
+## Was Histral online sein soll
 
-**Eine kleine Region, die dauerhaft läuft und sich an jeden erinnert.** Viele kleine Täler mit je einer eigenen Geschichte, nicht eine Karte für Tausende. Was ein Spieler sagt oder tut, erreicht andere Spieler über die Bewohner. Das unterscheidet Histral von großen MMORPGs, die mehr Inhalt haben.
+**Abgegrenzte Täler, die dauerhaft laufen und sich an jeden erinnern.** Jedes Tal ist ein eigener Raum mit eigener Geschichte und festem Kreis an Spielern, nicht eine Karte für Tausende (Vorschlag des Entwicklers vom 23.12.2026). Was ein Spieler sagt oder tut, erreicht andere Spieler über die Bewohner. Das unterscheidet Histral von großen MMORPGs, die mehr Inhalt haben.
 
 | Ziel | Wert | Warum |
 |---|---|---|
-| Spieler gleichzeitig je Tal | zuerst 16, später 50 | Ein Tal bleibt überschaubar, und Taten fallen auf |
-| Täler je Region | zuerst 1, später mehrere verbundene | Wachstum durch mehr Täler statt durch vollere |
-| Dauer der Welt | läuft weiter, wenn niemand da ist | Ohne das ist es Koop, kein MMORPG |
+| Spieler gleichzeitig je Tal | 16, höchstens 32 | Man kennt sich, Taten fallen auf, und die KI kommt mit |
+| Weitere Spieler | eigenes Tal mit eigenem Spielstand | Wachstum durch mehr Täler statt durch vollere. Täler sind nicht verbunden, Charaktere bleiben in ihrem Tal |
+| Dauer der Welt | läuft weiter, wenn niemand da ist | Ohne das ist es gewöhnliches Koop |
 
-Nicht geplant sind tausend Spieler am selben Ort, Echtgeldhandel und zufällig erzeugte Füllaufträge.
+Nicht geplant sind tausend Spieler am selben Ort, eine zusammenhängende Welt über mehrere Server, Echtgeldhandel und zufällig erzeugte Füllaufträge.
 
 ## Stufen
 
@@ -24,9 +24,9 @@ Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit
 | **M2 · Viele Spieler** | Nur Änderungen übertragen. Nur Spieler in der Nähe senden. Der Server prüft Bewegung und Reichweite. Private Daten bleiben privat. | 16 Bots, Datenmenge je Spieler gemessen, Schummelversuche scheitern |
 | **M3 · Miteinander** | Chat in der Nähe und im Tal, Stummschalten, Gruppen, sicherer Tausch, Freundesliste. | Zwei Fremde finden sich, verabreden sich und tauschen ohne Betrugslücke |
 | **M4 · Charakter** | Fertigkeiten wachsen durch Tun: Backen, Weben, Kämpfen, Heilen, Erkunden. Ruf je Dorf. Keine Klassenwahl am Anfang. | Zwei Charaktere sind nach zwei Stunden spürbar verschieden |
-| **M5 · Mehr Welt** | Zweites Dorf mit eigenen Bewohnern, Weg dazwischen, Gerüchte wandern zwischen den Dörfern. Gemeinsame Vorhaben wie Brücke und Kornspeicher. | Eine Lüge aus Dorf 1 hat eine Folge in Dorf 2 |
+| **M5 · Mehr Welt** | Zweites Dorf im selben Tal mit eigenen Bewohnern, Weg dazwischen, Gerüchte wandern zwischen den Dörfern. Gemeinsame Vorhaben wie Brücke und Kornspeicher. | Eine Lüge aus Dorf 1 hat eine Folge in Dorf 2 |
 | **M6 · Gemeinsame Gefahren** | Gegner mit Rudelverhalten, Orte für Gruppen, Rollen aus Fertigkeiten und Ausrüstung. | Eine Gruppe schafft, was allein nicht geht |
-| **M7 · KI für viele** | Warteschlange mit Vorrang, mehrere Gespräche gleichzeitig, Grenzen je Spieler, Kosten je Spielstunde. | 16 Spieler, höchstens 4 gleichzeitig im Gespräch, Antwort im Median unter 2 s |
+| **M7 · KI für viele** | Warteschlange mit Vorrang, mehrere Gespräche gleichzeitig, Grenzen je Spieler, Kosten je Spielstunde. | 16 Spieler, 4 gleichzeitig im Gespräch, Antwort im Median unter 2 s |
 | **M8 · Betrieb** | Verschlüsselte Verbindung, Meldungen und Sperren, Datenschutz, Patchen, Überwachung, Linux-Server. | Einwöchiger geschlossener Test ohne Datenverlust |
 | **M9 · Veröffentlichung** | Geschlossene Beta, dann Early Access. | Entscheidung nach echten Zahlen aus M8 |
 
@@ -35,11 +35,11 @@ Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit
 | Stufe | Stand 23.12.2026 |
 |---|---|
 | M1 | Gebaut. Abnahme mit Bots bestanden: Server hart beendet, neu gestartet, Charakter am selben Ort, Elda erinnert sich |
-| M2 | Gebaut. 16 Bots auf einem PC: 4,5 KB/s je Spieler, Rechenzeit des Servers je Schritt unter 5 ms ohne KI. Mit echten Rechnern und Leitungen nicht geprüft |
-| M3 | Chat und Stummschalten gebaut. Offen: Tausch mit Bestätigung, Gruppen, Freundesliste |
+| M2 | Gebaut. 16 Bots auf einem PC: 4,5 KB/s je Spieler, Rechenzeit des Servers je Schritt unter 5 ms ohne KI. 32 Bots: 9,5 KB/s je Spieler, längster Aussetzer 32 ms. Mit echten Rechnern und Leitungen nicht geprüft |
+| M3 | Chat, Stummschalten, sicherer Tausch und Gruppen bis 5 gebaut, Betrugsversuche der Bots scheitern. Offen: Freundesliste, Abnahme mit zwei echten Personen |
 | M7 | Nur gemessen: 4 Spieler reden gleichzeitig mit Elda, Median 2,3 s, längstens 4,3 s. Ziel verfehlt, weil das Modell alle nacheinander bedient |
 
-**Als Nächstes:** sicherer Tausch und Gruppen (M3), danach Fertigkeiten (M4). Anleitung zum Server: [server.md](server.md).
+**Als Nächstes:** Fertigkeiten durch Tun (M4). Die Freundesliste folgt, wenn es mehr als ein Tal zur Auswahl gibt. Anleitung zum Server: [server.md](server.md).
 
 ## Regeln, die auf dem ganzen Weg gelten
 
@@ -61,6 +61,6 @@ Das kann keine KI übernehmen, und ohne diese Punkte endet der Weg vor M8:
 
 ## Größte Risiken
 
-- **KI-Last:** Eine Grafikkarte führt nur wenige Gespräche zugleich. Deshalb kleine Täler und M7 vor jeder Öffnung.
+- **KI-Last:** Eine Grafikkarte führt nur wenige Gespräche zugleich. Deshalb kleine Täler und M7 vor jeder Öffnung. 32 Spieler sind für die KI nicht gemessen.
 - **Sprache:** Freier Text zwischen Fremden braucht Moderation. Deshalb kein öffentlicher Server vor M8.
 - **Umfang:** Jede Stufe ist für ein Ein-Personen-Projekt groß. Fällt eine Abnahme durch, wird nachgebessert und nicht weitergebaut.

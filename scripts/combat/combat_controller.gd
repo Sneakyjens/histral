@@ -31,6 +31,7 @@ var _speakers: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
+	add_to_group("combat_controller")
 	_config = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
 	_max_hp = int(_config["player"]["max_hp"])
 	_my_hp = _max_hp

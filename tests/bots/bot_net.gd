@@ -8,6 +8,8 @@ var replies: Array[Dictionary] = []
 func _ready() -> void:
 	chat.name = "Chat"
 	add_child(chat)
+	social.name = "Social"
+	add_child(social)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.server_disconnected.connect(func() -> void: role = Role.OFFLINE)
 	refused.connect(func(reason: String) -> void: reasons.append(reason))

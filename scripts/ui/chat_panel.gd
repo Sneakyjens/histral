@@ -27,7 +27,7 @@ func _ready() -> void:
 	_log.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	add_child(_log)
 	_field.max_length = Chat.MAX_TEXT
-	_field.placeholder_text = "Say something nearby, or /v for the whole valley"
+	_field.placeholder_text = "Say something nearby, /v for the valley, /g for your group"
 	_field.visible = false
 	_field.keep_editing_on_text_submit = false
 	add_child(_field)
@@ -97,8 +97,8 @@ func _show_lines() -> void:
 			_log.add_text(line["text"])
 			_log.pop()
 			continue
-		_log.push_color(UiTheme.AMBER if line["channel"] == "say" else Color(0.62, 0.78, 0.72))
-		_log.add_text(line["name"] + (": " if line["channel"] == "say" else " (valley): "))
+		_log.push_color({"say": UiTheme.AMBER, "group": Color(0.63, 0.74, 0.9)}.get(line["channel"], Color(0.62, 0.78, 0.72)))
+		_log.add_text(line["name"] + {"say": ": ", "group": " (group): "}.get(line["channel"], " (valley): "))
 		_log.pop()
 		_log.push_color(UiTheme.PAPER)
 		_log.add_text(line["text"])

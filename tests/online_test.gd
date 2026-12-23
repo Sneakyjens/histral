@@ -22,6 +22,8 @@ func _ready() -> void:
 	_chat()
 	_names()
 	_roster()
+	_barter()
+	_party()
 	print("RESULT: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -178,6 +180,50 @@ func _chat() -> void:
 	Net.chat._add("say", A, "Anna", "hello")
 	_check("muted characters stay silent", Net.chat.lines.size() == before + 1)
 	Net.chat._muted.clear()
+
+
+func _barter() -> void:
+	var s := World.state
+	var c := World.content
+	s.inventory[A] = {"coins": 7, "items": {"bread": 3}}
+	s.inventory[B] = {"coins": 10, "items": {"fish": 2, "iron_sword": 1}}
+	var desk := BarterDesk.new()
+	_check("a trade opens for two", desk.open(A, B, 0) and not desk.open(A, "c_third", 0) and not desk.open(B, B, 0))
+	_check("an empty trade cannot be agreed", desk.agree(A, 0, 5000).is_empty())
+	_check("offers need the goods", desk.offer(s, c, A, {"coins": 2, "items": {"bread": 2}}, 5000) and not desk.offer(s, c, A, {"coins": 8, "items": {}}, 5000) and not desk.offer(s, c, A, {"coins": 0, "items": {"fish": 1}}, 5000))
+	var nonsense := [null, [], {}, {"coins": -1, "items": {}}, {"coins": 1.5, "items": {}}, {"coins": 0, "items": {"bread": -2}}, {"coins": 0, "items": {"bread": "2"}}, {"coins": 0, "items": {7: 1}}, {"coins": 0, "items": {"gold": 1}}]
+	_check("nonsense offers are refused", nonsense.all(func(raw: Variant) -> bool: return not desk.offer(s, c, A, raw, 5000)))
+	desk.offer(s, c, B, {"coins": 0, "items": {"iron_sword": 1}}, 6000)
+	var rev: int = desk.view(A)["rev"]
+	_check("no agreeing in the first moment", desk.agree(A, rev, 6500).is_empty())
+	_check("one side agrees", desk.agree(A, rev, 7100) == "wait" and desk.view(B)["they_agree"])
+	desk.offer(s, c, B, {"coins": 0, "items": {"fish": 1}}, 7200)  # Schwert gegen Fisch tauschen
+	_check("a late switch cancels the agreement", not desk.view(A)["i_agree"] and desk.agree(B, desk.view(B)["rev"], 8300) == "wait")
+	_check("agreeing to the old version does nothing", desk.agree(A, rev, 8400).is_empty())
+	_check("agreeing to the new one settles", desk.agree(A, desk.view(A)["rev"], 8400) == "done")
+	var done := World.swap(A, B, desk.offer_of(A), desk.offer_of(B))
+	_check("everything moves at once", done["ok"] and s.inventory[A] == {"coins": 5, "items": {"bread": 1, "fish": 1}} and s.inventory[B] == {"coins": 12, "items": {"fish": 1, "iron_sword": 1, "bread": 2}})
+	var before := JSON.stringify(s.inventory)
+	_check("a missing item stops the whole swap", not World.swap(A, B, {"coins": 1, "items": {"bread": 2}}, {"coins": 1, "items": {}})["ok"] and JSON.stringify(s.inventory) == before)
+	_check("others do not learn of the trade", not JSON.stringify(StateSync.split(s.to_dict(), ["c_third"], true)["common"]["events"]).contains("barter"))
+	desk.close(B)
+	_check("closing frees both", not desk.busy(A) and not desk.busy(B))
+
+
+func _party() -> void:
+	var book := PartyBook.new()
+	_check("two make a group", book.add("a", "b") and book.leader("b") == "a" and book.same("a", "b"))
+	_check("only the leader invites", not book.add("b", "c") and book.add("a", "c"))
+	_check("nobody is in two groups", book.add("x", "y") and not book.add("a", "y"))
+	book.add("a", "d")
+	book.add("a", "e")
+	_check("a group has a limit", not book.add("a", "f") and book.members("a").size() == PartyBook.MAX_MEMBERS)
+	book.set_away("a", true, 1000)
+	_check("a missing leader hands over", book.leader("a") == "b" and book.members("b").size() == 5)
+	_check("a place is held for a while", book.expired(2000).is_empty() and book.expired(1001 + PartyBook.HOLD_MSEC) == (["a"] as Array[String]))
+	book.set_away("a", false, 0)
+	_check("coming back keeps the place", book.expired(9999999).is_empty())
+	_check("one person alone is no group", book.remove("x").size() == 2 and book.members("y").is_empty())
 
 
 func _names() -> void:

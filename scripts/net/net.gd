@@ -18,7 +18,7 @@ signal work_reply(station: String, line: String)
 enum Role { OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
-const PROTOCOL := 2  # bei jeder Änderung an RPCs erhöhen
+const PROTOCOL := 3  # bei jeder Änderung an RPCs erhöhen
 const LOGIN_SECONDS := 10.0
 const SYNC_INTERVAL_MSEC := 100
 const SERVER_SYNC_INTERVAL_MSEC := 250
@@ -37,6 +37,7 @@ var default_spawn := Vector3.ZERO
 var sent_bytes := 0  # Weltzustand und Posen, für Lastmessungen
 var received_bytes := 0
 var chat := Chat.new()  # /root/Net/Chat
+var social := Social.new()  # /root/Net/Social
 var _identity: PlayerIdentity
 var _synced := {}  # peer_id -> true: hat den ganzen Stand, Änderungen passen dazu
 var _guests := {}  # peer_id -> {"nonce", "pem", "name", "until"} vor der Prüfung
@@ -58,6 +59,8 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_host_left)
 	chat.name = "Chat"
 	add_child(chat)
+	social.name = "Social"
+	add_child(social)
 	World.changed.connect(func() -> void: _sync_dirty = true)
 	World.game_reset.connect(func() -> void: _sessions.clear())
 
@@ -164,6 +167,7 @@ func _reset() -> void:
 	_budget.clear()
 	_synced.clear()
 	chat.lines.clear()
+	social.reset()
 	_sync = StateSync.new()
 	_view = {"common": {}, "own": {}}
 	_sessions.clear()
@@ -287,6 +291,7 @@ func _admit(peer_id: int, id: String, wanted: String) -> void:
 	_send_state(peer_id, true, JSON.stringify(whole["common"]), JSON.stringify(whole["own"]))
 	_synced[peer_id] = true
 	chat.announce("%s entered the valley." % display)
+	social.joined(id)
 	print("Net: %s joined (%d/%d)" % [display, players.size(), max_players])
 
 
@@ -489,6 +494,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 func _part(peer_id: int) -> void:
 	player_left.emit(peer_id)  # der Kampf schreibt noch Ort und Leben auf, dafür braucht er die Kennung
 	World.character_left(player_id_of(peer_id))
+	social.left(player_id_of(peer_id))
 	var display := str(players[peer_id]["name"])
 	for npc: String in World.content.npcs:
 		_sessions.erase("%d:%s" % [peer_id, npc])

@@ -25,7 +25,9 @@ func _ready() -> void:
 	add_child(PauseMenu.new())
 	add_child(AudioDirector.new())
 	$HUD.add_child(Guide.new())
+	$HUD.add_child(SocialPanel.new())
 	$HUD.add_child(ChatPanel.new())
+	$HUD.add_child(BarterPanel.new())
 	$HUD/Hint.visible = false  # ersetzt durch Tastenleiste unten rechts
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
@@ -63,12 +65,15 @@ func _open_server() -> void:
 
 
 var _sent_before := 0
+var _frame_at := 0
+var _longest := 0  # längster Schritt seit der letzten Meldung (msec); Aussetzer spüren alle
 
 
 ## report=<Sekunden>: Last des Servers in der Konsole
 func _report_load(every: float) -> void:
 	var step := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
-	print("LOAD players=%d step_ms=%.2f out_kb_s=%.1f memory_mb=%.0f" % [Net.players.size(), step, (Net.sent_bytes - _sent_before) / 1024.0 / every, OS.get_static_memory_usage() / 1048576.0])
+	print("LOAD players=%d step_ms=%.2f out_kb_s=%.1f memory_mb=%.0f longest_ms=%d" % [Net.players.size(), step, (Net.sent_bytes - _sent_before) / 1024.0 / every, OS.get_static_memory_usage() / 1048576.0, _longest])
+	_longest = 0
 	_sent_before = Net.sent_bytes
 
 
@@ -86,6 +91,10 @@ func _add_village() -> void:
 
 
 func _process(delta: float) -> void:
+	if Net.dedicated:
+		_longest = maxi(_longest, Time.get_ticks_msec() - _frame_at)
+		_frame_at = Time.get_ticks_msec()
+		return
 	_run_time += delta
 	if _measure_seconds > 0.0 and _run_time >= _next_print:
 		_next_print += 10.0

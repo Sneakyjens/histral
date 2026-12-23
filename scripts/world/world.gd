@@ -407,6 +407,14 @@ func give(from_id: String, to_id: String, item: String, quantity: int) -> Dictio
 	return result
 
 
+## Bestätigter Tausch zweier Spieler (nur aus Social, nie direkt vom Client).
+func swap(a: String, b: String, from_a: Dictionary, from_b: Dictionary) -> Dictionary:
+	var before := state.events.size()
+	var result := TradeRules.swap(state, content, a, b, from_a, from_b)
+	_report(before)
+	return result
+
+
 ## Geschenk an einen NPC (hebt seine Wertschätzung).
 func gift(player_id: String, npc: String, item: String, quantity: int) -> Dictionary:
 	var before := state.events.size()

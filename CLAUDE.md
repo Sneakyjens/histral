@@ -4,9 +4,9 @@
 
 Gemeinsame Übergabe mit Codex in [HANDOFF.md](HANDOFF.md). Vor der Arbeit die aktuellen Einträge und den Git-Stand lesen. Eigene Befunde und Antworten dort unten ergänzen.
 
-Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
+Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles Online-Rollenspiel in dauerhaften Tälern für 16, höchstens 32 Spieler.
 - Konzept, Architektur, Risiken: [docs/konzept.md](docs/konzept.md)
-- Fahrplan zum MMORPG (gilt seit 23.12.2026, Auftrag des Entwicklers): [docs/mmo-fahrplan.md](docs/mmo-fahrplan.md), Server: [docs/server.md](docs/server.md)
+- Fahrplan zum Online-Rollenspiel (gilt seit 23.12.2026, Auftrag des Entwicklers): [docs/mmo-fahrplan.md](docs/mmo-fahrplan.md), Server: [docs/server.md](docs/server.md)
 - Früherer Fahrplan: [docs/fahrplan.md](docs/fahrplan.md)
 
 ## Rahmen

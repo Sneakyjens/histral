@@ -369,3 +369,13 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung:** Gesamtlauf 42 von 42 mit neuem `online_test`. `net_test`, `coop3d`, `coop_bakery`, `coop_herbs`, `coopfight` auf beiden Seiten ohne Fehler. `node tools/test_server.cjs` ohne Fehler: 16 Bots, 4,5 KB/s je Spieler, Fälschungen abgewiesen, Rückkehr nach hartem Abbruch. `net_test` prüft jetzt auf `c_…` statt `peer_…`, sonst keine Testannahme geändert.
 - **Echtes Modell:** vier Spieler gleichzeitig bei Elda, alle zwölf Antworten vom Modell, Median 2,3 s, längstens 4,3 s. Mikrofon und Stimmen auf dem Server nicht geprüft.
 - **Offen:** Mit echten Menschen und zwei Rechnern nicht gespielt. Verbindung unverschlüsselt, keine Sperren, daher nur unter Freunden. Wände prüft der Server nicht. Bewohner weichen auf dem Server keinem Spieler aus. `Histral-Well.exe` nicht neu gebaut, passt nicht zum neuen Protokoll.
+
+## 23.12.2026 · Vertretung: Sicherer Tausch, Gruppen und Täler bis 32 Spieler (vom Entwickler freigegeben)
+
+- **Richtung:** Der Entwickler schlägt abgegrenzte Räume mit 16 bis 32 Spielern statt eines großen MMO vor. [docs/mmo-fahrplan.md](docs/mmo-fahrplan.md) ist angepasst: 16, höchstens 32 je Tal, Täler nicht verbunden, das zweite Dorf liegt im selben Tal.
+- **Tausch:** `BarterDesk` (Regeln), `Social` (Netz), `BarterPanel` (Fenster). Jede Änderung löscht beide Zusagen, eine Zusage gilt nur für den gezeigten Stand und frühestens eine Sekunde nach der letzten Änderung. `TradeRules.swap` bucht alles oder nichts.
+- **Gruppe:** `PartyBook`, bis fünf Personen, Leben, Entfernung und Kartenpunkt, eigener Chat `/g`. Nicht gespeichert. Tasten T, G, Y, N, Befehle in [docs/server.md](docs/server.md).
+- **Netzprotokoll 3.** Speicherformat unverändert.
+- **Beim Prüfen gefunden und behoben:** Mit 32 Spielern stand der Server einmal 1,2 s still und setzte danach alle zurück, weil er für jeden Spieler eine unsichtbare Figur baute. `RemotePlayer3D` lässt sie auf dem Server weg, längster Aussetzer danach 32 ms. Das Serverprotokoll nennt jetzt `longest_ms` und den Grund jeder Rücksetzung. Tauschfenster und Frage saßen links oben statt mittig.
+- **Prüfung:** Gesamtlauf 42 von 42, fünf Koop-Paare auf beiden Seiten ohne Fehler, Servertest mit 16 und mit 32 Bots ohne Fehler (4,6 und 9,5 KB/s je Spieler). Umtausch im letzten Moment, unsinnige Angebote, Weglaufen und Abbruch mitten im Tausch ändern keinen Beutel. Bilder angesehen (`tests/screenshot_social.tscn`).
+- **Offen:** Nicht mit echten Menschen gespielt. Freundesliste fehlt. KI-Antworten bei 32 Spielern nicht gemessen. `Histral-Well.exe` nicht neu gebaut.

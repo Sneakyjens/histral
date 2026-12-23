@@ -11,7 +11,7 @@ const BURST := 5.0
 const PER_SECOND := 0.7
 const KEEP := 60
 const MUTED_PATH := "user://muted.cfg"
-const HELP := "Enter: talk nearby.  /v everyone in the valley.  /who  /mute name  /unmute name"
+const HELP := "Enter: talk nearby.  /v whole valley.  /g group.  /who  /trade name  /invite name  /remove name  /leave  /mute name  /unmute name"
 
 var lines: Array[Dictionary] = []
 var _muted := {}  # Kennung -> Name
@@ -40,6 +40,18 @@ func submit(raw: String) -> void:
 			_send("valley", rest)
 		"/say", "/s":
 			_send("say", rest)
+		"/g", "/group":
+			_send("group", rest)
+		"/trade", "/invite":
+			var to := _id_of(rest)
+			if not to.is_empty():
+				_net().social.request("ask", {"kind": "trade" if command == "/trade" else "party", "to": to})
+		"/remove":
+			var member := _id_of(rest)
+			if not member.is_empty():
+				_net().social.request("remove", {"id": member})
+		"/leave":
+			_net().social.request("leave")
 		"/who":
 			var names := []
 			for entry: Dictionary in _net().players.values():
@@ -49,6 +61,14 @@ func submit(raw: String) -> void:
 			_mute(rest, command == "/mute")
 		_:
 			_note(HELP)
+
+
+func _id_of(who: String) -> String:
+	for entry: Dictionary in _net().players.values():
+		if str(entry["name"]).to_lower() == who.to_lower() and entry["id"] != _net().local_player_id():
+			return entry["id"]
+	_note("Nobody called “%s” is here." % who)
+	return ""
 
 
 func is_muted(id: String) -> bool:
@@ -93,12 +113,19 @@ func _rpc_say(channel: String, text: String) -> void:
 
 func _spread(from: int, channel: String, raw: String) -> void:
 	var text := clean(raw)
-	if text.is_empty() or not channel in ["say", "valley"]:
+	if text.is_empty() or not channel in ["say", "valley", "group"]:
 		return
 	if not _may_talk(from, Time.get_ticks_msec()):
 		_deliver(from, "note", "", "", "Slow down a little.")
 		return
 	var sender: Dictionary = _net().players[from]
+	if channel == "group":
+		var group: Array[int] = _net().social.listeners(sender["id"])
+		if group.is_empty():
+			_deliver(from, "note", "", "", "You are not in a group.")
+		for peer_id in group:
+			_deliver(peer_id, channel, sender["id"], sender["name"], text)
+		return
 	var here: Vector3 = _net().position_of(from)
 	for peer_id: int in _net().players:
 		if channel == "say" and peer_id != from:

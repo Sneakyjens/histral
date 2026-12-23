@@ -10,11 +10,15 @@ var moving := false
 var _pace := 0.0
 var _pose_msec := 0
 var _air_until := 0
-var _figure := Figure3D.new()
+## Auf dem eigenen Server null: niemand schaut zu, und der Bau hielte ihn rund 40 ms je Spieler an
+var _figure: Figure3D = null if Net.dedicated else Figure3D.new()
 var _label := Label3D.new()
 
 
 func _ready() -> void:
+	position = target_position
+	if _figure == null:
+		return
 	_figure.character = "player"
 	_figure.armed = true
 	add_child(_figure)
@@ -25,11 +29,15 @@ func _ready() -> void:
 	_label.no_depth_test = true
 	_label.position.y = 2.1
 	add_child(_label)
-	position = target_position
 
 
 func set_player_name(text: String) -> void:
 	_label.text = text
+
+
+func _exit_tree() -> void:
+	if _figure == null:
+		_label.free()  # hängt dann nirgends
 
 
 func set_pose(pos: Vector3, yaw: float, walks: bool) -> void:
@@ -45,10 +53,14 @@ func set_pose(pos: Vector3, yaw: float, walks: bool) -> void:
 	target_position = pos
 	target_yaw = yaw
 	moving = walks
-	_figure.set_moving(walks)
+	if _figure != null:
+		_figure.set_moving(walks)
 
 
 func _process(delta: float) -> void:
+	if _figure == null:
+		position = target_position
+		return
 	_figure.set_airborne(Time.get_ticks_msec() < _air_until)
 	var weight := minf(1.0, SMOOTHING * delta)
 	var before := position
@@ -59,5 +71,6 @@ func _process(delta: float) -> void:
 	_figure.rotation.y = lerp_angle(_figure.rotation.y, target_yaw, weight)
 
 
+## Null auf dem eigenen Server
 func figure() -> Figure3D:
 	return _figure

@@ -157,6 +157,8 @@ func _process(delta: float) -> void:
 			marked.emit()
 	if is_visible_in_tree():
 		refresh_journey()
+	if is_visible_in_tree() and not Net.social.party.is_empty():
+		queue_redraw()
 	if pin == Vector2.INF:
 		return
 	var diff := pin-flat(player.global_position)
@@ -312,6 +314,14 @@ func _draw() -> void:
 			_route_names(trips)
 	for remote in get_tree().get_nodes_in_group("remote_avatar"):
 		draw_circle(project(flat(remote.global_position)),6,Color("435399"))
+	# Die Gruppe sieht man auch außer Sichtweite, mit Namen
+	for member: Dictionary in Net.social.party:
+		if member["id"] != Net.local_player_id() and member.get("pos") is Vector3 and member["pos"].is_finite():
+			var place := project(flat(member["pos"]))
+			if Rect2(Vector2.ZERO,size).has_point(place):
+				draw_circle(place,8,PAPER)
+				draw_circle(place,6,Color("435399"))
+				_caption(place+Vector2(0,24),str(member["name"]),Color("435399"),17)
 	if pin != Vector2.INF:
 		var point := project(pin)
 		draw_line(point,point-Vector2(0,33),INK,3)

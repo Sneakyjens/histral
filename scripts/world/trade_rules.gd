@@ -143,6 +143,36 @@ static func give(state: WorldState, content: WorldContent, from_id: String, to_i
 	return {"ok": true, "reason": ""}
 
 
+## Hat der Spieler alles aus dem Angebot {"coins", "items"}?
+static func owns(state: WorldState, content: WorldContent, player_id: String, offer: Dictionary) -> bool:
+	var mine := wallet(state, content, player_id)
+	if int(offer[COINS]) < 0 or int(offer[COINS]) > int(mine[COINS]):
+		return false
+	for item: String in offer["items"]:
+		if not content.items["items"].has(item) or int(offer["items"][item]) < 1 or int(offer["items"][item]) > int(mine["items"].get(item, 0)):
+			return false
+	return true
+
+
+## Tausch zweier Spieler: alles oder nichts.
+static func swap(state: WorldState, content: WorldContent, a: String, b: String, from_a: Dictionary, from_b: Dictionary) -> Dictionary:
+	if a == b or not owns(state, content, a, from_a) or not owns(state, content, b, from_b):
+		return {"ok": false, "reason": "missing"}
+	for move: Array in [[a, b, from_a], [b, a, from_b]]:
+		var source := wallet(state, content, move[0])
+		var target := wallet(state, content, move[1])
+		source[COINS] = int(source[COINS]) - int(move[2][COINS])
+		target[COINS] = int(target[COINS]) + int(move[2][COINS])
+		for item: String in move[2]["items"]:
+			var quantity := int(move[2]["items"][item])
+			source["items"][item] = int(source["items"][item]) - quantity
+			if int(source["items"][item]) == 0:
+				source["items"].erase(item)
+			target["items"][item] = int(target["items"].get(item, 0)) + quantity
+	state.add_event("barter", a, b, "", -1, {"gave": from_a.duplicate(true), "got": from_b.duplicate(true)})
+	return {"ok": true, "reason": ""}
+
+
 ## Münzen für Belohnungen
 static func add_coins(state: WorldState, content: WorldContent, player_id: String, amount: int) -> void:
 	var mine := wallet(state, content, player_id)
