@@ -132,10 +132,13 @@ func _play() -> void:
 	await _deal(bots)
 	await _together(bots)
 	await _skills(bots)
+	await _shared_work(bots[14])
 	await _load(bots)
 	# Für die zweite Phase: Ort und Beutel festhalten
 	var id: String = first.net.welcome["id"]
 	await _walk(first, first.pos + Vector3(3.0, 0, 1.0))
+	# Gesagtes erreicht den Client erst mit dem nächsten Takt
+	_check("the talk is on record", await _until(func() -> bool: return not first.net.world["encounters"]["elda"][id]["last_said"].is_empty(), 25.0))
 	await get_tree().create_timer(9.0).timeout  # Kampf schreibt alle 3 s, gespeichert wird alle 5 s
 	var note := FileAccess.open("user://expected.json", FileAccess.WRITE)
 	note.store_string(JSON.stringify({"id": id, "pos": [first.pos.x, first.pos.z], "met": first.net.world["encounters"]["elda"][id]}))
@@ -371,6 +374,23 @@ func _skills(bots: Array[Bot]) -> void:
 	await _walk(a, home)
 
 
+## Echter Weg: Zweige im Wald sammeln, zur Baustelle tragen, einbauen
+func _shared_work(bot: Bot) -> void:
+	var state := WorldState.from_dict(bot.net.world)
+	bot.net._rpc_command.rpc_id(1, {"cmd": "build", "project": "watchfire"})
+	bot.net._rpc_command.rpc_id(1, {"cmd": "build", "project": 7, "item": "iron_sword"})
+	var tree := World.Firewood.nearest(state, 36, bot.pos)
+	var spot := World.Firewood.spot(tree)
+	await _walk(bot, Vector3(spot.x, 0, spot.y))
+	bot.net._rpc_command.rpc_id(1, {"cmd": "gather", "tree": tree["id"]})
+	var wood := func() -> int: return int(bot.net.world["inventory"].get(bot.net.welcome["id"], {}).get("items", {}).get("wood", 0))
+	_check("a bot gathers firewood", await _until(func() -> bool: return wood.call() > 0, 4.0))
+	_check("no wood, no building", not bot.net.world["projects"].has("watchfire"))
+	await _walk(bot, Vector3(2.5, 0, 7.4))
+	bot.net._rpc_command.rpc_id(1, {"cmd": "build", "project": "watchfire"})
+	_check("and adds it to the watch fire", await _until(func() -> bool: return bot.net.world["projects"].get("watchfire", {}).get("have", {}).get("wood", 0) == 1, 4.0))
+
+
 func _load(bots: Array[Bot]) -> void:
 	var state_before := 0
 	var pose_before := 0
@@ -415,4 +435,5 @@ func _return() -> void:
 		return
 	var off := Vector2(bot.pos.x - expected["pos"][0], bot.pos.z - expected["pos"][1]).length()
 	_check("at the same spot (%.2f m off)" % off, off < 0.5)
+	_check("the shared work still stands", bot.net.world["projects"].get("watchfire", {}).get("have", {}).get("wood", 0) == 1)
 	_check("Elda still knows the visit", bot.net.world["encounters"].get("elda", {}).get(expected["id"], {}) == expected["met"])

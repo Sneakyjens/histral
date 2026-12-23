@@ -19,6 +19,7 @@ signal route_layout(compact: bool)
 var _compact := false
 var player: Node3D
 var places := {}
+var works := {}  # Baustellen der gemeinsamen Vorhaben
 var _relief: Texture2D
 var _terrain := {}
 var _bearing := HudLabel.new(18,UiTheme.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
@@ -34,6 +35,8 @@ func setup(layer: CanvasLayer) -> void:
 		places[NAMES[room.shop]] = flat(room.to_global(Vector3(room.door_x,0,2.4)))
 	places["Well"] = flat(Terrain3D.WELL)
 	places["Scales"] = flat(preload("res://scripts/art3d/mill_scales.gd").PLACE)
+	for id: String in Projects.ids(World.content):
+		works[Projects.info(World.content, id)["name"]] = Projects.place(World.content, id)
 	World.game_reset.connect(clear_pin)
 	World.changed.connect(_check_wood)
 	mouse_default_cursor_shape = CURSOR_CROSS
@@ -139,7 +142,13 @@ func _gui_input(event: InputEvent) -> void:
 					focus(places[NAMES[room.shop]],NAMES[room.shop])
 					accept_event()
 					return
-		focus(point,"Waypoint")
+		var title := "Waypoint"
+		if not valley:
+			for key: String in works:
+				if works[key].distance_to(point) < 1.2:
+					title = key
+					point = works[key]
+		focus(point,title)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		clear_pin()
 	accept_event()
@@ -307,6 +316,11 @@ func _draw() -> void:
 			draw_circle(p,4,Color("eab358"))
 			if key in ["Well","Scales"]:
 				_caption(p+Vector2(0,25),key)
+		for key: String in works:
+			var p := project(works[key])
+			draw_rect(Rect2(p-Vector2(9,9),Vector2(18,18)),INK)
+			draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),Color("b97d4a"))
+			_caption(p+Vector2(0,27),key)
 		var trips := _journeys()
 		for trip in trips:
 			_draw_journey(trip,trips.size()>1)

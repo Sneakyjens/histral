@@ -96,7 +96,9 @@ func reply_to(player_text: String) -> Dictionary:
 			brain.topic = "For follow-ups about the grain, remember Elda owns the sack, Bram weighed it and Mira saw the road. The visitor was not there. Answer the actual question. " + _thread
 	var quest_note := _quest_text if player_text == GREETING or player_text.contains("?") else ""
 	_trade_note = " ".join([_trade_note, Interrogation.note(World.state, World.content, npc_id, player_id, player_text)]).strip_edges()
-	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), quest_note, TradeRules.shop_text(World.content, npc_id, World.state, player_id) if not _trade_note.is_empty() or RegEx.create_from_string("(?i)\\b(buy|sell|price|cost|trade|stock|bread|herbs|grain|fish|wool|wood|firewood)\\b").search(player_text) != null else "", SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
+	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), quest_note, TradeRules.shop_text(World.content, npc_id, World.state, player_id) if not _trade_note.is_empty() or RegEx.create_from_string("(?i)\\b(buy|sell|price|cost|trade|stock|bread|herbs|grain|fish|wool|wood|firewood)\\b").search(player_text) != null else "", SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), Projects.prompt_text(World.state, World.content, npc_id, player_id, player_text), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
+	if brain.topic.is_empty():
+		brain.topic = Projects.thanks_text(World.state, World.content, player_id, player_text)
 	if not _trade_note.is_empty():
 		# Ganz ans Ende der Anfrage, sonst übergeht das Modell den gebuchten Handel
 		brain.topic = "What just happened (true, never contradict it, never quote it): %s" % _trade_note

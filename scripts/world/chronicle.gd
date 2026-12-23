@@ -36,11 +36,17 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 			news.push_front("Promised to %s · %d × %s · about %d min left" % [content.npc_name(promise["npc"]), left, content.items["items"][promise["item"]]["name"], maxi(1, ceili(float(seconds) / 60.0))])
 	var quest_lines := QuestRules.chronicle_lines(state, content, player_id)
 	var nature: Array = state.nature_log.slice(maxi(0, state.nature_log.size() - 6))
-	if lines.is_empty() and quest_lines.is_empty() and news.is_empty() and nature.is_empty():
+	var nothing_new := lines.is_empty() and quest_lines.is_empty() and news.is_empty() and nature.is_empty() and state.projects.is_empty()
+	if nothing_new:
 		lines.append(content.text("chronicle_empty"))
 	if not news.is_empty():
 		lines.append("Valley news")
 		for text in news.slice(0, 8):
+			lines.append("   · " + text)
+		lines.append("")
+	if not nothing_new:
+		lines.append("Shared work")
+		for text in Projects.journal_lines(state, content, player_id):
 			lines.append("   · " + text)
 		lines.append("")
 	if not nature.is_empty():

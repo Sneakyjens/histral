@@ -38,6 +38,12 @@ Wenn Mira bereits unterwegs war, kann deine Hilfe ihren Gang beenden. Auch ein E
 
 Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spielerposition enthält jetzt auch die Kennung des Gesprächspartners. Damit warten Bewohner bei einem Gespräch mit einem Gast in ihrer Nähe. Nach Gesprächsende oder Trennung gehen sie weiter.
 
+## Gemeinsam bauen
+
+- Östlich hinter der Mühle entsteht ein **Kornspeicher** (10 Bündel Brennholz, 4 Säcke Korn), am Weg nach Süden ein **Wachfeuer** (8 Bündel). Geh mit dem Material hin und drücke **E**. Jedes Stück wird sofort verbaut und gehört dann dem Dorf.
+- Der fertige Speicher sammelt, was in Brams Lager nicht mehr passt, und hilft Elda aus, wenn ihr Korn und Brot ausgehen. Das Feuer hält Wölfe vom Hof fern. Ein Bündel reicht für vier Minuten, höchstens neun passen hinein.
+- Beides steht auf der Karte (**M**) und in der Chronik (**J**) unter „Shared work“. Frag Bram: „Can I help the village with something?“
+
 ## Charakter und Erkundung
 
 - **C** zeigt Gesundheit, angelegte Ausrüstung, gebackene Brote, besuchte Geländeformen und abgegebene Berichte. Im geöffneten Fenster läuft die Zeit weiter.

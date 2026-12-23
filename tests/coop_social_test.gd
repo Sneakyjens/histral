@@ -1,5 +1,5 @@
 extends "res://tests/coop3d_test.gd"
-## Tausch und Gruppe, wenn der Host selbst mitspielt. Zwei Prozesse wie coop3d_test, Port 7795:
+## Tausch, Gruppe und gemeinsames Bauen, wenn der Host selbst mitspielt. Zwei Prozesse wie coop3d_test, Port 7795:
 ##   godot --headless --path . --quit-after 6000 res://tests/coop_social_test.tscn -- role=host   (dann role=client)
 
 
@@ -58,6 +58,24 @@ func _ready() -> void:
 	Net.chat.submit("/g " + text)
 	var other := "Hello from Anna" if hosting else "Hello from Tom"
 	_check("group chat works both ways", await _wait_until(func() -> bool: return Net.chat.lines.any(func(l: Dictionary) -> bool: return l["text"] == other), 5.0))
+	# Beide legen Holz auf dieselbe Baustelle
+	if hosting:
+		for id: String in ["p1", Net.players.values().filter(func(p: Dictionary) -> bool: return p["id"] != "p1")[0]["id"]]:
+			TradeRules.wallet(World.state, World.content, id)["items"]["wood"] = 2
+		World.save()
+		World.changed.emit()
+	var me := Net.local_player_id()
+	_check("firewood is in my bag", await _wait_until(func() -> bool: return TradeRules.count(World.state, World.content, me, "wood") == 2, 5.0))
+	Net.send_command({"cmd": "build", "project": "watchfire"})
+	await get_tree().create_timer(0.6).timeout
+	_check("nothing is built from afar", Projects.entry(World.state, "watchfire")["have"].is_empty())
+	player.global_position = Vector3(1.6 if hosting else 3.4, 0.1, 7.6)
+	await get_tree().create_timer(1.5).timeout
+	for i in 2:
+		await _press(KEY_E)
+		await get_tree().create_timer(0.4).timeout
+	_check("both see the shared work", await _wait_until(func() -> bool: return Projects.entry(World.state, "watchfire")["have"].get("wood", 0) == 4 and Projects.entry(World.state, "watchfire")["by"].size() == 2, 6.0))
+	_check("my firewood is used", TradeRules.count(World.state, World.content, me, "wood") == 0)
 	await get_tree().create_timer(1.5).timeout
 	if not hosting:
 		Net.leave()

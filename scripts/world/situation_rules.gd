@@ -170,7 +170,7 @@ static func _rise_pressure(state: WorldState, content: WorldContent) -> void:
 		var rise := int(rules.get("rise", 0))
 		if str(rules.get("source", "")) == "wolves_near_farm":
 			# Druck kommt aus der Natur: Wölfe nahe dem Hof (hungrige zählen doppelt); ohne sie klingt er ab
-			var threat := Fauna.farm_threat(state)
+			var threat := Projects.scare(state, Fauna.farm_threat(state))
 			if threat > 0:
 				rise = mini(threat, 6) + extra
 			else:
@@ -214,7 +214,7 @@ static func _is_player(content: WorldContent, actor: String) -> bool:
 	return not actor.is_empty() and not content.npcs.has(actor)
 
 
-## Passt ein Ereignis zu einer Regel ("on": kill | gift | sell | told_about)?
+## Passt ein Ereignis zu einer Regel ("on": kill | gift | sell | build | told_about)?
 static func _matches(event: Dictionary, rule: Dictionary, bind: Dictionary, state: WorldState = null) -> bool:
 	var data: Dictionary = event["data"]
 	match str(rule["on"]):
@@ -224,6 +224,8 @@ static func _matches(event: Dictionary, rule: Dictionary, bind: Dictionary, stat
 			return event["type"] == "gift" and (not rule.has("npc") or event["target"] == _name_of(str(rule["npc"]), bind)) and (not rule.has("item") or data.get("item", "") == rule["item"])
 		"sell":
 			return event["type"] == "trade" and data.get("deal", "") == "sell" and event["target"] == _name_of(str(rule["npc"]), bind) and data.get("item", "") == rule["item"]
+		"build":
+			return event["type"] == "build" and event["target"] == rule["project"]
 		"told_about":
 			if event["type"] != "claim_told" or state == null:
 				return false
@@ -301,7 +303,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery"]:
+		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery","project"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 

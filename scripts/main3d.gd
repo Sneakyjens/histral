@@ -81,6 +81,7 @@ func _report_load(every: float) -> void:
 func _add_village() -> void:
 	add_child(preload("res://scripts/art3d/mill_scales.gd").new())
 	add_child(preload("res://scripts/art3d/village_well.gd").new())
+	add_child(preload("res://scripts/art3d/village_projects.gd").new())
 	var residents := preload("res://scripts/npc/resident_director.gd").new()
 	residents.name = "Residents"  # RPC-Pfad: muss auf Server und Client gleich heißen
 	add_child(residents)

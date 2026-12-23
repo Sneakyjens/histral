@@ -18,7 +18,7 @@ signal work_reply(station: String, line: String)
 enum Role { OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
-const PROTOCOL := 3  # bei jeder Änderung an RPCs erhöhen
+const PROTOCOL := 4  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
 const LOGIN_SECONDS := 10.0
 const SYNC_INTERVAL_MSEC := 100
 const SERVER_SYNC_INTERVAL_MSEC := 250
@@ -29,7 +29,7 @@ const MAX_PLAYERS := 4
 var max_players := MAX_PLAYERS
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work", "draw_water", "gather", "tend"]
+const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work", "draw_water", "gather", "tend", "build"]
 
 var dedicated := false
 var welcome := {}  # Client: {"id", "pos"} vom Host

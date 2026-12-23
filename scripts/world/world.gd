@@ -167,23 +167,18 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 		"gather":
 			if _follower or _in_menu or not cmd.get("tree") is int:
 				return {"ok":false}
-			var pos: Vector3
-			if player_id == Net.local_player_id():
-				var player := get_tree().get_first_node_in_group("player") as Node3D
-				if player == null:
-					return {"ok":false}
-				pos = player.global_position
-			else:
-				var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
-				var poses := sync.remote_poses() if sync else {}
-				if not poses.has(player_id):
-					return {"ok":false}
-				pos = poses[player_id].pos
 			var before := state.events.size()
-			if not Firewood.gather(state,content,player_id,pos,cmd.tree):
+			if not Firewood.gather(state,content,player_id,_position_of(player_id),cmd.tree):
 				return {"ok":false}
 			_report(before)
 			return {"ok":true}
+		"build":
+			if _follower or _in_menu:
+				return {"ok": false}
+			var before := state.events.size()
+			var given := Projects.give(state, content, player_id, str(cmd.get("project", "")), _position_of(player_id))
+			_report(before)
+			return {"ok": given}
 		"draw_water":
 			if _follower or _in_menu:
 				return {}
@@ -252,6 +247,16 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 		_:
 			push_warning("World.apply: unknown command " + str(cmd.get("cmd", "")))
 	return {}
+
+
+## Wo diese Person gerade steht; unendlich weit weg, wenn sie nicht da ist
+func _position_of(player_id: String) -> Vector3:
+	if player_id == Net.local_player_id():
+		var player := get_tree().get_first_node_in_group("player") as Node3D
+		return player.global_position if player != null else Vector3.INF
+	var sync := get_tree().get_first_node_in_group("player_sync") as PlayerSync
+	var poses := sync.remote_poses() if sync else {}
+	return poses[player_id].pos if poses.has(player_id) else Vector3.INF
 
 
 ## Der Spieler erzählt "npc" etwas (bereits geprüft).

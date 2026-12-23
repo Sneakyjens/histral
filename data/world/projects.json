@@ -1,0 +1,30 @@
+{
+	"reach": 3.1,
+	"regard_every": 2,
+	"regard_gifts": 16,
+	"thanks": 4,
+	"thanks_from": 3,
+	"order": ["granary", "watchfire"],
+	"projects": {
+		"granary": {
+			"name": "Granary", "place": [10.9, -2.2], "where": "beside the mill", "keeper": "bram",
+			"needs": {"wood": 10, "grain": 4},
+			"store": {"item": "grain", "max": 8, "first": 4, "gather_every": 2, "help_every": 12, "bread_below": 4},
+			"purpose": "It keeps spare grain for days when the inn has none.",
+			"unfinished": "The village is building a granary beside the mill. It still needs {missing}. Travellers can bring some there.",
+			"finished": "The village granary beside the mill is finished.",
+			"done_text": "The granary is finished. {who} helped build it.",
+			"topic": "granary|barn|build\\w*|help|village|grain"
+		},
+		"watchfire": {
+			"name": "Watch fire", "place": [2.5, 9.2], "where": "by the south road", "keeper": "mira",
+			"needs": {"wood": 8},
+			"store": {"item": "wood", "max": 9, "first": 3, "burn_every": 12},
+			"purpose": "While it burns, fewer wolves dare come near the farm.",
+			"unfinished": "The village is building a watch fire by the south road to keep wolves away. It still needs {missing}. Travellers can bring some there.",
+			"finished": "The watch fire by the south road is finished and keeps wolves away while someone brings firewood.",
+			"done_text": "The watch fire burns for the first time. {who} helped build it.",
+			"topic": "watch ?fire|fire|wol\\w+|build\\w*|help|village"
+		}
+	}
+}

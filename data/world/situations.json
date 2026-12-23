@@ -18,7 +18,8 @@
 			"max_ticks": 24, "cooldown": 20,
 			"contributions": [
 				{"on": "kill", "points": 1},
-				{"on": "gift", "npc": "bram", "item": "fish", "points": 1}
+				{"on": "gift", "npc": "bram", "item": "fish", "points": 1},
+				{"on": "build", "project": "watchfire", "points": 1}
 			],
 			"on_resolve": {"pay": {"npc": "bram", "amount": 9}, "regard": [{"npc": "bram", "delta": 10}, {"npc": "mira", "delta": 5}]},
 			"on_expire": {"stock": [{"npc": "mira", "item": "wool", "delta": -3}], "pressure": {"farm": 45}},

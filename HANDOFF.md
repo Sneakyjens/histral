@@ -398,3 +398,14 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung am Paket:** Servertest mit 16 Bots samt Absturz und Rückkehr. Zwei Fenster auf einem PC, einer hostet, einer tritt bei, je 60 Bilder pro Sekunde. Kopie des bisherigen Spielstands geladen, Ollama-Modell geladen.
 - **Prüfung am Projekt:** Gesamtlauf 43 von 43. Neu `coop_social_test` (zwei Prozesse, Port 7795): Tausch, Gruppe und Gruppenchat mit T, G und Y, wenn der Host selbst mitspielt.
 - **Offen:** Zwei verschiedene PCs, Tailscale, Mikrofon und Stimmen aus dem Paket nicht geprüft. Bilder aus der fertigen EXE nicht angesehen, nur aus dem Projekt.
+
+## 23.12.2026 · Vertretung: Gemeinsame Vorhaben (erster Teil von M5, vom Entwickler freigegeben)
+
+- **Regeln:** `Projects` (`scripts/world/projects.gd`, Daten `data/world/projects.json`, Zustand `WorldState.projects`). Kornspeicher (10 Brennholz, 4 Korn) und Wachfeuer (8 Brennholz). Jeder trägt mit E einzelne Stücke bei (Befehl `build`), der Server prüft Ort und Beutel. Alte Spielstände laden mit leeren Bauplätzen.
+- **Wirkung:** Der Speicher nimmt Korn auf, das nicht in Brams Lager passt, und gibt Elda einen Sack, wenn Korn und Brot ausgehen. Das Feuer halbiert die Zahl der Wölfe, die für den Hofdruck zählen, solange Holz da ist (ein Bündel je 12 Takte). Holz nachlegen zählt als Hilfe bei der Wolfslage.
+- **Darstellung:** `village_projects.gd`, jedes Stück setzt ein Bauteil dazu. Karte, Chronik („Shared work“) und Gespräche kennen den Stand. Wer mindestens drei Stücke gab, dem danken die Bewohner.
+- **Netzprotokoll 4.** Das heute gebaute Paket `Histral-Freunde.zip` hat Protokoll 3 und passt nur zu sich selbst.
+- **Gemessen:** Gasthaus ohne Brot und Korn 1053 Takte ohne, 344 mit Speicher (drei Welten, je zwölf Tage, gleiche Nachfrage). Hofdruck nach 24 Takten mit drei Wölfen 92 ohne, 44 mit Feuer.
+- **Prüfung:** Gesamtlauf 44 von 44 mit neuem `projects_test`. Sechs Koop-Paare ohne Fehler, gemeinsames Bauen in `coop_social_test`. Servertest mit 16 Bots: Ein Bot sammelt Holz, baut, und die Baustelle übersteht den Absturz. Koop und Servertest liefen vor der letzten Änderung am Gesprächstext. `projects_live_test` mit qwen3.5:9b in sechs Läufen ohne Fehler. Bilder angesehen (`tests/screenshot_projects.tscn`).
+- **Testfehler behoben:** Der Servertest verglich bei kurzen Läufen mit einem veralteten Client-Stand. Er wartet jetzt auf den nächsten Takt.
+- **Offen:** Zweites Dorf, Weg und Gerüchte dazwischen. Mengen nur nachgespielt, nicht von Menschen erlebt. Kein Ton beim Bauen und am Feuer. Windows-Version nicht neu gebaut.

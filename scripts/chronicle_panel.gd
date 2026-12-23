@@ -5,7 +5,7 @@ extends CanvasLayer
 const NOTICE_TEXT := "The valley talks... (J)"
 const LOADING_TEXT := "The valley is waking up..."
 const NOTICE_SEC := 5.0
-const SECTION_HEADS := ["Valley news", "The wild", "Tasks"]
+const SECTION_HEADS := ["Valley news", "Shared work", "The wild", "Tasks"]
 
 const Travel := preload("res://scripts/ui/travel_pages.gd")
 var _travel: Travel
@@ -142,7 +142,7 @@ func _on_world_changed() -> void:
 					line = event.data.text + "   ·   C"
 			"land_change":
 				line = str(event.data.text) + "   ·   M"
-			"bakery","pact_delay","situation","aid_return":
+			"bakery","pact_delay","situation","aid_return","project":
 				line = str(event["data"]["text"]) + "  ·  J"
 			"claim_told":
 				if event["actor"] == Net.local_player_id():
