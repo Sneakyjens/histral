@@ -29,7 +29,7 @@ const MAX_PLAYERS := 4
 var max_players := MAX_PLAYERS
 const MAX_NAME_LENGTH := 20
 ## Befehle, die ein Client direkt schicken darf (Gespräche laufen ab B1 über eigene Befehle)
-const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work", "draw_water", "gather"]
+const CLIENT_COMMANDS: Array[String] = ["give", "use", "check_scales", "work", "draw_water", "gather", "tend"]
 
 var dedicated := false
 var welcome := {}  # Client: {"id", "pos"} vom Host

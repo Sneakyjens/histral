@@ -29,6 +29,12 @@ Zwei Spieler auf einem PC teilen sich den Charakterschlüssel. Das zweite Fenste
 - `/g Text` hört nur die Gruppe, egal wie weit weg. `/leave` verlässt sie, `/remove Name` darf nur, wer sie führt.
 - Wer die Verbindung verliert, behält seinen Platz fünf Minuten. Nach einem Neustart des Servers gibt es die Gruppe nicht mehr.
 
+## Fertigkeiten und Ruf
+
+- **C** zeigt Backen, Weben, Kämpfen, Heilen und Erkunden. Sie wachsen, wenn man es tut, je Spieltag begrenzt. Zahlen stehen in `data/world/skills.json`.
+- **H** versorgt mit einem Bündel Kräuter die nächste verletzte Person im Umkreis von 4 Metern, sonst dich selbst.
+- Die Überschrift im Fenster ist dein Ruf im Dorf. Wer gut angesehen ist, darf auch bei Bewohnern feilschen, die ihn kaum kennen.
+
 ## Dein Charakter
 
 - Er hängt an der Datei `identity.key` im Benutzerordner des Spiels. Es gibt kein Passwort. Die Datei nie weitergeben, eine Kopie aufheben.

@@ -11,11 +11,12 @@
 		"herbs": {"name": "bundle of herbs", "words": ["herbs", "herb"], "price": 4},
 		"iron_sword": {"name": "iron sword", "words": ["sword", "blade"], "price": 30, "slot": "weapon", "bonus": {"damage": 5}},
 		"wool_wrap": {"name": "woollen shawl", "words": ["shawl", "wrap"], "price": 8, "slot": "shoulders", "bonus": {"max_hp": 6}},
+		"blanket": {"name": "woven blanket", "words": ["blanket", "blankets"], "price": 28},
 		"leather_vest": {"name": "leather vest", "words": ["vest", "armor", "armour"], "price": 24, "slot": "armor", "bonus": {"max_hp": 15}}
 	},
 	"shops": {
 		"elda": {
-			"sells": ["bread", "leather_vest", "herbs"], "buys": ["wool", "grain", "wood"],
+			"sells": ["bread", "leather_vest", "herbs"], "buys": ["wool", "grain", "wood", "blanket"],
 			"purse": {"start": 40, "max": 60, "every": 3},
 			"stock": {
 				"bread": {"start": 6, "max": 10, "every": 2, "needs": {"grain": 1}},
@@ -23,18 +24,20 @@
 				"herbs": {"start": 4, "max": 6, "every": 4},
 				"wood": {"start": 0, "max": 6},
 				"wool": {"start": 0, "max": 6},
+				"blanket": {"start": 0, "max": 3, "used_every": 18},
 				"leather_vest": {"start": 1, "max": 1, "every": 40}
 			}
 		},
 		"bram": {
-			"sells": ["fish", "iron_sword", "grain", "wood"], "buys": ["bread"],
+			"sells": ["fish", "iron_sword", "grain", "wood"], "buys": ["bread", "blanket"],
 			"purse": {"start": 40, "max": 60, "every": 3},
 			"stock": {
 				"fish": {"start": 5, "max": 8, "every": 3},
 				"grain": {"start": 6, "max": 10, "every": 2},
-				"bread": {"start": 0, "max": 6},
+				"bread": {"start": 0, "max": 6, "used_every": 6},
 				"iron_sword": {"start": 1, "max": 1, "every": 40},
-				"wood": {"start": 2, "max": 10}
+				"wood": {"start": 2, "max": 10},
+				"blanket": {"start": 0, "max": 3, "used_every": 18}
 			}
 		},
 		"mira": {

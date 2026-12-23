@@ -72,6 +72,9 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 			state.purses[npc] = int(state.purses[npc]) + 1
 		for item: String in shop.get("stock", {}):
 			var rule: Dictionary = shop["stock"][item]
+			var used := int(rule.get("used_every", 0))  # wird gegessen oder nutzt sich ab, sonst wäre der Markt bald satt
+			if used > 0 and state.tick % used == 0:
+				state.stocks[npc][item] = maxi(0, int(state.stocks[npc].get(item, 0)) - 1)
 			var step := int(rule.get("every", 0))
 			if step <= 0 or state.tick % step != 0 or int(state.stocks[npc].get(item, 0)) >= int(rule["max"]):
 				continue

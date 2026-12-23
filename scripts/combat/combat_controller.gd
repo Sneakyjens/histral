@@ -17,6 +17,7 @@ var _views := {}  # enemy id -> EnemyView3D
 var _since_send := 0.0
 var _my_hp := 50
 const AIM_RANGE := 3.4  # so weit zieht der Schlag zum Gegner
+const TEND_RANGE := 4.0  # Meter, so nah muss jemand zum Versorgen sein
 const AIM_COS := -0.2  # etwa 100 Grad um die Blickrichtung
 var _max_hp := 50
 var _bar := ProgressBar.new()
@@ -128,6 +129,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		attack = true
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_Q and not _in_dialogue():
 		eat_local()
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_H and not _in_dialogue():
+		tend_local()
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		attack = true
@@ -215,6 +218,8 @@ func _physics_process(delta: float) -> void:
 		bridge = WolfBridge.new(sim, World.state)
 		World.item_used.connect(sim.heal)
 		World.can_heal = _can_heal
+		World.find_patient = func(who: String) -> String: return sim.patient_for(who, TEND_RANGE)
+		World.tended.connect(_on_tended)
 		sim.enemy_died.connect(_on_enemy_died)
 		sim.enemy_died.connect(bridge.on_enemy_died.unbind(2))
 		sim.player_died.connect(_on_player_died)
@@ -264,7 +269,7 @@ func _feed_positions() -> void:
 			_restore_local()
 	var present := {me: true}
 	for id: String in sim.players:
-		sim.set_gear(id, TradeRules.bonus(World.state, World.content, id, "damage"), TradeRules.bonus(World.state, World.content, id, "max_hp"))
+		_equip(id)
 	var sync := get_parent().get_node_or_null("PlayerSync") as PlayerSync
 	if sync != null:
 		for id: String in sync.remote_poses():
@@ -274,7 +279,7 @@ func _feed_positions() -> void:
 			present[id] = true
 			if arrives and World.state.roster.get(id, {}).has("hp"):
 				# Wer verletzt geht, kommt verletzt zurück
-				sim.set_gear(id, TradeRules.bonus(World.state, World.content, id, "damage"), TradeRules.bonus(World.state, World.content, id, "max_hp"))
+				_equip(id)
 				sim.players[id]["hp"] = clampi(int(World.state.roster[id]["hp"]), 1, sim.max_hp_of(id))
 	for id: String in sim.players.keys():
 		if not present.has(id):
@@ -370,6 +375,10 @@ func _show_enemies(list: Array) -> void:
 func _on_enemy_died(enemy_id: int, killer: String, loot: int) -> void:
 	_emit_fx("died", killer, enemy_id, loot)
 	World.reward_coins(killer, loot, "kill")
+	for helper: String in sim.enemies[enemy_id].get("struck_by", {}):
+		if helper != killer and sim.players.has(helper):
+			World.note_assist(helper)
+			_notify(helper, "The wolf is dead. You helped bring it down.")
 	_notify(killer, "The wolf is dead. You find %d coins." % loot)
 
 
@@ -509,7 +518,7 @@ func _restore_local() -> void:
 	if pos.is_finite():
 		player.global_position = pos
 		sim.set_player(me, pos, float(player.network_pose()["yaw"]))
-	sim.set_gear(me, TradeRules.bonus(World.state, World.content, me, "damage"), TradeRules.bonus(World.state, World.content, me, "max_hp"))
+	_equip(me)
 	sim.players[me]["hp"] = clampi(int(record["hp"]), 1, sim.max_hp_of(me))
 
 
@@ -527,6 +536,32 @@ func _record_local(delta: float) -> void:
 func _record(id: String) -> void:
 	var pos: Vector3 = sim.players[id]["pos"]
 	World.state.players[id] = {"hp": sim.hp_of(id), "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
+
+
+## Ausrüstung und Können zusammen
+func _equip(id: String) -> void:
+	var s := World.state
+	var c := World.content
+	sim.set_gear(id, TradeRules.bonus(s, c, id, "damage") + Skills.effect(s, c, id, "fighting", "damage"), TradeRules.bonus(s, c, id, "max_hp") + Skills.effect(s, c, id, "fighting", "max_hp"))
+	sim.players[id]["notice"] = Skills.effect(s, c, id, "exploring", "notice_percent") / 100.0
+
+
+func _on_tended(healer: String, patient: String, amount: int) -> void:
+	sim.heal(patient, amount)
+	if healer == patient:
+		_notify(healer, "You dress your wounds with herbs (+%d)." % amount)
+	else:
+		_notify(healer, "You tend their wounds (+%d)." % amount)
+		_notify(patient, "Someone tends your wounds (+%d)." % amount)
+
+
+## H: Kräuter für die nächste verletzte Person, sonst für sich selbst
+func tend_local() -> void:
+	if TradeRules.count(World.state, World.content, Net.local_player_id(), "herbs") < 1:
+		_say("You have no herbs. Try the herbalist’s rack.", Color(1, 0.8, 0.5))
+		return
+	if Net.send_command({"cmd": "tend"}).get("reason", "") == "nobody_hurt":
+		_say("Nobody here is hurt.", Color(1, 0.9, 0.7))
 
 
 func _can_heal(who: String) -> bool:

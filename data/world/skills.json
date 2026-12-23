@@ -1,0 +1,66 @@
+{
+	"levels": [30, 90, 200, 380, 650],
+	"titles": ["Untried", "Beginner", "Practised", "Skilled", "Expert", "Master"],
+	"daily_cap": 60,
+	"trail_cell": 24,
+	"trail_from": 20,
+	"deeds": [
+		{"type": "work", "target": "Inn", "data": {"task": "batch"}, "skill": "baking", "xp": 14},
+		{"type": "work", "target": "Inn", "skill": "baking", "xp": 10},
+		{"type": "work", "data": {"task": "weave"}, "skill": "weaving", "xp": 20},
+		{"type": "work", "data": {"task": "blanket"}, "skill": "weaving", "xp": 20},
+		{"type": "work", "data": {"task": "report"}, "skill": "exploring", "xp": 10},
+		{"type": "work", "target": "Herbs", "skill": "healing", "xp": 8},
+		{"type": "loot", "data": {"reason": "kill"}, "skill": "fighting", "xp": 25},
+		{"type": "assist", "skill": "fighting", "xp": 20},
+		{"type": "gift", "data": {"treated": true}, "skill": "healing", "xp": 25},
+		{"type": "tend", "data": {"self": false}, "skill": "healing", "xp": 12},
+		{"type": "tend", "skill": "healing", "xp": 5},
+		{"type": "explore", "skill": "exploring", "xp": 6},
+		{"type": "survey", "skill": "exploring", "xp": 25},
+		{"type": "gather", "skill": "exploring", "xp": 4}
+	],
+	"skills": {
+		"baking": {
+			"name": "Baking", "witness": "elda", "praise": "bakes good bread",
+			"start": "Bake at the inn oven.",
+			"effect": {"extra_every": [0, 0, 5, 4, 3, 2], "bread_coins": [0, 0, 1, 1, 1, 2]},
+			"text": "One baking in {extra_every} gives an extra loaf. Bread sells for more."
+		},
+		"weaving": {
+			"name": "Weaving", "witness": "mira", "praise": "weaves fine cloth",
+			"start": "Weave at the herbalist’s rack.",
+			"effect": {"blanket_wool": [3, 3, 2, 2, 2, 1]},
+			"text": "A blanket takes you {blanket_wool} wool."
+		},
+		"fighting": {
+			"name": "Fighting", "witness": "bram", "praise": "stands up to wolves",
+			"start": "Face a wolf beyond the village.",
+			"effect": {"damage": [0, 1, 1, 2, 2, 3], "max_hp": [0, 2, 3, 4, 6, 8]},
+			"text": "+{damage} damage, +{max_hp} health."
+		},
+		"healing": {
+			"name": "Healing", "witness": "elda", "praise": "knows how to tend the sick",
+			"start": "Tend wounds with herbs (H).",
+			"effect": {"tend": [20, 24, 28, 32, 36, 40], "fever_ticks": [0, 0, 1, 2, 3, 4]},
+			"text": "Tending with herbs restores {tend} health."
+		},
+		"exploring": {
+			"name": "Exploring", "witness": "bram", "praise": "knows the far slopes",
+			"start": "Walk beyond the village.",
+			"effect": {"extra_every": [0, 0, 4, 3, 2, 1], "notice_percent": [100, 95, 90, 85, 78, 70]},
+			"text": "Wolves notice you at {notice_percent}% of the usual distance."
+		}
+	},
+	"known_level": 2,
+	"famous_level": 4,
+	"standing": [
+		{"from": -100, "name": "Unwelcome"},
+		{"from": -5, "name": "Newcomer"},
+		{"from": 25, "name": "Known face"},
+		{"from": 45, "name": "Good neighbour"},
+		{"from": 65, "name": "Friend of the village"}
+	],
+	"trusted_from": 45,
+	"distrusted_below": -5
+}

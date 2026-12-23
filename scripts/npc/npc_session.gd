@@ -96,7 +96,7 @@ func reply_to(player_text: String) -> Dictionary:
 			brain.topic = "For follow-ups about the grain, remember Elda owns the sack, Bram weighed it and Mira saw the road. The visitor was not there. Answer the actual question. " + _thread
 	var quest_note := _quest_text if player_text == GREETING or player_text.contains("?") else ""
 	_trade_note = " ".join([_trade_note, Interrogation.note(World.state, World.content, npc_id, player_id, player_text)]).strip_edges()
-	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), quest_note, TradeRules.shop_text(World.content, npc_id, World.state) if not _trade_note.is_empty() or RegEx.create_from_string("(?i)\\b(buy|sell|price|cost|trade|stock|bread|herbs|grain|fish|wool|wood|firewood)\\b").search(player_text) != null else "", SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
+	brain.attitude = " ".join([NpcView.attitude_text(World.state, World.content, npc_id, player_id), quest_note, TradeRules.shop_text(World.content, npc_id, World.state, player_id) if not _trade_note.is_empty() or RegEx.create_from_string("(?i)\\b(buy|sell|price|cost|trade|stock|bread|herbs|grain|fish|wool|wood|firewood)\\b").search(player_text) != null else "", SituationRules.prompt_text(World.state, World.content, npc_id), Fauna.facts_text(World.state, npc_id), PromiseRules.prompt_text(World.state, World.content, npc_id, player_id), _trade_note]).strip_edges()
 	if not _trade_note.is_empty():
 		# Ganz ans Ende der Anfrage, sonst übergeht das Modell den gebuchten Handel
 		brain.topic = "What just happened (true, never contradict it, never quote it): %s" % _trade_note
@@ -312,7 +312,7 @@ func _propose(wish: Dictionary, item_name: String) -> String:
 	if not TradeRules.can_sell(World.state, World.content, player_id, profile.id, item, quantity):
 		return ""
 	_offer = wish
-	_offer["quoted"] = TradeRules.sell_price(World.content, item) * quantity
+	_offer["quoted"] = TradeRules.sell_price(World.content, item, World.state, player_id) * quantity
 	_total = _offer["quoted"]
 	_receipt = "%d × %s · %d coins for you · Say “yes” to sell" % [quantity, item_name, _total]
 	return "Offer the player %d coins in total for their %d x %s. Ask if they agree. Nothing has been sold yet." % [_total, quantity, item_name]
@@ -363,7 +363,7 @@ func _review(say: String, player_text: String) -> String:
 	var settled := _settled_item if _turn - _settled_turn <= 1 else ""
 	if not settled.is_empty() and not settled in goods:
 		goods.append(settled)
-	return TradeTalk.problem(World.content, say, settled, _turn == _settled_turn or _trade_note.begins_with(ALREADY_DONE), TradeTalk.prices_for(World.state, World.content, profile.id, goods, _total))
+	return TradeTalk.problem(World.content, say, settled, _turn == _settled_turn or _trade_note.begins_with(ALREADY_DONE), TradeTalk.prices_for(World.state, World.content, profile.id, goods, _total, player_id))
 
 
 func _haggle_note(wish: Dictionary, discount: int) -> String:

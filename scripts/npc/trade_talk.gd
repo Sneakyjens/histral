@@ -41,14 +41,14 @@ static func problem(content: WorldContent, say: String, settled: String, fresh: 
 
 
 ## Mögliche Beträge für die Waren, um die es gerade geht.
-static func prices_for(state: WorldState, content: WorldContent, npc: String, goods: Array[String], total: int) -> Array[int]:
+static func prices_for(state: WorldState, content: WorldContent, npc: String, goods: Array[String], total: int, player_id := "") -> Array[int]:
 	var amounts: Array[int] = []
 	var shop: Dictionary = content.items["shops"].get(npc, {})
 	for item in goods:
 		if item in shop.get("sells", []):
 			amounts.append(TradeRules.shop_price(state, content, npc, item))
 		if item in shop.get("buys", []):
-			amounts.append(TradeRules.sell_price(content, item))
+			amounts.append(TradeRules.sell_price(content, item, state, player_id))
 	if total > 0:
 		amounts.append(total)
 	return amounts

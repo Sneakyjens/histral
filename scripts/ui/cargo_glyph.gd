@@ -40,6 +40,13 @@ func _draw() -> void:
 			draw_colored_polygon([Vector2(7,16),Vector2(45,16),Vector2(26,41)],Color("9fb5a0"))
 			for i in 3:
 				draw_polyline([Vector2(9+i*5,17),Vector2(26,38-i*6),Vector2(43-i*5,17)],DARK,1.5,true)
+		"blanket":
+			draw_rect(Rect2(11,15,30,23),Color("a8553f"))
+			for i in 4:
+				draw_line(Vector2(15+i*7.3,15),Vector2(15+i*7.3,38),LIGHT,1.5,true)
+			draw_line(Vector2(11,26),Vector2(41,26),GOLD,2,true)
+			for i in 7:
+				draw_line(Vector2(12+i*4.7,38),Vector2(12+i*4.7,42),LIGHT,1.5,true)
 		"wood":
 			for i in 3:
 				var p := Vector2(13+i*5,25+i*6)

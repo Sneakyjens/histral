@@ -165,7 +165,7 @@ var _survey_time := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if not Net.is_authority() or World.state.landforms.is_empty():
+	if not Net.is_authority():
 		return
 	_survey_time -= delta
 	if _survey_time > 0:
@@ -177,4 +177,5 @@ func _physics_process(delta: float) -> void:
 	var poses: Dictionary = $PlayerSync.remote_poses()
 	for who in poses:
 		positions[who] = poses[who].pos
+	World.explore_positions(positions)
 	World.survey_positions(positions)

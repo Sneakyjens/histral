@@ -8,6 +8,7 @@ const NOTES := {
 	"herbs":"Give these to a sick neighbour to help them recover.",
 	"wool":"Use two balls to make a shawl at the herbalist’s rack. Open Character with C.",
 	"wool_wrap":"Made from two balls of wool. Worn automatically on your shoulders.",
+	"blanket":"Woven from wool at the herbalist’s rack. A generous gift for a neighbour.",
 	"wood":"Gather fallen branches by mature trees. Press K to bake a shared batch or offer wood to Elda."
 }
 var atlas := Map.new()
@@ -23,11 +24,13 @@ var gather := Button.new()
 var character := Control.new()
 var vitals := Label.new()
 var equipment := Label.new()
-var progress := Label.new()
+var standing := Label.new()
+var skill_list := preload("res://scripts/ui/skill_list.gd").new()
 var pattern := Label.new()
 var field_notes := Label.new()
 var outcome := Label.new()
 var weave := Button.new()
+var _task := "weave"
 var submit := Button.new()
 var _site := ""
 var _waiting := ""
@@ -292,7 +295,7 @@ func _inventory() -> void:
 		if selected in World.content.items.shops[npc].buys:
 			buyers.append(World.content.npc_name(npc))
 	if not buyers.is_empty():
-		var price := TradeRules.sell_price(World.content,selected)
+		var price := TradeRules.sell_price(World.content,selected,World.state,me)
 		detail.text += "\n\nBuyer   ·   %s   ·   %d %s"%[", ".join(buyers),price,"coin" if price==1 else "coins"]
 	eat.set_meta("promised",required>=int(wallet.items[selected]))
 	_health = ""
@@ -344,15 +347,14 @@ func _build_character() -> void:
 	var left := Panel.new()
 	left.add_theme_stylebox_override("panel",UiTheme.frame(Color("172421"),1.0))
 	_place(character,left,Rect2(0,0,412,512))
-	_label(left,Label.new(),Rect2(30,24,350,48),"Traveller",36)
-	_label(left,vitals,Rect2(30,84,350,36),"",23,UiTheme.AMBER)
-	_label(left,Label.new(),Rect2(30,147,350,28),"EQUIPPED AUTOMATICALLY",16,UiTheme.AMBER)
-	_label(left,equipment,Rect2(30,185,350,144),"",21)
-	_label(left,Label.new(),Rect2(30,338,350,28),"YOUR RECORD",16,UiTheme.AMBER)
-	_label(left,progress,Rect2(30,377,350,122),"",20)
-	_label(character,Label.new(),Rect2(454,0,540,48),"A woollen shawl",32)
+	_label(left,standing,Rect2(30,18,350,44),"",32)
+	_label(left,vitals,Rect2(30,64,350,30),"",19,UiTheme.AMBER)
+	_label(left,equipment,Rect2(30,94,350,84),"",17,UiTheme.PAPER_DIM)
+	_label(left,Label.new(),Rect2(30,184,350,26),"SKILLS GROW BY DOING",16,UiTheme.AMBER)
+	_place(left,skill_list,Rect2(30,214,352,284))
+	_label(character,Label.new(),Rect2(454,0,540,48),"Weaving",32)
 	_label(character,pattern,Rect2(454,56,530,99),"",20)
-	_button(character,Rect2(454,155,520,45),"",_action.bind("weave"),weave)
+	_button(character,Rect2(454,155,520,45),"",func(): _action(_task),weave)
 	_label(character,Label.new(),Rect2(454,226,540,48),"Survey the valley",32)
 	_label(character,field_notes,Rect2(454,282,540,99),"",20)
 	_button(character,Rect2(454,383,520,45),"",_action.bind("report"),submit)
@@ -379,23 +381,14 @@ func _character() -> void:
 	for id in items:
 		var info: Dictionary = World.content.items.items.get(id,{})
 		if info.has("slot") and items[id]>0:
-			gear.append(item_name(id)+("    +%d health"%info.bonus.max_hp if info.bonus.has("max_hp") else ""))
-	equipment.text = "No gear yet" if gear.is_empty() else "\n".join(gear)
-	var visits := 0
-	var reports := 0
+			gear.append(item_name(id)+(" +%d health"%info.bonus.max_hp if info.bonus.has("max_hp") else " +%d damage"%info.bonus.damage))
+	equipment.text = "No gear yet" if gear.is_empty() else "Worn: "+", ".join(gear)
+	standing.text = Skills.standing_name(World.content,Skills.standing(s,World.content,who))
+	skill_list.refresh()
 	var next := ""
 	for site in s.landforms:
-		if World.Fieldwork.visited(s,who,site):
-			visits += 1
-		elif next.is_empty():
+		if next.is_empty() and not World.Fieldwork.visited(s,who,site):
 			next = site
-		if s.facts.get("report:"+site)==who:
-			reports += 1
-	var baked := 0
-	for event in s.events:
-		if event.actor == who and event.type=="work" and event.target=="Inn":
-			baked += int(event.data.get("quantity",1))
-	progress.text = "Loaves baked    %d\nSites visited    %d / %d\nReports filed    %d"%[baked,visits,s.landforms.size(),reports]
 	var wool := int(items.get("wool",0))
 	var promised := 0
 	for pledge in s.promises:
@@ -403,13 +396,22 @@ func _character() -> void:
 			promised += maxi(0,pledge.quantity-PromiseRules._delivered(s,pledge))
 	var owned: bool = items.get("wool_wrap",0)>0
 	var here := _at("Herbs")
-	pattern.text = "Wool    %d / 2     ·     +%d maximum health\n%s"%[wool,World.content.items.items.wool_wrap.bonus.max_hp,"Mira sells wool near the inn." if wool<2 else "Make it at the drying rack in the herbalist’s house."]
+	var need := Skills.effect(s,World.content,who,"weaving","blanket_wool") if owned else int(World.Fieldwork.WOOL)
+	_task = "blanket" if owned else "weave"
+	pattern.text = "Woollen shawl    %d / 2 wool     ·     +%d maximum health\n%s"%[wool,World.content.items.items.wool_wrap.bonus.max_hp,"Mira sells wool near the inn." if wool<2 else "Make it at the drying rack in the herbalist’s house."]
 	if owned:
-		pattern.text = "Your shawl adds %d maximum health.\nA second shawl would give no extra benefit."%World.content.items.items.wool_wrap.bonus.max_hp
-	elif promised>0:
+		pattern.text = "Your shawl adds %d maximum health.\nWoven blanket    %d / %d wool     ·     Elda and Bram pay %d coins"%[World.content.items.items.wool_wrap.bonus.max_hp,wool,need,TradeRules.sell_price(World.content,"blanket")]
+	if promised>0:
 		pattern.text += "\nAlready promised    %d"%promised
-	weave.disabled = owned or not _waiting.is_empty()
-	weave.text = "Shawl equipped" if owned else ("Find Mira’s inn" if wool<2 else ("Find the herbalist" if not here else ("Use promised wool" if wool-promised<2 and wool>=2 else "Make shawl   ·   2 wool")))
+	weave.disabled = (owned and wool<need) or not _waiting.is_empty()
+	if wool<need:
+		weave.text = "Not enough wool for a blanket" if owned else "Find Mira’s inn"
+	elif not here:
+		weave.text = "Find the herbalist"
+	elif wool-promised<need:
+		weave.text = "Use promised wool"
+	else:
+		weave.text = "%s   ·   %d wool"%["Weave blanket" if owned else "Make shawl",need]
 	_site = World.Fieldwork.pending(s,who)
 	submit.disabled = not _waiting.is_empty()
 	if not _site.is_empty():

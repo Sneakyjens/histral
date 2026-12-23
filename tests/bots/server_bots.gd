@@ -131,6 +131,7 @@ func _play() -> void:
 	await _chatter(bots)
 	await _deal(bots)
 	await _together(bots)
+	await _skills(bots)
 	await _load(bots)
 	# Für die zweite Phase: Ort und Beutel festhalten
 	var id: String = first.net.welcome["id"]
@@ -351,6 +352,23 @@ func _together(bots: Array[Bot]) -> void:
 	_check("only the leader removes", far.net.social.party.size() == 3)
 	b.net.social.request("leave")
 	_check("leaving works", await _until(func() -> bool: return b.net.social.party.is_empty() and a.net.social.party.size() == 2, 3.0))
+
+
+## Können zählt der Server. Ein Spaziergang lehrt etwas, Behauptungen nicht.
+func _skills(bots: Array[Bot]) -> void:
+	var a := bots[13]
+	var id: String = a.net.welcome["id"]
+	var level := func(bot: Bot) -> int: return Skills.xp(WorldState.from_dict(bot.net.world), World.content, id, "exploring")
+	var before: int = level.call(a)
+	a.net._rpc_command.rpc_id(1, {"cmd": "explore", "cell": [9, 9]})
+	a.net._rpc_command.rpc_id(1, {"cmd": "tend", "to": 7, "heal": 999})
+	await get_tree().create_timer(1.0).timeout
+	_check("claimed skill and missing herbs do nothing", level.call(a) == before and a.net.in_valley())
+	var home := a.pos
+	await _walk(a, Vector3(0, 0, 26) if absf(a.pos.x) < 10.0 else Vector3(a.pos.x * 1.6, 0, a.pos.z * 1.6))
+	_check("walking out teaches the way", await _until(func() -> bool: return level.call(a) > before, 4.0))
+	_check("others do not see it", level.call(bots[1]) == 0)
+	await _walk(a, home)
 
 
 func _load(bots: Array[Bot]) -> void:

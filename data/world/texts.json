@@ -28,5 +28,10 @@
 	"bark_hostile": ["So {accusation}, do I?", "Telling people {accusation}? Keep walking."],
 	"bark_heard": ["{source} told me what you said about {subject}.", "I hear you had words about {subject}. {source} told me."],
 	"bark_warm": ["Good to see you again.", "There you are! Come, sit a moment."],
+	"bark_baking": ["That bread of yours is getting good.", "I could smell your baking from here."],
+	"bark_weaving": ["You’ve a steady hand with wool.", "Your weaving is coming along nicely."],
+	"bark_fighting": ["The wolves know your step by now.", "I sleep better with you about."],
+	"bark_healing": ["You’ve a way with herbs.", "People ask for you when they are hurt."],
+	"bark_exploring": ["Back from the slopes again?", "You know those hills better than I do."],
 	"bark_name": ["Good day, {player}.", "Still about, {player}?"]
 }

@@ -53,6 +53,16 @@ func _ready() -> void:
 				peer = p
 		_check("host: loot went to the client's wallet", TradeRules.coins(World.state, World.content, Net.player_id_of(peer)) == 13)
 		_check("host: host's own wallet untouched", TradeRules.coins(World.state, World.content, "p1") == 10)
+		# Der Gast versorgt den verletzten Host
+		var guest := Net.player_id_of(peer)
+		var helped := []
+		World.tended.connect(func(by: String, who: String, amount: int) -> void: helped.append([by, who, amount]))
+		combat.sim.players["p1"]["hp"] = 5
+		TradeRules.wallet(World.state, World.content, guest)["items"]["herbs"] = 1
+		World.changed.emit()
+		await _wait_until(func() -> bool: return not helped.is_empty(), 10.0)
+		_check("host: the guest tended my wounds", helped == [[guest, "p1", 20]] and combat.sim.hp_of("p1") >= 25)
+		_check("host: the herbs are used up", TradeRules.count(World.state, World.content, guest, "herbs") == 0)
 		await _wait_until(func() -> bool: return Net.players.size() == 1, 25.0)
 	else:
 		Net.local_name = "Anna"
@@ -70,6 +80,12 @@ func _ready() -> void:
 		_check("client: sees the wolf die", seen)
 		var rich := await _wait_until(func() -> bool: return TradeRules.coins(World.state, World.content, Net.local_player_id()) == 13, 8.0)
 		_check("client: received the loot via snapshot", rich)
+		await _wait_until(func() -> bool: return TradeRules.count(World.state, World.content, Net.local_player_id(), "herbs") == 1, 8.0)
+		player.global_position = Vector3(1.5, 0, 0)
+		await get_tree().create_timer(0.6).timeout
+		combat.tend_local()
+		var learned := await _wait_until(func() -> bool: return Skills.xp(World.state, World.content, Net.local_player_id(), "healing") == 12, 6.0)
+		_check("client: helping taught me something", learned)
 		Net.leave()
 	print("RESULT[%s]: %d failure(s)" % [_role, _failures])
 	await get_tree().create_timer(0.5).timeout

@@ -9,6 +9,10 @@ signal game_reset
 signal quest_event(quest_id: String, status: String)
 ## Gegenstand gegessen: der Kampf (Host) heilt entsprechend
 signal item_used(player_id: String, heal: int)
+## Mit Kräutern versorgt: der Kampf (Host) heilt die Person
+signal tended(healer: String, patient: String, heal: int)
+## Der Kampf (Host) sucht den nächsten Verletzten in Reichweite: Callable(player_id) -> Kennung oder ""
+var find_patient := Callable()
 ## Der Kampf (Host) kann Essen ablehnen, solange das Leben voll ist: Callable(player_id) -> bool
 var can_heal := Callable()
 
@@ -236,6 +240,8 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 			return gift(player_id, str(cmd["npc"]), str(cmd["item"]), int(cmd["quantity"]))
 		"use":
 			return use(player_id, str(cmd["item"]))
+		"tend":
+			return tend(player_id)
 		"promise":
 			var before := state.events.size()
 			var made := PromiseRules.make(state, content, player_id, str(cmd["npc"]), str(cmd["item"]), int(cmd["quantity"]))
@@ -435,6 +441,34 @@ func use(player_id: String, item: String) -> Dictionary:
 	return result
 
 
+## Ein Bündel Kräuter für die nächste verletzte Person, sonst für sich selbst.
+func tend(player_id: String) -> Dictionary:
+	if _follower or _in_menu or not find_patient.is_valid():
+		return {"ok": false, "reason": "invalid"}
+	if TradeRules.count(state, content, player_id, "herbs") < 1:
+		return {"ok": false, "reason": "no_items"}
+	var patient: String = find_patient.call(player_id)
+	if patient.is_empty():
+		return {"ok": false, "reason": "nobody_hurt"}
+	var before := state.events.size()
+	var heal := Skills.effect(state, content, player_id, "healing", "tend")
+	var items: Dictionary = TradeRules.wallet(state, content, player_id)["items"]
+	items["herbs"] = int(items["herbs"]) - 1
+	if items["herbs"] == 0:
+		items.erase("herbs")
+	state.add_event("tend", player_id, patient, "", -1, {"heal": heal, "self": patient == player_id})
+	tended.emit(player_id, patient, heal)
+	_report(before)
+	return {"ok": true, "reason": ""}
+
+
+## Wer beim Kampf mitgeholfen hat, lernt auch daraus.
+func note_assist(player_id: String) -> void:
+	var before := state.events.size()
+	state.add_event("assist", player_id, "", "", -1, {"reason": "kill"})
+	_report(before)
+
+
 ## Münzen als Beute oder Belohnung (z. B. Kampf); meldet die Änderung.
 func reward_coins(player_id: String, amount: int, reason: String) -> void:
 	var before := state.events.size()
@@ -448,6 +482,7 @@ const LEDGER := "Mira’s delivery appears twice. The second weight is lower. Th
 
 func _work(who: String, station: String) -> Dictionary:
 	var line := ""
+	var extra := 0
 	match station:
 		"Mill":
 			var key := who + ":ledger"
@@ -462,8 +497,11 @@ func _work(who: String, station: String) -> Dictionary:
 			items["grain"] -= 1
 			if items["grain"] == 0:
 				items.erase("grain")
-			items["bread"] = int(items.get("bread", 0)) + 1
+			extra = Skills.extra(state, content, who, "baking", "work")
+			items["bread"] = int(items.get("bread", 0)) + 1 + extra
 			line = "You baked a loaf with one sack of grain. Eat it with Q, or take it to someone who needs it."
+			if extra > 0:
+				line = "You baked two loaves with one sack of grain. Your practice pays off."
 		"Herbs":
 			var key := who + ":herb_tick"
 			var duration := int(content.rules.get("day_ticks", 36))
@@ -475,7 +513,7 @@ func _work(who: String, station: String) -> Dictionary:
 			line = "You take the bundle Elda left for travellers. Give it to a sick neighbour to help them recover."
 		_:
 			return {"ok": false, "text": ""}
-	state.add_event("work", who, station, "", -1, {"text": line})
+	state.add_event("work", who, station, "", -1, {"text": line, "quantity": 1 + extra} if extra > 0 else {"text": line})
 	return {"ok": true, "text": line}
 
 
@@ -551,6 +589,16 @@ func adopt_pact(rule: Dictionary, cause: int) -> bool:
 		return false
 	_report(before)
 	return true
+
+
+func explore_positions(positions: Dictionary) -> void:
+	if _follower or _in_menu:
+		return
+	var before := state.events.size()
+	for who: String in positions:
+		Skills.explore(state, content, who, positions[who])
+	if state.events.size() > before:
+		_report(before)
 
 
 func survey_positions(positions: Dictionary) -> void:

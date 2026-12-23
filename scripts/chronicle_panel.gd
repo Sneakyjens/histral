@@ -19,6 +19,9 @@ var _notice := HudLabel.new(16, Color(0.95, 0.8, 0.4))
 var _notice_timer := Timer.new()
 var _seen := 0
 var _startup_reported := false
+var _levels := {}  # Fertigkeit -> zuletzt gesehene Stufe
+var _levels_of := ""
+var _news := ""  # Aufstieg, während ein Fenster offen war
 
 
 func _ready() -> void:
@@ -42,6 +45,7 @@ func _ready() -> void:
 	add_child(_notice_timer)
 	World.changed.connect(_on_world_changed)
 	_seen = World.state.events.size()
+	_improved("")
 
 
 ## Anzeige oben, solange die Modelle noch laden.
@@ -103,6 +107,15 @@ func _switch(key: int) -> void:
 		World.play_log.write(PlayLog.CHRONICLE)
 		_refresh()
 	_notice.hide()
+	if key == 0 and not _news.is_empty():
+		_announce(_news)
+		_news = ""
+
+
+func _announce(line: String) -> void:
+	_notice.text = line
+	_notice.visible = true
+	_notice_timer.start(NOTICE_SEC)
 
 
 func _on_world_changed() -> void:
@@ -134,12 +147,27 @@ func _on_world_changed() -> void:
 			"claim_told":
 				if event["actor"] == Net.local_player_id():
 					line = "%s is listening.  ·  J" % World.content.npc_name(event["target"])
+	var before := line
+	line = _improved(line)
+	if _panel.visible and line != before:
+		_news = line
 	_seen = events.size()
 	if not line.is_empty() and not _panel.visible:
-		_notice.text = line
-		_notice.visible = true
-		_notice_timer.start(NOTICE_SEC)
+		_announce(line)
 	_refresh()
+
+
+## Aufstieg in einer Fertigkeit geht anderen Meldungen vor.
+func _improved(line: String) -> String:
+	var who := Net.local_player_id()
+	var fresh := who != _levels_of
+	_levels_of = who
+	for skill in Skills.ORDER:
+		var now := Skills.level(World.state, World.content, who, skill)
+		if not fresh and now > int(_levels.get(skill, 0)):
+			line = "%s   ·   %s   ·   C" % [World.content.skills["skills"][skill]["name"], Skills.title(World.content, now)]
+		_levels[skill] = now
+	return line
 
 
 func _refresh() -> void:

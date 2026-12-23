@@ -49,8 +49,12 @@ static func purchase_cost(state: WorldState, content: WorldContent, npc: String,
 	return maxi(1, shop_price(state, content, npc, item) * (100 - clampi(discount_percent, 0, MAX_HAGGLE)) / 100) * quantity
 
 
-static func sell_price(content: WorldContent, item: String) -> int:
-	return maxi(1, buy_price(content, item) * int(content.items["sell_factor_percent"]) / 100)
+## Was ein Laden zahlt: der halbe Preis. Brot von geübten Bäckern ist mehr wert.
+static func sell_price(content: WorldContent, item: String, state: WorldState = null, player_id := "") -> int:
+	var price := maxi(1, buy_price(content, item) * int(content.items["sell_factor_percent"]) / 100)
+	if item == "bread" and state != null and not player_id.is_empty():
+		price += Skills.effect(state, content, player_id, "baking", "bread_coins")
+	return price
 
 
 ## Spieler isst/benutzt einen Gegenstand mit "heal". Gibt {"ok", "reason", "heal"} zurück.
@@ -73,7 +77,7 @@ static func can_offer(state: WorldState, content: WorldContent, player_id: Strin
 
 static func can_sell(state: WorldState, content: WorldContent, player_id: String, npc: String, item: String, quantity: int) -> bool:
 	return _check_shop(state, content, player_id, npc, item, quantity, "buys").is_empty() and count(state, content, player_id, item) >= quantity \
-			and Economy.room_for(state, content, npc, item) >= quantity and Economy.purse(state, content, npc) >= sell_price(content, item) * quantity
+			and Economy.room_for(state, content, npc, item) >= quantity and Economy.purse(state, content, npc) >= sell_price(content, item, state, player_id) * quantity
 
 
 ## Spieler kauft von einem NPC. Gibt {"ok", "reason", "cost"} zurück.
@@ -104,7 +108,7 @@ static func sell(state: WorldState, content: WorldContent, player_id: String, np
 	var mine := wallet(state, content, player_id)
 	if int(mine["items"].get(item, 0)) < quantity:
 		return {"ok": false, "reason": "no_items"}
-	var gain := sell_price(content, item) * quantity
+	var gain := sell_price(content, item, state, player_id) * quantity
 	if Economy.room_for(state, content, npc, item) < quantity:
 		return {"ok": false, "reason": "npc_full"}
 	if Economy.purse(state, content, npc) < gain:
@@ -194,7 +198,7 @@ static func _check_shop(state: WorldState, content: WorldContent, player_id: Str
 
 
 ## Beschreibung des Ladens für den Prompt ("You sell ... You buy ...").
-static func shop_text(content: WorldContent, npc: String, state: WorldState = null) -> String:
+static func shop_text(content: WorldContent, npc: String, state: WorldState = null, player_id := "") -> String:
 	var shop: Dictionary = content.items["shops"].get(npc, {})
 	if shop.is_empty():
 		return ""
@@ -207,7 +211,7 @@ static func shop_text(content: WorldContent, npc: String, state: WorldState = nu
 		sells.append("%s for %d coins (%s left)" % [content.items["items"][item]["name"], buy_price(content, item) if state == null else shop_price(state, content, npc, item), "plenty" if state == null else str(Economy.stock(state, content, npc, item))])
 	var buys := PackedStringArray()
 	for item: String in shop["buys"]:
-		buys.append("%s for %d coins" % [content.items["items"][item]["name"], sell_price(content, item)])
+		buys.append("%s for %d coins" % [content.items["items"][item]["name"], sell_price(content, item, state, player_id)])
 	var stock_note := "" if sold_out.is_empty() else " You are sold out of: %s." % ", ".join(sold_out)
 	if state != null and Economy.is_ill(state, npc):
 		stock_note += " You are ill and not trading right now."
@@ -222,6 +226,8 @@ static func haggle_discount(state: WorldState, content: WorldContent, npc: Strin
 		return 20
 	if regard >= int(content.rules.get("warm_regard", 30)):
 		return 10
+	if NpcView.mood(state, content, npc, player_id) != "hostile" and Skills.is_recommended(state, content, npc, player_id):
+		return 10  # guter Ruf bei den Nachbarn
 	return 0
 
 
@@ -249,7 +255,7 @@ static func gift(state: WorldState, content: WorldContent, player_id: String, np
 		var illness: Dictionary = state.situations.get("illness_in_valley",{})
 		if illness.get("status") == "active" and illness.bind.subject == npc:
 			illness["player_treated"] = true
-		state.facts["%s:since" % npc] = int(state.facts.get("%s:since" % npc, state.tick)) - HERB_TICKS  # Kräuter verkürzen die Krankheit
+		state.facts["%s:since" % npc] = int(state.facts.get("%s:since" % npc, state.tick)) - HERB_TICKS - Skills.effect(state, content, player_id, "healing", "fever_ticks")  # Kräuter verkürzen die Krankheit
 	state.set_relation(npc, player_id, "regard", state.relation(npc, player_id, "regard") + gain)
 	var gift_id := state.add_event("gift", player_id, npc, "", -1, {"item": item, "quantity": quantity, "regard": gain,"treated":treated})
 	if handover:

@@ -7,7 +7,7 @@ const groups = {
   rooms: 'rooms room_memory fieldwork firewood residents well_talk well_outcome landscape pacts branches terrain_walk situation economy flow3d',
   dialogue: 'claim_language understanding dialogue_flow trade promise quest valley_story session',
   ui: 'guide pause audio flow3d travel',
-  all: 'online audio claim_language understanding combat combat3d dialogue_flow ecology economy fauna flow3d guide model_paths nature_coupling pause menu_view jump gait poses promise quest rooms room_memory fieldwork firewood residents well_talk well_outcome landscape pacts branches rules session situation stt terrain_walk trade travel tts valley_story wolf_bridge world'
+  all: 'online audio claim_language understanding combat combat3d dialogue_flow ecology economy fauna flow3d guide model_paths nature_coupling pause menu_view jump gait poses promise quest rooms room_memory fieldwork firewood residents well_talk well_outcome landscape pacts branches rules session situation stt terrain_walk trade travel tts valley_story wolf_bridge world skills'
 };
 const group = process.argv[2] || 'rooms';
 if (!Object.hasOwn(groups, group)) throw Error('Expected rooms, dialogue, ui or all');

@@ -379,3 +379,14 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Beim Prüfen gefunden und behoben:** Mit 32 Spielern stand der Server einmal 1,2 s still und setzte danach alle zurück, weil er für jeden Spieler eine unsichtbare Figur baute. `RemotePlayer3D` lässt sie auf dem Server weg, längster Aussetzer danach 32 ms. Das Serverprotokoll nennt jetzt `longest_ms` und den Grund jeder Rücksetzung. Tauschfenster und Frage saßen links oben statt mittig.
 - **Prüfung:** Gesamtlauf 42 von 42, fünf Koop-Paare auf beiden Seiten ohne Fehler, Servertest mit 16 und mit 32 Bots ohne Fehler (4,6 und 9,5 KB/s je Spieler). Umtausch im letzten Moment, unsinnige Angebote, Weglaufen und Abbruch mitten im Tausch ändern keinen Beutel. Bilder angesehen (`tests/screenshot_social.tscn`).
 - **Offen:** Nicht mit echten Menschen gespielt. Freundesliste fehlt. KI-Antworten bei 32 Spielern nicht gemessen. `Histral-Well.exe` nicht neu gebaut.
+
+## 23.12.2026 · Vertretung: Fertigkeiten durch Tun und Ruf (M4, vom Entwickler freigegeben)
+
+- **Regeln:** `Skills` (`scripts/world/skills.gd`) zählt Fertigkeiten aus den vorhandenen Ereignissen, nichts davon wird gespeichert. Alte Spielstände bekommen ihre Taten angerechnet, neue Zahlen in `data/world/skills.json` gelten sofort. Fünf Stufen, höchstens 60 Punkte je Fertigkeit und Spieltag, keine einzelne Tat bringt eine Stufe.
+- **Wirkung:** Backen: gelegentlich ein Laib extra, Bram zahlt mehr. Weben: weniger Wolle je Decke. Kämpfen: Schaden und Leben. Heilen: mehr Leben je Bündel, Fieber endet früher. Erkunden: mehr Holz, Wölfe bemerken später.
+- **Neu im Spiel:** Versorgen mit Kräutern (Taste H, Befehl `tend`, der Server sucht die verletzte Person). Gewebte Decken als Ware für Elda und Bram. Wer beim Wolf mitschlägt, lernt auch daraus.
+- **Ruf:** Durchschnitt der Beziehungen, im Fenster (C) und als Satz im Prompt. Können kennt zuerst, wer es gesehen hat, ab Stufe 4 das ganze Dorf.
+- **Wirtschaft:** Bram isst sein Brot jetzt (alle 6 Takte eines), Decken nutzen sich ab. Vorher war Brams Lager nach sechs Laiben dauerhaft voll. Der halbe Ankaufspreis bleibt die Grundregel.
+- **Beim Prüfen behoben:** Der Handwerker ging im Nachspielen pleite. Meldungen gingen verloren, solange ein Fenster offen war (nur für Aufstiege behoben). Die Gruppenliste lag unter den Meldungen.
+- **Prüfung:** Gesamtlauf 43 von 43 mit neuem `skills_test`, fünf Koop-Paare und Servertest mit 16 Bots ohne Fehler, Versorgen über das Netz in `coopfight_test`. `skills_live_test` mit qwen3.5:9b 3 von 3: Elda kennt den Bäcker, keine Zahlen im Gespräch. Bilder angesehen (`tests/screenshot_skills.tscn`). Keine alte Testannahme geändert.
+- **Offen:** Tempo der Stufen und Preise nur nachgespielt, nicht von Menschen erlebt. Der nachgespielte Handwerker hat nach zwei Stunden nur 2 Münzen übrig. Eigene Animation und Ton fürs Versorgen fehlen. `Histral-Well.exe` nicht neu gebaut.

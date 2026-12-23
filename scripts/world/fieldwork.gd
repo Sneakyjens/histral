@@ -2,7 +2,7 @@ extends RefCounted
 ## Die erste Meldung pro Geländeform wird bezahlt. Die Ortskenntnis bleibt persönlich.
 const REWARD := 3
 const WOOL := 2
-const STATIONS := {"weave":"Herbs","report":"Mill","batch":"Inn"}
+const STATIONS := {"weave":"Herbs","report":"Mill","batch":"Inn","blanket":"Herbs"}
 
 
 static func visited(s: WorldState, who: String, site: String) -> bool:
@@ -49,6 +49,16 @@ static func perform(s: WorldState, c: WorldContent, who: String, station: String
 			items.erase("wool")
 		items.wool_wrap = 1
 		line = "You made a woollen shawl. It is now on your shoulders."
+	elif task == "blanket":
+		var need := Skills.effect(s,c,who,"weaving","blanket_wool")
+		var items: Dictionary = TradeRules.wallet(s,c,who).items
+		if items.get("wool",0)<need:
+			return {"ok":false,"text":"You need %d balls of wool. Mira sells wool."%need}
+		items.wool -= need
+		if items.wool == 0:
+			items.erase("wool")
+		items.blanket = int(items.get("blanket",0))+1
+		line = "You wove a blanket. Elda and Bram buy them."
 	else:
 		if not s.landforms.has(site) or not visited(s,who,site):
 			return {"ok":false,"text":"Visit the site first."}
@@ -61,5 +71,5 @@ static func perform(s: WorldState, c: WorldContent, who: String, station: String
 		TradeRules.add_coins(s,c,who,REWARD)
 		s.facts["report:"+site] = who
 		line = "Bram paid %d coins for the first survey of the %s site."%[REWARD,site]
-	s.add_event("work",who,station,"",cause,{"text":line,"task":task,"site":site if task=="report" else "","item":"wool_wrap" if task=="weave" else "coins"})
+	s.add_event("work",who,station,"",cause,{"text":line,"task":task,"site":site if task=="report" else "","item":{"weave":"wool_wrap","blanket":"blanket"}.get(task,"coins")})
 	return {"ok":true,"text":line}

@@ -84,6 +84,7 @@ func player_attack(player_id: String) -> int:
 	var target := enemies[best]
 	var damage := int(rules["damage"]) + int(me["damage_bonus"])
 	target["hp"] = int(target["hp"]) - damage
+	target.get_or_add("struck_by", {})[player_id] = true
 	enemy_hit.emit(best, damage, player_id)
 	# Rückstoß und kurze Benommenheit; ein Angriff in Vorbereitung wird unterbrochen
 	var push: Vector3 = (target["pos"] as Vector3) - (me["pos"] as Vector3)
@@ -119,6 +120,7 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 		enemy["dead_for"] = float(enemy["dead_for"]) + delta
 		if not enemy.get("permanent", false) and float(enemy["dead_for"]) >= float(kind["respawn_seconds"]):
 			enemy["hp"] = int(kind["max_hp"])
+			enemy.erase("struck_by")
 			enemy["pos"] = enemy["home"]
 			enemy["dead_for"] = -1.0
 		return
@@ -161,7 +163,7 @@ func _nearest_target(enemy: Dictionary, aggro: float) -> String:
 			continue
 		if _ground_distance(pos, enemy["home"]) > float(kind["leash"]):
 			continue
-		var distance := _ground_distance(pos, enemy["pos"])
+		var distance := _ground_distance(pos, enemy["pos"]) / float(players[id].get("notice", 1.0))
 		if distance < best_distance:
 			best = id
 			best_distance = distance
@@ -247,6 +249,24 @@ func heal(player_id: String, amount: int) -> bool:
 		return false
 	me["hp"] = mini(max_hp, int(me["hp"]) + amount)
 	return true
+
+
+## Nächste verletzte Person in Reichweite, sonst man selbst, sonst niemand ("")
+func patient_for(healer: String, reach: float) -> String:
+	if not players.has(healer):
+		return ""
+	var best := ""
+	var best_distance := reach
+	for id: String in players:
+		if id == healer or hp_of(id) >= max_hp_of(id):
+			continue
+		var distance := _ground_distance(players[id]["pos"], players[healer]["pos"])
+		if distance < best_distance:
+			best = id
+			best_distance = distance
+	if best.is_empty() and hp_of(healer) < max_hp_of(healer):
+		return healer
+	return best
 
 
 ## Gegner laufen nicht durch Häuser, Bäume und Zäune: aus Hindernis-Kreisen herausschieben.

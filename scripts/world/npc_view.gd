@@ -57,6 +57,7 @@ static func attitude_text(state: WorldState, content: WorldContent, npc: String,
 		attitude += " You saw this traveller draw water while you were by the village well."
 	if state.inventory.get(player_id,{}).get("items",{}).get("wool_wrap",0)>0:
 		attitude += " The traveller wears a russet woollen shawl with a gold border. Mention it only if relevant."
+	attitude = (attitude+" "+Skills.prompt_text(state,content,npc,player_id)).strip_edges()
 	if npc=="elda" and state.facts.has(player_id+":shared_loaf"):
 		attitude += " This traveller shared a loaf from the inn oven with you."
 	if npc=="elda" and state.facts.has("bakery:last"):
@@ -107,6 +108,9 @@ static func bark(state: WorldState, content: WorldContent, npc: String, player_i
 			var subject: String = state.claims[claim]["subject"]
 			var values := {"source": content.npc_name(source), "subject": "me" if subject == npc else content.npc_name(subject)}
 			return {"key": "bark_heard", "values": values, "claim": claim}
+	var talents := Skills.known_to(state, content, npc, player_id)
+	if not talents.is_empty() and state.tick % 3 == 0:
+		return {"key": "bark_" + talents[0], "values": {}}
 	if feeling == "warm":
 		return {"key": "bark_warm", "values": {}}
 	var known_name := state.player_name(npc, player_id)

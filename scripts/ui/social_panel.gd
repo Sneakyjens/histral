@@ -19,7 +19,7 @@ func _ready() -> void:
 	_prompt.place(PRESET_CENTER_BOTTOM, Vector2(0, 178))
 	add_child(_question)
 	_question.place(PRESET_CENTER_TOP, Vector2(0, 170))
-	_group.position = Vector2(20, 20)
+	_group.position = Vector2(20, 64)  # darüber stehen die Meldungen des Tals
 	_group.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_group)
 	Net.social.asked.connect(_show_question)

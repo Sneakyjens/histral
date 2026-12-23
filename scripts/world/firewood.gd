@@ -37,8 +37,9 @@ static func gather(s: WorldState,c: WorldContent,who: String,pos: Vector3,id: in
 			return false
 		tree.wood_due = s.tick+day
 		var items: Dictionary = TradeRules.wallet(s,c,who).items
-		items.wood = int(items.get("wood",0))+1
-		s.add_event("gather",who,"forest","",-1,{"tree":id,"item":"wood","quantity":1,"text":"Collected firewood. Use it at the inn or sell it to Elda."})
+		var amount := 1+Skills.extra(s,c,who,"exploring","gather")
+		items.wood = int(items.get("wood",0))+amount
+		s.add_event("gather",who,"forest","",-1,{"tree":id,"item":"wood","quantity":amount,"text":"Collected firewood. Use it at the inn or sell it to Elda."})
 		return true
 	return false
 
@@ -53,10 +54,13 @@ static func batch(s: WorldState,c: WorldContent,who: String) -> Dictionary:
 		items[key] -= 1
 		if items[key]==0:
 			items.erase(key)
-	items.bread = int(items.get("bread",0))+1
+	var extra := Skills.extra(s,c,who,"baking","work")
+	items.bread = int(items.get("bread",0))+1+extra
 	Economy.put(s,c,"elda","bread",1)
 	var line := "You baked two loaves. One is in your bag, the other is on Elda’s shelf."
-	var seq := s.add_event("work",who,"Inn","",-1,{"text":line,"task":"batch","item":"bread","quantity":2})
+	if extra>0:
+		line += " Your practice pays off with an extra loaf."
+	var seq := s.add_event("work",who,"Inn","",-1,{"text":line,"task":"batch","item":"bread","quantity":2+extra})
 	s.add_event("gift",who,"elda","",seq,{"item":"bread","quantity":1,"regard":0,"source":"oven"})
 	s.facts[who+":shared_loaf"] = s.tick
 	return {"ok":true,"text":line}

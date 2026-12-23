@@ -37,9 +37,10 @@ Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit
 | M1 | Gebaut. Abnahme mit Bots bestanden: Server hart beendet, neu gestartet, Charakter am selben Ort, Elda erinnert sich |
 | M2 | Gebaut. 16 Bots auf einem PC: 4,5 KB/s je Spieler, Rechenzeit des Servers je Schritt unter 5 ms ohne KI. 32 Bots: 9,5 KB/s je Spieler, längster Aussetzer 32 ms. Mit echten Rechnern und Leitungen nicht geprüft |
 | M3 | Chat, Stummschalten, sicherer Tausch und Gruppen bis 5 gebaut, Betrugsversuche der Bots scheitern. Offen: Freundesliste, Abnahme mit zwei echten Personen |
+| M4 | Gebaut: fünf Fertigkeiten, Ruf im Dorf, Versorgen mit Kräutern, Decken weben. Nachgespielt über zwei Stunden Spielzeit: Handwerker mit Backen und Weben auf Stufe 4 von 5, Wanderer mit Kämpfen und Erkunden auf Stufe 2. Abnahme mit echten Personen offen |
 | M7 | Nur gemessen: 4 Spieler reden gleichzeitig mit Elda, Median 2,3 s, längstens 4,3 s. Ziel verfehlt, weil das Modell alle nacheinander bedient |
 
-**Als Nächstes:** Fertigkeiten durch Tun (M4). Die Freundesliste folgt, wenn es mehr als ein Tal zur Auswahl gibt. Anleitung zum Server: [server.md](server.md).
+**Als Nächstes:** mit echten Personen spielen, danach das zweite Dorf (M5). Die Freundesliste folgt, wenn es mehr als ein Tal zur Auswahl gibt. Anleitung zum Server: [server.md](server.md).
 
 ## Regeln, die auf dem ganzen Weg gelten
 

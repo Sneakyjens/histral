@@ -37,6 +37,7 @@ var packs: Array = []  # Rudel [{id, leader, x, z, dx, dz, lit}]
 var fauna_seq := 0  # letzte vergebene Tier-Kennung
 var nature_log: Array = []  # letzte Natur-Ereignisse [{tick, text}]
 var flora_rev := 0  # zählt Änderungen (nur für die Darstellung, nicht gespeichert)
+var skill_cache := {}  # aus events gezählte Fertigkeiten (Skills, nicht gespeichert)
 
 
 func add_event(type: String, actor: String, target: String, claim: String, cause := -1, data: Dictionary = {}) -> int:
