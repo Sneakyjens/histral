@@ -1,0 +1,50 @@
+# Histral · Test mit Freunden
+
+Stand 23.12.2026. Alle brauchen genau diese Version. Bis zu vier Spieler, einer davon ist Gastgeber.
+
+## Für alle
+
+1. ZIP entpacken und `Histral.exe` starten. Windows warnt vor einem unbekannten Herausgeber, weil das Spiel nicht signiert ist. Nur starten, wenn die Datei direkt vom Gastgeber kommt.
+2. Tailscale von tailscale.com installieren und der Einladung des Gastgebers folgen. Im selben WLAN geht es ohne.
+3. **Join a game**, Namen eingeben, Adresse des Gastgebers eintragen (100.x.y.z, im WLAN die lokale Adresse).
+
+Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gastgeber. Gesprochen und geschrieben wird mit den Bewohnern auf Englisch.
+
+## Für den Gastgeber
+
+1. Ollama mit `qwen3.5:9b` starten, dann `Histral.exe` öffnen und **Host a game** wählen. Fragt die Firewall, den Zugriff für private Netze erlauben. Benutzt wird Port 7777 (UDP).
+2. Eigene Tailscale-Adresse an die anderen geben.
+3. Das Tal wird beim Gastgeber gespeichert. Wer später wiederkommt, bekommt seinen Charakter zurück.
+
+## Steuerung
+
+| Taste | Wirkung |
+|---|---|
+| WASD, Umschalt, Leertaste | gehen, rennen, springen |
+| Rechte Maustaste, Mausrad | umsehen, Abstand |
+| E | reden, benutzen |
+| Ctrl halten | im Gespräch ins Mikrofon sprechen |
+| F oder Linksklick, R | zuschlagen, ausweichen |
+| Q, H | essen, mit Kräutern versorgen |
+| I, C, K, M, J | Beutel, Charakter, Handwerk, Karte, Chronik |
+| T, G, Y/N | tauschen, in die Gruppe einladen, antworten |
+| Enter | Chat, mit `/v` ans ganze Tal, mit `/g` an die Gruppe |
+
+## Das bitte ausprobieren
+
+1. Jeder redet mit Elda. Einer erzählt etwas über Bram, der andere fragt später bei Mira nach.
+2. Etwas tauschen und dabei das Angebot im letzten Moment ändern.
+3. Eine Gruppe bilden, zusammen einen Wolf außerhalb des Dorfes suchen und den Verletzten versorgen.
+4. Einer backt und webt, einer erkundet. Nach einer Stunde die Fenster unter **C** vergleichen.
+5. Spiel schließen, wieder beitreten: Ist alles noch da?
+
+## Danach bitte kurz aufschreiben
+
+- Was war der beste Moment, wann war es langweilig?
+- Was hast du nicht verstanden?
+- Hast du gemerkt, dass sich das Dorf an dich erinnert?
+- Bei Fehlern: was du getan hast und was passiert ist. Protokoll: `%APPDATA%\Godot\app_userdata\The Valley That Remembers\logs\`
+
+## Grenzen
+
+Die Verbindung ist nicht verschlüsselt, deshalb nur unter Freunden und über Tailscale oder im eigenen WLAN spielen. Läuft das Spiel zu langsam, mit `Histral.exe --rendering-method gl_compatibility` starten.

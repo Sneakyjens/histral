@@ -1,4 +1,5 @@
 // Eigener Server mit Bots, hartem Abbruch und Neustart. Aufruf: node tools/test_server.cjs [bots=16] [seconds=20]
+// Mit exe=<Pfad> läuft als Server die gebaute Windows-Version statt des Projekts.
 // Mit ai=on bots=4: Gespräche mit dem echten Modell (braucht Ollama), ohne Mikrofon und Stimmen.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -11,10 +12,10 @@ const exe = process.platform === 'win32' ? 'godot_console.exe' : 'godot';
 const logs = {};
 fs.mkdirSync(run, {recursive: true});
 
-function godot(name, list, home) {
+function godot(name, list, home, packaged = '') {
   const data = path.join(run, home);
   fs.mkdirSync(data, {recursive: true});
-  const child = spawn(exe, ['--headless', '--path', root, ...list], {cwd: root, windowsHide: true, env: {...process.env, APPDATA: data, XDG_DATA_HOME: data}});
+  const child = spawn(packaged || exe, packaged ? ['--headless', ...list] : ['--headless', '--path', root, ...list], {cwd: root, windowsHide: true, env: {...process.env, APPDATA: data, XDG_DATA_HOME: data}});
   logs[name] = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', d => { logs[name] += d; });
   child.done = new Promise(ok => child.on('close', ok));
@@ -33,7 +34,7 @@ async function server(name) {
     fs.mkdirSync(home, {recursive: true});
     fs.writeFileSync(path.join(home, 'ai.cfg'), '[stt]\nadapter="mock"\n[tts]\nadapter="mock"\n');
   }
-  const child = godot(name, ['res://scenes/main3d.tscn', '--', 'server', live ? 'ai=on' : 'ai=off', 'port=' + port, 'max=' + bots, 'world=qa', 'report=5'], 'server');
+  const child = godot(name, [...(args.exe ? [] : ['res://scenes/main3d.tscn']), '--', 'server', live ? 'ai=on' : 'ai=off', 'port=' + port, 'max=' + bots, 'world=qa', 'report=5'], 'server', args.exe ? path.resolve(args.exe) : '');
   for (let i = 0; i < 300 && !logs[name].includes('valley open'); i++) await wait(100);
   if (!logs[name].includes('valley open')) throw Error('Server did not start\n' + logs[name]);
   return child;

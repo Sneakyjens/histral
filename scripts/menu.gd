@@ -21,8 +21,8 @@ var _attempt := 0
 
 
 func _ready() -> void:
-	if ServerArgs.active():
-		# Die fertige EXE startet immer im Menü, ein Server geht direkt ins Tal
+	if ServerArgs.active() or ServerArgs.goes_online():
+		# Die fertige EXE startet immer im Menü. Server und Verknüpfungen gehen direkt ins Tal
 		get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
 		return
 	World.set_in_menu(true)

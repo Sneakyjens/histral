@@ -390,3 +390,11 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Beim Prüfen behoben:** Der Handwerker ging im Nachspielen pleite. Meldungen gingen verloren, solange ein Fenster offen war (nur für Aufstiege behoben). Die Gruppenliste lag unter den Meldungen.
 - **Prüfung:** Gesamtlauf 43 von 43 mit neuem `skills_test`, fünf Koop-Paare und Servertest mit 16 Bots ohne Fehler, Versorgen über das Netz in `coopfight_test`. `skills_live_test` mit qwen3.5:9b 3 von 3: Elda kennt den Bäcker, keine Zahlen im Gespräch. Bilder angesehen (`tests/screenshot_skills.tscn`). Keine alte Testannahme geändert.
 - **Offen:** Tempo der Stufen und Preise nur nachgespielt, nicht von Menschen erlebt. Der nachgespielte Handwerker hat nach zwei Stunden nur 2 Münzen übrig. Eigene Animation und Ton fürs Versorgen fehlen. `Histral-Well.exe` nicht neu gebaut.
+
+## 23.12.2026 · Vertretung: Windows-Version für den Test mit Freunden (Auftrag des Entwicklers)
+
+- **Paket:** `build/Histral-Freunde.zip` mit EXE, Lizenzen und [Anleitung](docs/freunde-testen.md). Dieselbe EXE ersetzt `build/Histral-Preview/Histral-Well.exe`, dort gilt weiter der bisherige Spielstand. Enthält Netzprotokoll 3, Tausch, Gruppen und Fertigkeiten. Nicht signiert.
+- **Neu:** Die EXE kann mit `-- name=Tom host` oder `-- name=Anna join=<Adresse>` direkt ins Tal starten (`ServerArgs.goes_online`). `tools/test_server.cjs exe=<Pfad>` prüft die gebaute Version als Server.
+- **Prüfung am Paket:** Servertest mit 16 Bots samt Absturz und Rückkehr. Zwei Fenster auf einem PC, einer hostet, einer tritt bei, je 60 Bilder pro Sekunde. Kopie des bisherigen Spielstands geladen, Ollama-Modell geladen.
+- **Prüfung am Projekt:** Gesamtlauf 43 von 43. Neu `coop_social_test` (zwei Prozesse, Port 7795): Tausch, Gruppe und Gruppenchat mit T, G und Y, wenn der Host selbst mitspielt.
+- **Offen:** Zwei verschiedene PCs, Tailscale, Mikrofon und Stimmen aus dem Paket nicht geprüft. Bilder aus der fertigen EXE nicht angesehen, nur aus dem Projekt.
