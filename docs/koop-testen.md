@@ -79,7 +79,8 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 
 ## Bekannte Grenzen
 - Clients speichern nichts, nur der Host (Spielstand des Hosts gilt für alle).
-- Bewegung vertraut dem Client (Koop unter Freunden); Handel, Kampf, Aufträge entscheidet der Host.
+- Im Koop unter Freunden vertraut der Host der gemeldeten Bewegung. Auf dem [eigenen Server](server.md) wird sie geprüft. Handel, Kampf und Aufträge entscheidet immer der Host.
+- **Enter** öffnet den Chat, `/v` spricht mit dem ganzen Tal.
 - Figuren und Gegner sind noch nicht fertig poliert (Wolf animiert, Figuren teils starr).
 - Es gibt ein Paket (`tools/build_package.ps1`, ohne KI-Modelle); der Host braucht Ollama, whisper und TTS (siehe Anleitung).
 - Tailscale-Free: Nutzungsbedingungen (nicht-kommerziell) vor einem Verkauf prüfen.

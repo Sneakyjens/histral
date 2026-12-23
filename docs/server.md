@@ -1,0 +1,40 @@
+# Eigener Server
+
+Das Tal läuft auf einem Rechner, auf dem niemand mitspielt. Wer geht, findet seinen Charakter später am selben Ort wieder.
+
+## Ausprobieren auf einem PC
+
+1. Im Projektordner starten: `godot_console --headless --path . res://scenes/main3d.tscn -- server report=60`. Zusätze: `port=7777`, `max=16`, `world=valley`, `ai=off`. Bereit ist er bei „valley open on port 7777“.
+2. Spiel in Godot starten (F5), **Join a game**, Adresse `127.0.0.1`.
+3. Ein paar Schritte gehen, mit Elda reden, etwas kaufen. Dann über **Esc** ins Hauptmenü und wieder beitreten: gleicher Ort, gleicher Beutel, Elda kennt dich noch.
+4. Server mit Strg+C beenden und neu starten. Auch danach ist alles da. Gespeichert wird alle 5 Sekunden, so viel kann höchstens fehlen.
+
+Zwei Spieler auf einem PC teilen sich den Charakterschlüssel. Das zweite Fenster übernimmt dann den Charakter des ersten.
+
+## Chat
+
+- **Enter** öffnet das Feld. Ohne Zusatz hören dich Spieler im Umkreis von 25 Metern.
+- `/v Text` geht an das ganze Tal, `/who` zeigt die Anwesenden.
+- `/mute Name` und `/unmute Name` gelten nur für dich und bleiben gespeichert.
+
+## Dein Charakter
+
+- Er hängt an der Datei `identity.key` im Benutzerordner des Spiels. Es gibt kein Passwort. Die Datei nie weitergeben, eine Kopie aufheben.
+- Geht sie verloren, ist der Charakter auf dem Server nicht mehr erreichbar.
+- Ein Name gehört auf einem Server dem, der ihn zuerst trägt.
+
+## Spielstand
+
+- `server/<Welt>.json` im Benutzerordner, getrennt vom Solo-Spielstand. Sicherungen liegen daneben unter `backups`, bei jedem Start und stündlich, die letzten 48.
+- Ist die Datei unlesbar, startet der Server nicht und lässt sie unverändert. Dann eine Sicherung unter dem alten Namen zurücklegen.
+
+## Grenzen
+
+- **Nicht offen ins Internet stellen.** Die Verbindung ist nicht verschlüsselt, es gibt keine Meldungen und keine Sperren. Unter Freunden über Tailscale spielen.
+- Der Server prüft Tempo, Sprünge und Entfernung, aber keine Wände.
+- Alle brauchen dieselbe Spielversion.
+
+## Prüfen
+
+- `node tools/test_server.cjs`: 16 Bots, Schummelversuche, harter Abbruch, Neustart, rund eine Minute.
+- `node tools/test_server.cjs ai=on bots=4`: vier Spieler reden gleichzeitig mit dem echten Modell.

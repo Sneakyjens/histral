@@ -6,6 +6,7 @@ extends Node
 ## Angriff: Taste F oder linke Maustaste (nicht im Gespräch).
 
 const SEND_INTERVAL := 0.1
+const ENEMY_RANGE := 80.0  # Meter, weiter weg sieht man keine Tiere
 const CONFIG_PATH := "res://data/world/combat.json"
 
 var sim: CombatSim = null
@@ -238,12 +239,19 @@ func _physics_process(delta: float) -> void:
 		_since_send += delta
 		if _since_send >= SEND_INTERVAL:
 			_since_send = 0.0
-			var hp := {}
-			var maxes := {}
-			for id: String in sim.players:
-				hp[id] = sim.hp_of(id)
-				maxes[id] = sim.max_hp_of(id)
-			_rpc_state.rpc(sim.enemy_snapshot(), hp, maxes)
+			_send_combat()
+
+
+## Jeder bekommt nur die Gegner in Sichtweite und das eigene Leben.
+func _send_combat() -> void:
+	var enemies := sim.enemy_snapshot()
+	for peer_id in Net.guests():
+		var id := Net.player_id_of(peer_id)
+		if not sim.players.has(id):
+			continue
+		var here: Vector3 = sim.players[id]["pos"]
+		var near := enemies.filter(func(e: Dictionary) -> bool: return e.get("gone", false) or here.distance_squared_to(e["pos"]) < ENEMY_RANGE * ENEMY_RANGE)
+		_rpc_state.rpc_id(peer_id, near, sim.hp_of(id), sim.max_hp_of(id))
 
 
 func _feed_positions() -> void:
@@ -260,8 +268,13 @@ func _feed_positions() -> void:
 	if sync != null:
 		for id: String in sync.remote_poses():
 			var pose: Dictionary = sync.remote_poses()[id]
+			var arrives := not sim.players.has(id)
 			sim.set_player(id, pose["pos"], pose["yaw"])
 			present[id] = true
+			if arrives and World.state.roster.get(id, {}).has("hp"):
+				# Wer verletzt geht, kommt verletzt zurück
+				sim.set_gear(id, TradeRules.bonus(World.state, World.content, id, "damage"), TradeRules.bonus(World.state, World.content, id, "max_hp"))
+				sim.players[id]["hp"] = clampi(int(World.state.roster[id]["hp"]), 1, sim.max_hp_of(id))
 	for id: String in sim.players.keys():
 		if not present.has(id):
 			sim.remove_player(id)
@@ -280,14 +293,12 @@ func _apply_respawn() -> void:
 		else:
 			var peer_id := _peer_of(id)
 			if peer_id > 0:
+				get_parent().get_node("PlayerSync").place(peer_id, sim.players[id]["pos"])
 				_rpc_teleport.rpc_id(peer_id, sim.players[id]["pos"])
 
 
 func _peer_of(player_id: String) -> int:
-	for peer_id: int in Net.players:
-		if Net.player_id_of(peer_id) == player_id:
-			return peer_id
-	return 0
+	return Net.peer_of(player_id)
 
 
 @rpc("authority", "reliable")
@@ -299,10 +310,17 @@ func _rpc_teleport(pos: Vector3) -> void:
 
 
 @rpc("authority", "unreliable")
-func _rpc_state(enemies: Array, hp: Dictionary, maxes: Dictionary) -> void:
+func _rpc_state(enemies: Array, hp: int, max_hp: int) -> void:
+	var listed := {}
+	for entry: Dictionary in enemies:
+		listed[entry["id"]] = true
+	for id: int in _views.keys():
+		if not listed.has(id):
+			_views[id].queue_free()
+			_views.erase(id)
 	_show_enemies(enemies)
-	_max_hp = int(maxes.get(Net.local_player_id(), _max_hp))
-	_set_my_hp(int(hp.get(Net.local_player_id(), _my_hp)))
+	_max_hp = max_hp
+	_set_my_hp(hp)
 
 
 @rpc("authority", "reliable")
@@ -373,8 +391,10 @@ func _notify(player_id: String, text: String) -> void:
 
 
 func _on_peer_left(peer_id: int) -> void:
-	if sim != null:
-		sim.remove_player(Net.player_id_of(peer_id))
+	var id := Net.player_id_of(peer_id)
+	if sim != null and sim.players.has(id):
+		_record(id)
+		sim.remove_player(id)
 
 
 # --- Effekte: Host löst aus, alle zeigen (Animation, Blitz, Zahl, Ton) ---
@@ -382,7 +402,8 @@ func _on_peer_left(peer_id: int) -> void:
 func _emit_fx(kind: String, who: String, id: int, amount: int) -> void:
 	_play_fx(kind, who, id, amount)
 	if Net.role == Net.Role.HOST:
-		_rpc_fx.rpc(kind, who, id, amount)
+		for peer_id in Net.guests():
+			_rpc_fx.rpc_id(peer_id, kind, who, id, amount)
 
 
 @rpc("authority", "reliable")
@@ -498,9 +519,13 @@ func _record_local(delta: float) -> void:
 		return
 	_record_timer = 0.0
 	for id: String in sim.players:
-		var pos: Vector3 = sim.players[id]["pos"]
-		World.state.players[id] = {"hp": sim.hp_of(id), "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
+		_record(id)
 	World.save()
+
+
+func _record(id: String) -> void:
+	var pos: Vector3 = sim.players[id]["pos"]
+	World.state.players[id] = {"hp": sim.hp_of(id), "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
 
 
 func _can_heal(who: String) -> bool:

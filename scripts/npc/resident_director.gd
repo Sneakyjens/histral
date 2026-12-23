@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	_meet_at_well()
 	_leave_well()
 	_broadcast -= delta
-	if Net.role == Net.Role.HOST and _broadcast <= 0.0 and Net.players.size() > 1:
+	if Net.role == Net.Role.HOST and _broadcast <= 0.0 and not Net.guests().is_empty():
 		_broadcast = 0.1
 		var poses := {}
 		for id in people:
@@ -91,7 +91,8 @@ func _physics_process(delta: float) -> void:
 			if _runs.has(id):
 				var run: Trip = _runs[id]
 				poses[id].append([run.label(),PackedVector3Array(run.route),run.task])
-		_poses.rpc(poses)
+		for peer_id in Net.guests():
+			_poses.rpc_id(peer_id,poses)
 
 
 func _meet_at_well() -> void:

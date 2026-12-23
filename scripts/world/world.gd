@@ -21,6 +21,7 @@ var content: WorldContent
 var state := WorldState.new()
 var extractor_mode := "llm"  # "llm" oder "rules" (Tests)
 var play_log := PlayLog.new()
+var save_path := SaveGame.DEFAULT_PATH
 var save_enabled := false  # Tests (headless) fassen den echten Spielstand nicht an
 
 var _clock := Timer.new()
@@ -59,13 +60,69 @@ func reset() -> void:
 	var previous := int(state.facts.get("harvest",-1))
 	state = WorldState.new()
 	# Im Spiel zufälliger Seed; in Tests bleibt er 1 (reproduzierbar)
-	if DisplayServer.get_name() != "headless" and not AI.preview:
+	if _is_live():
 		state.seed = randi()
 	state.set_initial_relations(content.rules.get("relations", {}))
 	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
 	WorldEvents.opening(state, content)
-	if DisplayServer.get_name() != "headless" and not AI.preview:
+	if _is_live():
 		WorldEvents.harvest(state,content,previous)
+
+
+## Echtes Spiel oder Server. Tests und Bildläufe bleiben reproduzierbar.
+func _is_live() -> bool:
+	return (DisplayServer.get_name() != "headless" or ServerArgs.active()) and not AI.preview
+
+
+## Eigener Server: eigener Spielstand mit Sicherungen, getrennt vom Solo-Tal.
+## Falsch, wenn eine vorhandene Datei unlesbar ist. Dann lieber nicht starten als sie überschreiben.
+func open_server_world(path: String) -> bool:
+	save_path = path
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if FileAccess.file_exists(path):
+		var saved := SaveGame.load_state(path)
+		if saved == null:
+			return false
+		state = saved
+		WorldRules.reconcile_memory(state)
+		SaveGame.backup(path)
+	else:
+		reset()
+	state.players = {}  # wer beim letzten Beenden da war, steht im Verzeichnis
+	Ecology.ensure(state, int(content.rules.get("day_ticks", 36)))
+	save_enabled = true
+	save()
+	flush_save()
+	var hourly := Timer.new()
+	add_child(hourly)
+	hourly.timeout.connect(func() -> void: SaveGame.backup(save_path))
+	hourly.start(3600.0)
+	return true
+
+
+## Ein Gast betritt das Tal. Liefert, was von ihm gespeichert ist.
+func character_joined(id: String, display_name: String) -> Dictionary:
+	if not state.roster.has(id):
+		state.roster[id] = {}
+		# Neue begegnen dem Dorf wie jeder Neuankömmling
+		var first: Dictionary = content.rules.get("relations", {})
+		for npc: String in first:
+			if first[npc].has(LOCAL_PLAYER_ID):
+				for key: String in first[npc][LOCAL_PLAYER_ID]:
+					state.set_relation(npc, id, key, int(first[npc][LOCAL_PLAYER_ID][key]))
+	var record: Dictionary = state.roster[id]
+	record["name"] = display_name
+	record["seen"] = state.tick
+	save()
+	return record
+
+
+func character_left(id: String) -> void:
+	if state.roster.has(id):
+		state.roster[id].merge(state.players.get(id, {}), true)
+		state.roster[id]["seen"] = state.tick
+	state.players.erase(id)
+	save()
 
 
 ## Neue Welt ab dem ersten Takt.
@@ -238,7 +295,10 @@ func save() -> void:
 
 func flush_save() -> void:
 	if save_enabled and _dirty:
-		_dirty = not SaveGame.save(state)
+		for id: String in state.players:
+			if state.roster.has(id):
+				state.roster[id].merge(state.players[id], true)  # auch nach einem Absturz am alten Ort
+		_dirty = not SaveGame.save(state, save_path)
 		if _dirty:
 			push_warning("Could not save the valley. Will retry.")
 

@@ -21,6 +21,10 @@ var _attempt := 0
 
 
 func _ready() -> void:
+	if ServerArgs.active():
+		# Die fertige EXE startet immer im Menü, ein Server geht direkt ins Tal
+		get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
+		return
 	World.set_in_menu(true)
 	if not AI.preview:
 		_settings.load(SETTINGS_PATH)
@@ -80,6 +84,11 @@ func _ready() -> void:
 	_buttons[0].grab_focus.call_deferred()
 	Net.connected_to_host.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
+	Net.refused.connect(_on_refused)
+	if not Net.last_refusal.is_empty():
+		_open_setup.call_deferred(false)
+		_status.set_deferred("text", Net.last_refusal)
+		Net.last_refusal = ""
 
 
 func _quit() -> void:
@@ -272,6 +281,15 @@ func _on_failed() -> void:
 	_joining = false
 	_set_busy(false)
 	_status.text = "Could not reach the host. Is the game running there, are you both in Tailscale, and is the address right?"
+
+
+func _on_refused(reason: String) -> void:
+	_attempt += 1
+	_joining = false
+	Net.leave()
+	Net.last_refusal = ""
+	_set_busy(false)
+	_status.text = reason
 
 
 func _set_busy(busy: bool) -> void:

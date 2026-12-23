@@ -356,3 +356,16 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Unverändert:** Preise, Wirtschaftsregeln, Speicherformat, Netzprotokoll. Neu im Empfang sind nur Texte wie „Say “yes” to give“.
 - **Prüfung:** Neu `understanding_test` (Offline-Suite) und `understanding_live_test`. Gesamtlauf 41 von 41, `coop3d`, `coop_bakery`, `coop_herbs` auf beiden Seiten ohne Fehler. Live mit qwen3.5:9b: 102 von 104 richtig, keine falsche Handlung; `rumor_live_test` 66 von 66, keine falschen Gerüchte. Das Deuten kostet im Median 0,36 s, nur bei Sätzen mit Ware oder Übergabewort.
 - **Offen:** „Nothing Elda says is ever true“ wird nicht erkannt. Vorwürfe außerhalb der vier Arten („He hit a squirrel“) haben weiter keine Folge. Mira verteidigt Bram manchmal im selben Satz, in dem sie das Gerücht aufnimmt, weil die Erkennung erst nach der Antwort läuft. Nicht mit Mikrofon oder im Fenster gespielt, `Histral-Well.exe` nicht neu gebaut.
+
+## 23.12.2026 · Vertretung: Fahrplan zum MMORPG und eigener Server (Auftrag des Entwicklers)
+
+- **Auftrag:** Fahrplan zum richtigen MMORPG und autonome Umsetzung, noch kein neuer Windows-Bau. Plan in [docs/mmo-fahrplan.md](docs/mmo-fahrplan.md), Anleitung in [docs/server.md](docs/server.md). Damit ändern sich Netzprotokoll und Spielstand bewusst.
+- **Server:** `main3d.tscn -- server` startet das Tal ohne lokalen Spieler (`ServerArgs`, `Net.serve`). Eigener Spielstand mit Sicherungen. Unlesbare Datei: Start wird verweigert, nichts überschrieben.
+- **Charakter:** `PlayerIdentity` erzeugt ein Schlüsselpaar. Der Server schickt eine Zufallszahl, der Client unterschreibt. Kennung `c_…` aus dem öffentlichen Schlüssel ersetzt `peer_…`. Neues Feld `roster` im Spielstand (Name, Ort, Leben), Format bleibt `world.v2`, alte Stände laden.
+- **Datenabgleich:** `StateSync` schickt einmal alles, danach nur Änderungen. Auf dem Server sieht niemand Beutel, Gespräche, Versprechen oder Urheberschaft von Gerüchten anderer. Im Koop unter Freunden bleibt alles sichtbar wie bisher.
+- **Prüfungen auf dem Server:** `MoveGuard` (Tempo, Sprünge, Rand), Gespräche und Übergaben nur in der Nähe, Befehlsflut begrenzt. Rundrufe gehen nur an zugelassene Spieler.
+- **Chat:** `Chat` und `ChatPanel`, Enter öffnet, `/v` ganzes Tal, `/mute`.
+- **Beim Prüfen gefunden und behoben:** Ein zweiter Gast bekam eine Änderung vor dem vollständigen Stand. Neue Spieler hätten 0 statt 10 Münzen gesehen.
+- **Prüfung:** Gesamtlauf 42 von 42 mit neuem `online_test`. `net_test`, `coop3d`, `coop_bakery`, `coop_herbs`, `coopfight` auf beiden Seiten ohne Fehler. `node tools/test_server.cjs` ohne Fehler: 16 Bots, 4,5 KB/s je Spieler, Fälschungen abgewiesen, Rückkehr nach hartem Abbruch. `net_test` prüft jetzt auf `c_…` statt `peer_…`, sonst keine Testannahme geändert.
+- **Echtes Modell:** vier Spieler gleichzeitig bei Elda, alle zwölf Antworten vom Modell, Median 2,3 s, längstens 4,3 s. Mikrofon und Stimmen auf dem Server nicht geprüft.
+- **Offen:** Mit echten Menschen und zwei Rechnern nicht gespielt. Verbindung unverschlüsselt, keine Sperren, daher nur unter Freunden. Wände prüft der Server nicht. Bewohner weichen auf dem Server keinem Spieler aus. `Histral-Well.exe` nicht neu gebaut, passt nicht zum neuen Protokoll.

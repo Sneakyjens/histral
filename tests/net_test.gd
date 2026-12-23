@@ -6,6 +6,7 @@ extends Node
 var _role := "host"
 var _port := 7791
 var _failures := 0
+var _guest := ""
 
 
 func _check(label: String, condition: bool) -> void:
@@ -53,6 +54,7 @@ func _run_host() -> void:
 	_check("a client joined with a name", joined)
 	if joined:
 		var names := []
+		_guest = Net.player_id_of(_client_peer())
 		for entry: Dictionary in Net.players.values():
 			names.append(entry["name"])
 		_check("host knows both names", names.has("Host") and names.has("Anna"))
@@ -61,7 +63,7 @@ func _run_host() -> void:
 	_check("host changed its world", World.state.player_name("mira", "p1") == "Tom")
 	# Befehle von Clients prüft der Host: unbekannte werden abgewiesen (kein Absturz, keine Änderung)
 	await _wait_until(func() -> bool: return Net.players.size() == 1, 25.0)  # bis der Client wieder geht
-	_check("client's forbidden command did not change the world", World.state.player_name("mira", "peer_%d" % _client_peer()) == "")
+	_check("client's forbidden command did not change the world", World.state.player_name("mira", _guest) == "" and _guest.begins_with("c_"))
 
 
 func _client_peer() -> int:
@@ -78,7 +80,7 @@ func _run_client() -> void:
 	_check("connected to the host", connected)
 	var got := await _wait_until(func() -> bool: return World.state.player_name("mira", "p1") == "Tom", 10.0)
 	_check("client received the host's world", got)
-	_check("client has its own id", Net.local_player_id().begins_with("peer_"))
+	_check("client has its own id", Net.local_player_id().begins_with("c_"))
 	_check("client does not run the clock", World._clock.is_stopped())
 	# unerlaubter Befehl (Client darf nur erlaubte Befehle schicken): wird beim Host abgewiesen
 	Net.send_command({"cmd": "learn_name", "npc": "mira", "name": "Hacker"})

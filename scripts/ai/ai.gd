@@ -39,19 +39,20 @@ func _ready() -> void:
 	var adapter := str(get_setting("text_gen", "adapter", "mock"))
 	# Ohne Fenster (Tests, automatische Prüfung) nie das echte Modell wecken.
 	# Tests, die Ollama brauchen, rufen set_adapter("ollama") ausdrücklich auf.
-	if DisplayServer.get_name() == "headless" or client_only or preview:
+	var mute := (DisplayServer.get_name() == "headless" and not ServerArgs.active()) or client_only or preview or ServerArgs.value("ai", "") == "off"
+	if mute:
 		adapter = "mock"
 	set_adapter(adapter)
 	if _warm_now:
 		_warm(text)
 	var stt_adapter := str(get_setting("stt", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless" or client_only or preview:
+	if mute:
 		stt_adapter = "mock"
 	set_stt_adapter(stt_adapter)
 	if _warm_now:
 		_warm(speech)
 	var tts_adapter := str(get_setting("tts", "adapter", "mock"))
-	if DisplayServer.get_name() == "headless" or client_only or preview:
+	if mute:
 		tts_adapter = "mock"
 	set_tts_adapter(tts_adapter)
 	if _warm_now:
@@ -158,7 +159,7 @@ func _collect_roles() -> Dictionary:
 
 ## Modelle laden (einmal). Das Menü ruft das erst für Solo/Host auf, Clients brauchen keine.
 func warm_up_all() -> void:
-	if _warmed or DisplayServer.get_name() == "headless":
+	if _warmed or DisplayServer.get_name() == "headless" and not ServerArgs.active():
 		return
 	_warmed = true
 	_warm(text)

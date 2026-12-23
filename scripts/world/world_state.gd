@@ -17,6 +17,7 @@ var encounters: Dictionary = {}  # npc -> {player_id -> {count, last_tick, last_
 var quests: Dictionary = {}  # player_id -> {quest_id -> {status, since, thanked, done_tick}}
 var inventory: Dictionary = {}  # player_id -> {coins, items: {item -> Anzahl}}
 var players: Dictionary = {}  # player_id -> {hp, pos} (Leben und Ort, nur lokaler Spielstand)
+var roster: Dictionary = {}  # Charaktere von Gästen, auch abwesende: player_id -> {name, seen, hp, pos}
 var facts: Dictionary = {}  # "subject:predicate" -> Wahrheit, die Ereignisse verändert haben (sonst gilt rules.json "truths")
 var stocks: Dictionary = {}  # npc -> {item -> Anzahl} Vorrat der Läden
 var purses: Dictionary = {}  # npc -> Münzen in der Kasse
@@ -67,7 +68,7 @@ func to_dict() -> Dictionary:
 	return {
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
-		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "facts": facts,
+		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "roster": roster, "facts": facts,
 		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "pact": pact, "landforms": landforms, "flora": flora, "flora_seq": flora_seq, "forage": forage, "hares": hares, "deer": deer, "wolves": wolves, "packs": packs, "fauna_seq": fauna_seq, "nature_log": nature_log,
 	}.duplicate(true)
 
@@ -81,6 +82,11 @@ static func from_dict(data: Dictionary) -> WorldState:
 	clean["players"] = data.get("players", {}).duplicate(true)
 	for id in clean["players"]:
 		clean["players"][id]["hp"] = int(clean["players"][id].get("hp", 1))
+	clean["roster"] = data.get("roster", {}).duplicate(true)
+	for id in clean["roster"]:
+		for key in ["seen", "hp"]:
+			if clean["roster"][id].has(key):
+				clean["roster"][id][key] = int(clean["roster"][id][key])
 	state.tick = clean["tick"]
 	state.seed = int(clean.get("seed", 1))
 	state.events = clean["events"]
@@ -92,6 +98,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 	state.quests = clean.get("quests", {})
 	state.inventory = clean.get("inventory", {})
 	state.players = clean.get("players", {})
+	state.roster = clean["roster"]
 	state.facts = clean.get("facts", {})
 	state.stocks = clean.get("stocks", {})
 	state.purses = clean.get("purses", {})

@@ -6,6 +6,7 @@ const SMOOTHING := 12.0
 
 var target_position := Vector3.ZERO
 var target_yaw := 0.0
+var moving := false
 var _pace := 0.0
 var _pose_msec := 0
 var _air_until := 0
@@ -31,7 +32,7 @@ func set_player_name(text: String) -> void:
 	_label.text = text
 
 
-func set_pose(pos: Vector3, yaw: float, moving: bool) -> void:
+func set_pose(pos: Vector3, yaw: float, walks: bool) -> void:
 	# Den Sprung an der Höhe erkennen. Hänge ändern sie langsamer, ein weiter Satz ist ein Ortswechsel.
 	var now := Time.get_ticks_msec()
 	var climb := (pos.y - target_position.y) * 1000.0 / maxf(now - _pose_msec, 66.0)
@@ -43,7 +44,8 @@ func set_pose(pos: Vector3, yaw: float, moving: bool) -> void:
 	_pose_msec = now
 	target_position = pos
 	target_yaw = yaw
-	_figure.set_moving(moving)
+	moving = walks
+	_figure.set_moving(walks)
 
 
 func _process(delta: float) -> void:

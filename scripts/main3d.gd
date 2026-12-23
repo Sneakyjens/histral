@@ -12,19 +12,20 @@ var _net_port := Net.DEFAULT_PORT
 
 func _ready() -> void:
 	World.set_in_menu(false)
+	Net.default_spawn = $Player.global_position
+	if ServerArgs.active():
+		_open_server()
+		return
+	if Net.welcome.get("pos") is Vector3:
+		$Player.global_position = Net.welcome["pos"]
 	print("The Valley That Remembers (3D): started")
 	_setup_toast()
 	_setup_bag()
-	add_child(preload("res://scripts/art3d/mill_scales.gd").new())
-	add_child(preload("res://scripts/art3d/village_well.gd").new())
-	add_child(preload("res://scripts/npc/resident_director.gd").new())
-	add_child(preload("res://scripts/world/land_director.gd").new())
-	add_child(preload("res://scripts/world/pact_director.gd").new())
-	add_child(preload("res://scripts/world/bakery.gd").new())
-	add_child(preload("res://scripts/art3d/woodland_pickup.gd").new())
+	_add_village()
 	add_child(PauseMenu.new())
 	add_child(AudioDirector.new())
 	$HUD.add_child(Guide.new())
+	$HUD.add_child(ChatPanel.new())
 	$HUD/Hint.visible = false  # ersetzt durch Tastenleiste unten rechts
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
@@ -39,6 +40,49 @@ func _ready() -> void:
 			_measure_seconds = float(arg.trim_prefix("stats="))
 	if Net.role != Net.Role.CLIENT:
 		AI.warm_up_all()  # nur wer die KI hostet (Solo/Host) lädt die Modelle
+
+
+func _open_server() -> void:
+	# Niemand spielt hier: ohne Spielfigur, Anzeige und Ton
+	$Player.remove_from_group("player")
+	$Player.free()
+	_add_village()
+	var opened: bool = World.open_server_world(ServerArgs.world_path())
+	if not opened or Net.serve(int(ServerArgs.value("port", str(Net.DEFAULT_PORT))), int(ServerArgs.value("max", "16"))) != OK:
+		push_error("Server not started. " + ("The port is busy." if opened else "The saved valley cannot be read and was left untouched."))
+		get_tree().quit(1)
+		return
+	Engine.max_fps = 60  # sonst rechnet ein Server ohne Bild einen Kern voll aus
+	AI.warm_up_all()
+	var every := float(ServerArgs.value("report", "0"))
+	if every > 0.0:
+		var clock := Timer.new()
+		add_child(clock)
+		clock.timeout.connect(_report_load.bind(every))
+		clock.start(every)
+
+
+var _sent_before := 0
+
+
+## report=<Sekunden>: Last des Servers in der Konsole
+func _report_load(every: float) -> void:
+	var step := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+	print("LOAD players=%d step_ms=%.2f out_kb_s=%.1f memory_mb=%.0f" % [Net.players.size(), step, (Net.sent_bytes - _sent_before) / 1024.0 / every, OS.get_static_memory_usage() / 1048576.0])
+	_sent_before = Net.sent_bytes
+
+
+## Was die Welt auch ohne Zuschauer braucht
+func _add_village() -> void:
+	add_child(preload("res://scripts/art3d/mill_scales.gd").new())
+	add_child(preload("res://scripts/art3d/village_well.gd").new())
+	var residents := preload("res://scripts/npc/resident_director.gd").new()
+	residents.name = "Residents"  # RPC-Pfad: muss auf Server und Client gleich heißen
+	add_child(residents)
+	add_child(preload("res://scripts/world/land_director.gd").new())
+	add_child(preload("res://scripts/world/pact_director.gd").new())
+	add_child(preload("res://scripts/world/bakery.gd").new())
+	add_child(preload("res://scripts/art3d/woodland_pickup.gd").new())
 
 
 func _process(delta: float) -> void:
@@ -118,7 +162,9 @@ func _physics_process(delta: float) -> void:
 	if _survey_time > 0:
 		return
 	_survey_time = 0.25
-	var positions := {Net.local_player_id():$Player.global_position}
+	var positions := {}
+	if has_node("Player"):
+		positions[Net.local_player_id()] = $Player.global_position
 	var poses: Dictionary = $PlayerSync.remote_poses()
 	for who in poses:
 		positions[who] = poses[who].pos

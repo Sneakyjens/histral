@@ -1,5 +1,7 @@
 # Fahrplan (~12 Monate bei 8 Std./Woche)
 
+**Überholt.** Seit 23.12.2026 gilt der [Fahrplan zum MMORPG](mmo-fahrplan.md).
+
 | Phase | Zeitraum | Fertig, wenn … |
 |---|---|---|
 | 1 Grundlagen | Monat 1 | Figur läuft durch ein Tal, ein NPC zeigt festen Text, Projekt in Git, automatische Fehlerprüfung läuft |

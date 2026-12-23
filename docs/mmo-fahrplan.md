@@ -1,0 +1,66 @@
+# Histral · Fahrplan zum MMORPG
+
+Stand 23. Dezember 2026. Vom Entwickler beauftragt. Dieser Plan legt ab jetzt die Reihenfolge fest. [Studio-Plan](studio-plan.md) und [lebendige Welt](lebendige-welt.md) bleiben Maßstab für Qualität und Ton.
+
+## Was Histral als MMORPG sein soll
+
+**Eine kleine Region, die dauerhaft läuft und sich an jeden erinnert.** Viele kleine Täler mit je einer eigenen Geschichte, nicht eine Karte für Tausende. Was ein Spieler sagt oder tut, erreicht andere Spieler über die Bewohner. Das unterscheidet Histral von großen MMORPGs, die mehr Inhalt haben.
+
+| Ziel | Wert | Warum |
+|---|---|---|
+| Spieler gleichzeitig je Tal | zuerst 16, später 50 | Ein Tal bleibt überschaubar, und Taten fallen auf |
+| Täler je Region | zuerst 1, später mehrere verbundene | Wachstum durch mehr Täler statt durch vollere |
+| Dauer der Welt | läuft weiter, wenn niemand da ist | Ohne das ist es Koop, kein MMORPG |
+
+Nicht geplant sind tausend Spieler am selben Ort, Echtgeldhandel und zufällig erzeugte Füllaufträge.
+
+## Stufen
+
+Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit Zahlen belegt ist.
+
+| Stufe | Inhalt | Abnahme |
+|---|---|---|
+| **M1 · Dauerhafte Welt** | Eigener Server ohne mitspielenden Host. Charakter mit Schlüssel statt Passwort. Ort, Leben, Beutel und Beziehungen bleiben beim Trennen und nach einem Serverneustart erhalten. Sicherungen. | Trennen, Server neu starten, wieder beitreten: gleicher Charakter, gleicher Stand |
+| **M2 · Viele Spieler** | Nur Änderungen übertragen. Nur Spieler in der Nähe senden. Der Server prüft Bewegung und Reichweite. Private Daten bleiben privat. | 16 Bots, Datenmenge je Spieler gemessen, Schummelversuche scheitern |
+| **M3 · Miteinander** | Chat in der Nähe und im Tal, Stummschalten, Gruppen, sicherer Tausch, Freundesliste. | Zwei Fremde finden sich, verabreden sich und tauschen ohne Betrugslücke |
+| **M4 · Charakter** | Fertigkeiten wachsen durch Tun: Backen, Weben, Kämpfen, Heilen, Erkunden. Ruf je Dorf. Keine Klassenwahl am Anfang. | Zwei Charaktere sind nach zwei Stunden spürbar verschieden |
+| **M5 · Mehr Welt** | Zweites Dorf mit eigenen Bewohnern, Weg dazwischen, Gerüchte wandern zwischen den Dörfern. Gemeinsame Vorhaben wie Brücke und Kornspeicher. | Eine Lüge aus Dorf 1 hat eine Folge in Dorf 2 |
+| **M6 · Gemeinsame Gefahren** | Gegner mit Rudelverhalten, Orte für Gruppen, Rollen aus Fertigkeiten und Ausrüstung. | Eine Gruppe schafft, was allein nicht geht |
+| **M7 · KI für viele** | Warteschlange mit Vorrang, mehrere Gespräche gleichzeitig, Grenzen je Spieler, Kosten je Spielstunde. | 16 Spieler, höchstens 4 gleichzeitig im Gespräch, Antwort im Median unter 2 s |
+| **M8 · Betrieb** | Verschlüsselte Verbindung, Meldungen und Sperren, Datenschutz, Patchen, Überwachung, Linux-Server. | Einwöchiger geschlossener Test ohne Datenverlust |
+| **M9 · Veröffentlichung** | Geschlossene Beta, dann Early Access. | Entscheidung nach echten Zahlen aus M8 |
+
+## Stand der Umsetzung
+
+| Stufe | Stand 23.12.2026 |
+|---|---|
+| M1 | Gebaut. Abnahme mit Bots bestanden: Server hart beendet, neu gestartet, Charakter am selben Ort, Elda erinnert sich |
+| M2 | Gebaut. 16 Bots auf einem PC: 4,5 KB/s je Spieler, Rechenzeit des Servers je Schritt unter 5 ms ohne KI. Mit echten Rechnern und Leitungen nicht geprüft |
+| M3 | Chat und Stummschalten gebaut. Offen: Tausch mit Bestätigung, Gruppen, Freundesliste |
+| M7 | Nur gemessen: 4 Spieler reden gleichzeitig mit Elda, Median 2,3 s, längstens 4,3 s. Ziel verfehlt, weil das Modell alle nacheinander bedient |
+
+**Als Nächstes:** sicherer Tausch und Gruppen (M3), danach Fertigkeiten (M4). Anleitung zum Server: [server.md](server.md).
+
+## Regeln, die auf dem ganzen Weg gelten
+
+- **Der Server entscheidet.** Clients schicken Wünsche, nie Ergebnisse.
+- **KI schlägt vor, Regeln entscheiden.** Gilt auch für alle neuen Systeme.
+- **Solo und Koop bleiben spielbar.** Derselbe Code, andere Rolle.
+- **Erst Folgen, dann Menge.** Kein zweites Dorf, bevor sich das erste gut anfühlt.
+- **Alte Spielstände laden weiter.**
+
+## Was Menschen entscheiden oder tun müssen
+
+Das kann keine KI übernehmen, und ohne diese Punkte endet der Weg vor M8:
+
+- Spieltests mit echten Personen, zuerst fünf Fremde im jetzigen Dorf
+- Miete für Server und Grafikkarte, sobald Fremde mitspielen
+- Rechtliches: Datenschutz bei Sprachaufnahmen, Altersfreigabe, Nutzungsbedingungen
+- Neue Figuren, Tiere und Gebäude, wenn die freien Pakete nicht mehr reichen
+- Art der Finanzierung
+
+## Größte Risiken
+
+- **KI-Last:** Eine Grafikkarte führt nur wenige Gespräche zugleich. Deshalb kleine Täler und M7 vor jeder Öffnung.
+- **Sprache:** Freier Text zwischen Fremden braucht Moderation. Deshalb kein öffentlicher Server vor M8.
+- **Umfang:** Jede Stufe ist für ein Ein-Personen-Projekt groß. Fällt eine Abnahme durch, wird nachgebessert und nicht weitergebaut.

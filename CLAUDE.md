@@ -6,7 +6,8 @@ Gemeinsame Übergabe mit Codex in [HANDOFF.md](HANDOFF.md). Vor der Arbeit die a
 
 Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles KI-MMO.
 - Konzept, Architektur, Risiken: [docs/konzept.md](docs/konzept.md)
-- Fahrplan: [docs/fahrplan.md](docs/fahrplan.md)
+- Fahrplan zum MMORPG (gilt seit 23.12.2026, Auftrag des Entwicklers): [docs/mmo-fahrplan.md](docs/mmo-fahrplan.md), Server: [docs/server.md](docs/server.md)
+- Früherer Fahrplan: [docs/fahrplan.md](docs/fahrplan.md)
 
 ## Rahmen
 - Solo-Entwickler, ~8 Std./Woche, hat Programmiererfahrung, kennt Git/GitHub
