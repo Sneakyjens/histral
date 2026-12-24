@@ -103,6 +103,7 @@ static func decide(s: WorldState,c: WorldContent,action: String) -> bool:
 		Economy.take(s,c,"elda","grain",1)
 		Economy.take(s,c,"elda","wood",1)
 		Economy.put(s,c,"elda","bread",2)
+		Economy.note_made(s,"elda","bread")
 		_note(s,action,"Elda used her grain and firewood to bake two loaves.",cause)
 	if action != "save":
 		s.facts.erase("bakery:held")
@@ -152,6 +153,7 @@ static func arrive(s: WorldState,c: WorldContent,stop: String) -> void:
 			return
 		if not Economy.is_ill(s,"elda") and Economy.room_for(s,c,"elda","bread")>=2 and Economy.take(s,c,"elda","wood",1):
 			Economy.put(s,c,"elda","bread",2)
+			Economy.note_made(s,"elda","bread")
 			if trip.get("donated",false):
 				_note(s,"gift_bake","Elda baked two loaves with the donated grain. She saved the trip to Bram.",trip.cause)
 			else:

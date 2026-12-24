@@ -102,6 +102,7 @@ func reply_to(player_text: String) -> Dictionary:
 			# Sonst verlangt der NPC die Münzen ein zweites Mal
 			_trade_note = ALREADY_DONE + " \"%s\" Nothing new changed hands since." % _settled_note
 	brain.knowledge = NpcView.knowledge_text(World.state, World.content, npc_id, player_id)
+	brain.today = Daybook.text(World.state, World.content, npc_id, player_text)
 	var village := _village_talk(player_text)
 	if not village.is_empty():
 		_thread = village

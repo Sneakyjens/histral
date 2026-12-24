@@ -1,0 +1,74 @@
+{
+	"sky": "The sky is clear and the ground is dry. No clouds and no sign of rain.",
+	"wind": [
+		"The air is still.",
+		"A light breeze comes from the west.",
+		"A cool breeze comes down from the hills.",
+		"The wind is mild and steady.",
+		"It is a little chilly in the shade."
+	],
+	"trade": {
+		"village": "Bread comes from Elda. Fish, grain and firewood come from Bram. Wool comes from Mira. Each of them sets their own prices. You only know your own.",
+		"stonefold": "Cheese and wool come from Hazel. Tess carries goods between Stonefold and the village. Hazel only knows her own prices, and so does Tess."
+	},
+	"work": {
+		"elda": [
+			{ "item": "bread", "made": "You baked bread today and it turned out well.", "left": "Some of it is still on your shelf.", "gone": "All of it is sold or eaten.", "full": "You have not baked today, because the shelf is still full from yesterday.", "lacking": "You have not baked bread today, because you have no grain.", "idle": "You have not baked bread yet today. The oven is still cold.", "ill": "You are ill and have not baked today." },
+			{ "item": "herbs", "made": "You gathered herbs today and hung them up to dry.", "left": "Some are for sale.", "gone": "All of them are gone already.", "full": "You have not gathered herbs today, because the drying rack is still full.", "idle": "You have not gathered any herbs today. There was no time for it.", "ill": "" }
+		],
+		"bram": [
+			{ "item": "fish", "made": "You caught fish in the river today and smoked them.", "left": "Some are still for sale.", "gone": "All of them are sold.", "full": "You have not been fishing today, because you still have plenty from yesterday.", "idle": "You have not caught any fish today. They did not bite, that is all.", "ill": "You are ill and have not been fishing or milling today." },
+			{ "item": "grain", "made": "You milled grain today, a few sacks as usual.", "left": "Some sacks are for sale.", "gone": "All the sacks are sold.", "full": "You have not milled today, because the sacks from yesterday still fill the store.", "idle": "You have not milled any grain yet today.", "ill": "" }
+		],
+		"mira": [
+			{ "item": "wool", "made": "You wound fresh wool today.", "left": "Some of it is for sale.", "gone": "All of it is sold.", "full": "You have not wound wool today, because the basket is still full.", "idle": "You have not wound any wool today. There was other work.", "ill": "You are ill and have not worked today." }
+		],
+		"hazel": [
+			{ "item": "cheese", "made": "You made cheese today and it turned out well.", "left": "Some of it is for sale.", "gone": "All of it is sold or on its way to the village.", "full": "You have not made cheese today, because the shelf is still full.", "lacking": "You have not made cheese today, because you have no grain left for the sheep.", "idle": "You have not made cheese yet today. The milk is still resting.", "ill": "You are ill and have not made cheese today." }
+		]
+	},
+	"settled": {
+		"bram": "The mill wheel turns, the river carries enough water.",
+		"mira": "The inn is quiet. Nobody stays overnight, only a few travellers stop by during the day."
+	},
+	"views": {
+		"elda": {
+			"bram": "You think Bram is honest, but proud and stubborn. You blame nobody for the light sack.",
+			"mira": "You like Mira, though she talks too much.",
+			"hazel": "You hardly know Hazel. She rarely comes down.",
+			"tess": "You find Tess quick and reliable."
+		},
+		"bram": {
+			"elda": "You respect Elda. She is strict and notices everything.",
+			"mira": "You like Mira, but you would not tell her a secret.",
+			"hazel": "Hazel is a fair customer for your grain.",
+			"tess": "Tess pays on time. You like that."
+		},
+		"mira": {
+			"elda": "You are fond of Elda, even when she is grumpy.",
+			"bram": "You think Bram is a good miller who takes offence too easily.",
+			"hazel": "You wish Hazel would come down more often.",
+			"tess": "You enjoy Tess's news every day."
+		},
+		"hazel": {
+			"tess": "You trust Tess more than anyone.",
+			"elda": "You know Elda only from what Tess tells you.",
+			"bram": "You know Bram only through his grain. The grain is good.",
+			"mira": "You know Mira only from what Tess tells you."
+		},
+		"tess": {
+			"hazel": "Hazel is your closest friend. She is lonelier than she admits.",
+			"mira": "You like stopping at Mira's door for the news.",
+			"bram": "You find Bram gruff but fair.",
+			"elda": "You find Elda sharp and hard to impress."
+		}
+	},
+	"trip": {
+		"wait": "You have not been down to the village yet today.",
+		"out": "You are on your way down to the village with cheese, but not there yet.",
+		"there": "You came down to the village today and are here now.",
+		"back": "You were in the village today and are on your way home.",
+		"home": "You were in the village today and are back home.",
+		"ill": "You are ill and have not been to the village today."
+	}
+}

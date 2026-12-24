@@ -518,3 +518,22 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - Reihenfolge auf der Tafel: K-2 (Bewohner widersprechen sich nicht mehr), T-1 (Spieltest mit echten Personen), W-1 (Regeln des Winters und Bots), W-2 (Darstellung).
 - Im Fahrplan die Zahlen zum Aufhelfen auf das seit K-1 stärkere Rudel gebracht.
 - Nur Dokumente geändert, deshalb kein Testlauf.
+
+## 24.12.2026 · K-2: Bewohner widersprechen sich nicht mehr (vom Entwickler freigegeben)
+
+- **Ursache:** Der Prompt enthielt nichts über Wetter und Tagewerk und erlaubte zugleich kleine Erfindungen. Jedes Gespräch erfand sein eigenes Bild.
+- **Gebaut:** `scripts/world/daybook.gd` fasst zusammen, was heute für alle gilt: Tageszeit, Himmel, Wind, was der Bewohner heute hergestellt hat oder warum nicht, Tess' Weg, Gäste bei Mira, wer im Tal was herstellt. Es kennt keinen Spieler, deshalb ist die Auskunft für alle gleich. Sätze stehen in `data/world/daybook.json`. Neuer Prompt `npc_dialogue.v4.txt`: Das Modell formuliert diese Fakten, ergänzt sie nicht und sagt sonst, dass es etwas nicht weiß.
+- **Tagewerk:** `Economy` und `Bakery` merken sich, wann etwas zuletzt hergestellt wurde (`facts["made"]`). Alte Spielstände laden weiter. Der Tag wechselt um Mitternacht.
+- **Meinung über Nachbarn:** je Paar eine feste Haltung, nur wenn nach dem Namen gefragt wird. Glaubt der Bewohner ein Gerücht über die Person, geht das Gerücht vor.
+- **Messung mit echtem Modell** (`tests/consistency_live_test.tscn`, zehn Fragen, je zehn verschiedene Spieler, Einordnung durch dasselbe Modell, Antworten dazu gelesen):
+
+| Je 100 Antworten | Gegen die Mehrheit | Gegen die Welt | Antwortzeit im Median |
+|---|---:|---:|---:|
+| Vorher, normale Länge | 15 | 21 | 383 ms |
+| Vorher, kurz wie auf dem Server | 14 | 19 | 407 ms |
+| Nachher, normale Länge | 0 | 0 | 386 ms |
+| Nachher, kurz | 0 | 0 | 382 ms |
+
+- **Unter Last:** 16 verbunden, 4 sprechen: getippt im Median 1,75 s, längstens 2,5 s (vorher 1,65 bis 1,81 s). Gesprochen bis zum ersten Ton 2,8 s, längstens 3,6 s (vorher 2,7 und 3,6 s).
+- **Prüfung:** neuer Test `daybook_test` ohne Modell (vier Spieler, gleiche Fakten), Gesamtlauf 50 von 50, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler.
+- **Offen:** Die Null gilt für die zehn gemessenen Fragen. Was nicht im Tagebuch steht, etwa Einzelheiten zu den Schafen oder die Zahl der Säcke, malt das Modell weiter aus. Vereinzelt deutet Elda an, der Wind drehe sich. Antworten auf dieselbe Frage klingen jetzt ähnlicher. Der Winter braucht eigene Wettersätze in `daybook.json`.

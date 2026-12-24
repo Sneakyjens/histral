@@ -58,6 +58,11 @@ static func is_ill(state: WorldState, npc: String) -> bool:
 	return bool(state.facts.get("%s:is_ill" % npc, false))
 
 
+## Wann zuletzt etwas hergestellt wurde, für die Auskunft im Gespräch (Daybook)
+static func note_made(state: WorldState, npc: String, item: String) -> void:
+	state.facts.get_or_add("made", {}).get_or_add(npc, {})[item] = state.tick
+
+
 ## Ein Takt: Nachproduktion und Kasse füllen
 static func tick(state: WorldState, content: WorldContent) -> void:
 	var ids: Array = content.items["shops"].keys()
@@ -80,6 +85,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 				continue
 			if _consume(state, npc, rule.get("needs", {})):
 				state.stocks[npc][item] = int(state.stocks[npc].get(item, 0)) + 1
+				note_made(state, npc, item)
 
 
 static func _consume(state: WorldState, npc: String, needs: Dictionary) -> bool:

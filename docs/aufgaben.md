@@ -41,9 +41,9 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | K-1 | Befunde aus R-1 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, als Nächstes |
 | E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | `main` | fertig: „Jahre des Tals“ gewählt, [Vorlage](berichte/e1-endgame.md), [Winter-Regeln](berichte/e1-winter.md) |
-| K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | frei, als Nächstes |
-| T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | offen, nach K-2 |
-| W-1 | Winter: Regeln und nachgespielte Winter | Claude | `main` | wartet auf T-1 |
+| K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
+| T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | offen, als Nächstes. Braucht eine neue Windows-Version |
+| W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | eigener Branch | begonnen, wird erst nach Durchsicht zusammengeführt |
 | W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf W-1 |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
@@ -89,7 +89,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 - **Regeln:** [e1-winter.md](berichte/e1-winter.md), vom Entwickler am 24.12.2026 freigegeben.
 - **W-1:** eigene Regeldatei und Daten, Winteruhr, Bedarf, Nächte, beide Ausgänge, Speichern. Netzprotokoll 8. Bots spielen den Winter mit Startmünzen für 1, 2, 4 und 8 Personen durch. Schaffen fleißige Bots ihn nicht, sinkt der Bedarf.
-- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite.
+- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 
