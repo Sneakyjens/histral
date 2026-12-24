@@ -14,16 +14,67 @@ var roles: Dictionary = {}  # Rolle -> Einstellungen (Modell, Sampling), kommt a
 var _warming := false
 
 
+const Queue := preload("res://scripts/ai/service_queue.gd")
+var queue := Queue.new()
+var measurements: Array[Dictionary] = []
+var _since := Time.get_ticks_msec()
+var _tokens := 0
+var _busy_ms := 0
+var _requests := 0
+
+func _process(_delta: float) -> void:
+	queue.expire()
+
+func _exit_tree() -> void:
+	queue.close()
+
+func _current(request: TextGenRequest, world: WorldState) -> bool:
+	return is_inside_tree() and World.state == world and (request.current.is_null() or (request.current.is_valid() and request.current.call()))
+
 func generate(request: TextGenRequest) -> TextGenResult:
+	var lane := Queue.Lane.BACKGROUND if request.background and request.role != "main_npc" else Queue.Lane.REPLY
+	var job := await queue.acquire(request.player, lane, _current.bind(request, World.state))
+	var result: TextGenResult
+	var tokens := 0
+	if job.started < 0:
+		var kind := TextGenResult.ErrorKind.STALE if job.reason == "stale" else TextGenResult.ErrorKind.BUSY
+		result = TextGenResult.failure(kind, job.reason)
+	else:
+		if _warming:
+			await warm_up_finished
+		if job.current():
+			result = await _infer(request)
+			tokens = result.tokens
+		if not job.current():
+			result = TextGenResult.failure(TextGenResult.ErrorKind.STALE, "stale")
+	var now := Time.get_ticks_msec()
+	var work := now - job.started if job.started >= 0 else 0
+	result.latency_ms = now - job.queued
+	_busy_ms += work
+	_tokens += tokens
+	_requests += 1
+	var sample := {"seq":_requests, "role":request.role, "lane":lane, "wait_ms":result.latency_ms-work, "work_ms":work, "tokens":tokens, "error":result.error}
+	measurements.append(sample)
+	if measurements.size() > 256:
+		measurements.pop_front()
+	if OS.get_cmdline_user_args().has("server"):
+		print("AI_USAGE ", JSON.stringify(sample), " ", JSON.stringify(hourly()))
+	if job.started >= 0:
+		queue.release(job)
+	return result
+
+## Hochrechnung je realer Betriebsstunde seit Adapterstart. Lokaler Betrieb ohne API-Gebühr.
+func hourly() -> Dictionary:
+	var elapsed := maxi(1, Time.get_ticks_msec() - _since)
+	return {"elapsed_ms":elapsed, "requests":_requests, "tokens":_tokens, "busy_ms":_busy_ms,
+		"tokens_per_hour":roundi(_tokens * 3600000.0 / elapsed), "busy_seconds_per_hour":roundi(_busy_ms * 3600.0 / elapsed)}
+
+func _infer(request: TextGenRequest) -> TextGenResult:
 	var started := Time.get_ticks_msec()
 	var settings: Dictionary = roles.get(request.role, {})
 	if settings.is_empty():
 		return TextGenResult.failure(TextGenResult.ErrorKind.UNAVAILABLE, "no config for role '%s'" % request.role)
 	var model := str(settings.get("model", ""))
-
-	# Läuft gerade das Aufwärmen, darauf warten statt ins Zeitlimit zu laufen
-	if _warming:
-		await warm_up_finished
 
 	var messages: Array = [{"role": "system", "content": request.system_prompt}]
 	messages.append_array(request.messages)
@@ -65,7 +116,9 @@ func generate(request: TextGenRequest) -> TextGenResult:
 		var failed := TextGenResult.failure(TextGenResult.ErrorKind.PARSE, "reply is not a JSON object", model, latency)
 		failed.raw_text = content
 		return failed
-	return TextGenResult.success(parsed, model, latency, content)
+	var answer := TextGenResult.success(parsed, model, latency, content)
+	answer.tokens = int(envelope.get("prompt_eval_count", 0)) + int(envelope.get("eval_count", 0))
+	return answer
 
 
 ## Coroutine: true, wenn der Ollama-Server antwortet.

@@ -62,7 +62,7 @@ func _ready() -> void:
 	social.name = "Social"
 	add_child(social)
 	World.changed.connect(func() -> void: _sync_dirty = true)
-	World.game_reset.connect(func() -> void: _sessions.clear())
+	World.game_reset.connect(_clear_talks)
 
 
 func _host_left() -> void:
@@ -170,7 +170,7 @@ func _reset() -> void:
 	social.reset()
 	_sync = StateSync.new()
 	_view = {"common": {}, "own": {}}
-	_sessions.clear()
+	_clear_talks()
 	_last_talk_msec.clear()
 	_transcribing.clear()
 	if was_client:
@@ -422,6 +422,7 @@ func _process(_delta: float) -> void:
 			_guests.erase(peer_id)
 			if peer_id in multiplayer.get_peers():
 				multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+	_voices.expire()
 	if _sync_dirty and now >= _sync_next:
 		_push_state()
 
@@ -496,6 +497,7 @@ func _part(peer_id: int) -> void:
 	World.character_left(player_id_of(peer_id))
 	social.left(player_id_of(peer_id))
 	var display := str(players[peer_id]["name"])
+	_forget_talk(peer_id)
 	for npc: String in World.content.npcs:
 		_sessions.erase("%d:%s" % [peer_id, npc])
 	_last_talk_msec.erase(peer_id)
@@ -520,6 +522,25 @@ const MAX_TALK_LENGTH := 400
 var _sessions := {}  # "peer_id:npc" -> NpcSession (nur Host)
 var _last_talk_msec := {}  # peer_id -> letzte Nachricht, gegen Überflutung
 const MIN_TALK_INTERVAL_MSEC := 400
+const VoiceQueue := preload("res://scripts/ai/service_queue.gd")
+var _voices := VoiceQueue.new()
+var _speakers := {}
+var _answering := {}
+
+func _forget_talk(peer_id: int) -> void:
+	_speakers.erase(peer_id)
+	_answering.erase(peer_id)
+	for key: String in _sessions:
+		if key.begins_with(str(peer_id) + ":"):
+			_sessions[key].cancel()
+
+func _clear_talks() -> void:
+	for session: NpcSession in _sessions.values():
+		session.cancel()
+	_sessions.clear()
+	_speakers.clear()
+	_answering.clear()
+
 var _profiles := {}  # npc -> NpcProfile
 
 
@@ -536,6 +557,7 @@ func _session_for(peer_id: int, npc: String) -> NpcSession:
 		if profile == null or not profile.has_brain():
 			return null
 		_sessions[key] = NpcSession.new(profile, player_id_of(peer_id))
+		_sessions[key].in_reach = _near_villager.bind(peer_id, npc)
 	return _sessions[key]
 
 
@@ -560,6 +582,8 @@ func _rpc_talk_begin(npc: String) -> void:
 	var session := _session_for(peer_id, npc.left(32))
 	if session == null or not _may_act(peer_id) or not _near_villager(peer_id, npc):
 		return
+	if _answering.has(peer_id):
+		_answering[peer_id].session.cancel()
 	session.begin()
 	await _answer(peer_id, session, NpcSession.GREETING)
 
@@ -569,6 +593,8 @@ func _rpc_talk_say(npc: String, text: String) -> void:
 	if role != Role.HOST or not players.has(multiplayer.get_remote_sender_id()):
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
+	if _answering.has(peer_id) or not _may_act(peer_id):
+		return
 	if Time.get_ticks_msec() - int(_last_talk_msec.get(peer_id, -10000)) < MIN_TALK_INTERVAL_MSEC:
 		return
 	_last_talk_msec[peer_id] = Time.get_ticks_msec()
@@ -579,14 +605,22 @@ func _rpc_talk_say(npc: String, text: String) -> void:
 
 
 func _answer(peer_id: int, session: NpcSession, text: String) -> void:
+	_speakers.erase(peer_id)
+	var turn := {"session": session}
+	_answering[peer_id] = turn
 	var reply: Dictionary = await session.reply_to(text)
-	if reply.get("discard", false) or not players.has(peer_id):
+	if not is_same(_answering.get(peer_id), turn):
+		return
+	_answering.erase(peer_id)
+	if not players.has(peer_id):
+		return
+	if reply.get("discard", false):
+		_rpc_talk_reply.rpc_id(peer_id, {"npc":session.profile.id, "say":"I can’t hear you from here.", "goes_on":false, "hostile":false, "fallback":true})
 		return
 	reply["npc"] = session.profile.id
-	if players.has(peer_id):
-		_rpc_talk_reply.rpc_id(peer_id, reply)
-		_speak_to(peer_id, session.profile.voice, str(reply["say"]))
-	if text != NpcSession.GREETING and not reply.get("withdrawn", false):
+	_rpc_talk_reply.rpc_id(peer_id, reply)
+	_speak_to(peer_id, session.profile.voice, str(reply["say"]))
+	if text != NpcSession.GREETING and not reply.get("withdrawn", false) and not reply.get("busy", false):
 		await session.listen_for_rumor(text)
 
 
@@ -598,10 +632,12 @@ func _rpc_talk_bark(npc: String) -> void:
 	var session := _session_for(peer_id, npc.left(32))
 	if session == null or not _may_act(peer_id) or not _near_villager(peer_id, npc):
 		return
+	if _answering.has(peer_id) or _speakers.has(peer_id):
+		return
 	var line := session.bark()
 	if not line.is_empty():
 		_rpc_talk_bark_back.rpc_id(peer_id, npc, line)
-		_speak_to(peer_id, session.profile.voice, line)
+		_speak_to(peer_id, session.profile.voice, line, VoiceQueue.Lane.BARK)
 
 
 @rpc("authority", "reliable")
@@ -675,15 +711,26 @@ func _rpc_heard(ok: bool, text: String, reason: String) -> void:
 
 
 ## Host: Satz für Satz sprechen und zum Spieler schicken (Satz 1 läuft, während Satz 2 entsteht)
-func _speak_to(peer_id: int, voice_name: String, text: String) -> void:
+func _speaking(peer_id: int, token: RefCounted) -> bool:
+	return players.has(peer_id) and _speakers.get(peer_id) == token
+
+func _speak_to(peer_id: int, voice_name: String, text: String, lane := VoiceQueue.Lane.REPLY) -> void:
+	var token := RefCounted.new()
+	_speakers[peer_id] = token
 	for sentence in TextToSpeech.speech_units(text):
 		var request := TtsRequest.new()
 		request.text = sentence
 		request.voice = voice_name
+		var job := await _voices.acquire(player_id_of(peer_id), lane, _speaking.bind(peer_id, token))
+		if job.started < 0:
+			break
 		var result: TtsResult = await AI.voice.synthesize(request)
-		if not result.ok or not players.has(peer_id):
-			return
+		_voices.release(job)
+		if not result.ok or not _speaking(peer_id, token):
+			break
 		_rpc_voice.rpc_id(peer_id, result.wav)
+	if _speaking(peer_id, token):
+		_speakers.erase(peer_id)
 
 
 @rpc("authority", "reliable")

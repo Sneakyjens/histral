@@ -49,6 +49,8 @@ func build_request(player_message: String) -> TextGenRequest:
 		request.system_prompt += "\nCURRENT CONVERSATION\n"+topic
 	if player_name.is_empty():
 		request.system_prompt += "\nYou are %s. The person talking to you is an unnamed visitor. Address them as you. No names in greetings or direct address." % npc_name
+	if Net.dedicated and Net.players.size() > 1:
+		request.system_prompt += "\nAnswer naturally in one short sentence, about eight words. Keep any essential details."
 	request.messages = _history.duplicate()
 	request.messages.append({"role": "user", "content": player_message})
 	return request
@@ -61,6 +63,10 @@ func ask(text_gen: TextGen, player_message: String) -> Dictionary:
 	for attempt in MAX_ATTEMPTS:
 		attempts += 1
 		var result: TextGenResult = await text_gen.generate(request)
+		if result.error == TextGenResult.ErrorKind.BUSY:
+			return {"say":"Give me a moment. Ask me again shortly.", "actions":[], "fallback":true, "busy":true, "attempts":attempts}
+		if result.error == TextGenResult.ErrorKind.STALE:
+			return {"say":"", "actions":[], "fallback":true, "discard":true, "attempts":attempts}
 		if not result.ok:
 			print("NpcBrain[%s]: attempt %d failed (%s: %s)" % [npc_name, attempts, result.error, result.error_message])
 			# Nur kaputte Antworten lohnen eine Wiederholung, nicht Ausfall oder Zeitlimit

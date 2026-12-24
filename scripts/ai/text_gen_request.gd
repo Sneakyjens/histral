@@ -3,6 +3,9 @@ extends RefCounted
 ## Eine Anfrage ans Sprachmodell. Enthält keine Modellnamen – welches Modell
 ## antwortet, entscheidet die Config über die "role".
 
+var player := ""
+var current: Callable
+var background := true
 var role := "main_npc"
 var system_prompt := ""
 var messages: Array = []  # [{"role": "user", "content": "..."}]

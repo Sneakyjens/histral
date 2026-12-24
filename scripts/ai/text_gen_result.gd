@@ -2,13 +2,14 @@ class_name TextGenResult
 extends RefCounted
 ## Ergebnis einer Anfrage. Probleme werfen keinen Fehler, sie stehen hier drin.
 
-enum ErrorKind { NONE, UNAVAILABLE, TIMEOUT, HTTP, PARSE, SCHEMA }
+enum ErrorKind { NONE, UNAVAILABLE, TIMEOUT, HTTP, PARSE, SCHEMA, BUSY, STALE }
 
 var ok := false
 var data: Dictionary = {}
 var raw_text := ""
 var error: ErrorKind = ErrorKind.NONE
 var error_message := ""
+var tokens := 0
 var latency_ms := 0
 var model_id := ""  # nur fürs Log, die Spiellogik liest das nie
 
