@@ -474,6 +474,15 @@ func note_assist(player_id: String) -> void:
 	_report(before)
 
 
+## Der Leitwolf ist gefallen: Das Rudel zieht weg, der Hof atmet auf, das Dorf weiß, wer es war.
+func pack_broken(pack: int, leader: String, helpers: Array) -> void:
+	if _follower or helpers.is_empty():
+		return
+	var before := state.events.size()
+	Fauna.pack_broken(state, content, pack, leader, helpers)
+	_report(before)
+
+
 ## Münzen als Beute oder Belohnung (z. B. Kampf); meldet die Änderung.
 func reward_coins(player_id: String, amount: int, reason: String) -> void:
 	var before := state.events.size()

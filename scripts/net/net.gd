@@ -18,7 +18,7 @@ signal work_reply(station: String, line: String)
 enum Role { OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
-const PROTOCOL := 5  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
+const PROTOCOL := 6  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
 const LOGIN_SECONDS := 10.0
 const SYNC_INTERVAL_MSEC := 100
 const SERVER_SYNC_INTERVAL_MSEC := 250

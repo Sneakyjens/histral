@@ -18,9 +18,27 @@ static func make(kind: String) -> AudioStreamWAV:
 			return _noise(0.3, 450.0, 0.25, 0.45)
 		"die":
 			return _thump(0.7, 120.0, 35.0, 0.6, 0.25)
+		"howl":
+			return _howl()
 		"coin":
 			return _thump(0.18, 1500.0, 1900.0, 0.35, 0.0)
 	return _noise(0.1, 500.0, 0.2, 0.3)
+
+
+## Wolfsheulen: Ton steigt, hält mit leichtem Zittern und fällt ab
+static func _howl() -> AudioStreamWAV:
+	var count := int(1.9 * RATE)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / count
+		var pitch := 260.0 + 230.0 * smoothstep(0.0, 0.25, t) - 150.0 * smoothstep(0.65, 1.0, t) + 7.0 * sin(t * 62.0)
+		phase += TAU * pitch / RATE
+		var envelope := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.7, 1.0, t))
+		var sample := (sin(phase) + 0.35 * sin(phase * 2.0) + 0.16 * sin(phase * 3.0)) * envelope * 0.4
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32000.0))
+	return _wav(data)
 
 
 ## Rauschen mit Hüllkurve und einfachem Tiefpass (Zischen)

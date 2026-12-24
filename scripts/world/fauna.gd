@@ -27,6 +27,10 @@ const S_IMMI := 260
 const FARM := Vector2i(72, -50)  # Bram's Hof in Dezimetern (wie seine Figur in main3d.tscn)
 const FARM_RADIUS_DM := 450
 const HUNGRY := 60
+const QUIET := "wild:last_pack"  # letzter Tag mit einem Rudel aus drei Erwachsenen
+const QUIET_DAYS := 4
+const BROKEN := "wild:broken"  # Nummer des letzten Ereignisses "Rudel vertrieben"
+const BROKEN_DAYS := 3
 
 
 static func wolf_name(id: int) -> String:
@@ -47,6 +51,8 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 		var at := _ring_point(state, 0, S_WOLF, i, 400, 850)
 		var wolf := _add_wolf(state, i % 2, 30 + Dice.below(50, state.seed, 0, S_WOLF + 1, i), at, Dice.below(100, state.seed, 0, S_WOLF + 2, i))
 		wolf["hunger"] = 20
+	# Drei von ihnen sind schon ein Rudel
+	_settle_pack(state, state.wolves.slice(0, 3))
 
 
 ## Ein Spieltag Tierleben
@@ -140,8 +146,9 @@ static func _wolves(state: WorldState, day: int) -> void:
 				if not _pack_has_live(state, int(pack["id"])):
 					_move_pack(state, pack)
 			if not _is_live(wolf):
-				wolf["x"] = int(pack["x"]) + (id * 37 % 120) - 60
-				wolf["z"] = int(pack["z"]) + (id * 53 % 120) - 60
+				var wide := 60 if int(pack["x"]) == int(pack["dx"]) else 120
+				wolf["x"] = int(pack["x"]) + (id * 37 % wide) - wide / 2
+				wolf["z"] = int(pack["z"]) + (id * 53 % wide) - wide / 2
 		var relief := _hunt(state, wolf, pack) if int(wolf["age"]) >= ADULT_DAYS else 0
 		if relief > 0:
 			wolf["hunger"] = maxi(0, int(wolf["hunger"]) - relief)
@@ -219,6 +226,10 @@ static func _wander(state: WorldState, wolf: Dictionary) -> void:
 static func _move_pack(state: WorldState, pack: Dictionary) -> void:
 	var id := int(pack["id"])
 	_drift_den(state, pack)
+	if Dice.chance(60, state.seed, state.tick, S_MOVE + 22, id):  # an den meisten Tagen liegen sie am Bau
+		pack["x"] = int(pack["dx"])
+		pack["z"] = int(pack["dz"])
+		return
 	pack["x"] = int(pack["dx"]) + Dice.below(800, state.seed, state.tick, S_MOVE + 20, id) - 400
 	pack["z"] = int(pack["dz"]) + Dice.below(800, state.seed, state.tick, S_MOVE + 21, id) - 400
 
@@ -341,6 +352,56 @@ static func _immigration(state: WorldState, day: int) -> void:
 			var wolf := _add_wolf(state, k, 40, _ring_point(state, state.tick, S_IMMI + 5, k, 800, 900), Dice.below(100, state.seed, state.tick, S_IMMI + 6, k))
 			wolf["hunger"] = 40
 		_log(state, "Two lone wolves crossed into the valley.")
+	# Bleibt das Tal länger ohne richtiges Rudel, kommt eines über die Berge
+	if state.packs.any(func(p: Dictionary) -> bool: return _members(state, int(p["id"])).filter(func(w: Dictionary) -> bool: return int(w["age"]) >= ADULT_DAYS).size() >= 3):
+		state.facts[QUIET] = day
+	elif day - int(state.facts.get_or_add(QUIET, day)) >= QUIET_DAYS and state.packs.size() < MAX_PACKS and state.wolves.size() <= MAX_WOLVES - 4:
+		state.facts[QUIET] = day
+		var from := _ring_point(state, state.tick, S_IMMI + 7, 0, 700, 850)
+		var comers := []
+		for k in 4:
+			comers.append(_add_wolf(state, k % 2, 30 + Dice.below(40, state.seed, state.tick, S_IMMI + 8, k), from, Dice.below(100, state.seed, state.tick, S_IMMI + 9, k)))
+		var pack := _settle_pack(state, comers)
+		_log(state, "A wolf pack led by %s came over the mountains and settled %s." % [wolf_name(int(pack["leader"])), _where(pack)])
+
+
+## Nach dem Tod des Leitwolfs: neuer Bau weit weg von Hof und Weiler, weniger Druck, Dank im Dorf
+static func pack_broken(state: WorldState, content: WorldContent, pack_id: int, leader: String, helpers: Array) -> void:
+	var pack := _pack_of(state, pack_id)
+	if not pack.is_empty():
+		for attempt in 12:
+			var at := _ring_point(state, state.tick, S_MOVE + 60 + attempt, pack_id, 600, 850)
+			if not _near(at.x, at.y, FARM.x, FARM.y, 700) and Vector2(at.x / 10.0, at.y / 10.0).distance_to(Hamlet.CENTER) > 40.0:
+				pack["dx"] = at.x
+				pack["dz"] = at.y
+				break
+	state.pressure["farm"] = maxi(0, int(state.pressure.get("farm", 0)) - 30)
+	var names := PackedStringArray()
+	for who: String in helpers:
+		names.append(SituationRules._player_label(state, who))
+		for thanks: Array in [["bram", 8], ["mira", 4], ["hazel", 6]]:
+			state.set_relation(thanks[0], who, "regard", state.relation(thanks[0], who, "regard") + int(thanks[1]))
+	var text := "%s broke the wolf pack led by %s. The rest fled into the hills." % [" and ".join(names), leader]
+	state.facts[BROKEN] = state.add_event("pack_broken", helpers[0], "", "", -1, {"text": text, "leader": leader, "helpers": helpers})
+
+
+## Diese Wölfe gehören ab jetzt zusammen. Der älteste führt, der Bau liegt abseits der Häuser.
+static func _settle_pack(state: WorldState, wolves: Array) -> Dictionary:
+	var leader: Dictionary = wolves[0]
+	for wolf: Dictionary in wolves:
+		if int(wolf["age"]) > int(leader["age"]):
+			leader = wolf
+	var at := Vector2i(int(leader["x"]), int(leader["z"]))
+	if Vector2(at.x / 10.0, at.y / 10.0).distance_to(Hamlet.CENTER) < 40.0:
+		at.x = -at.x  # nicht vor Hazels Tür
+	state.fauna_seq += 1
+	var pack := {"id": state.fauna_seq, "leader": int(leader["id"]), "x": at.x, "z": at.y, "dx": at.x, "dz": at.y, "lit": -100}
+	state.packs.append(pack)
+	for i in wolves.size():
+		wolves[i]["pack"] = int(pack["id"])
+		wolves[i]["x"] = at.x + (i % 2) * 40 - 20
+		wolves[i]["z"] = at.y + i * 25 - 30
+	return pack
 
 
 # ---------------- Hilfen ----------------
@@ -496,13 +557,23 @@ static func farm_threat(state: WorldState) -> int:
 
 
 ## Natur-Fakten als Sätze für das Sprachmodell (nur Text, keine Zahlen). Jeder NPC hört nur, was er mitbekäme.
-static func facts_text(state: WorldState, npc: String) -> String:
+static func facts_text(state: WorldState, npc: String, who := "") -> String:
 	var parts := PackedStringArray()
+	var fresh := false
+	if state.facts.has(BROKEN) and state.tick - int(state.events[int(state.facts[BROKEN])]["tick"]) < BROKEN_DAYS * 36:
+		var deed: Dictionary = state.events[int(state.facts[BROKEN])]["data"]
+		fresh = true
+		if who in deed["helpers"]:
+			parts.append("The player you are talking to fought the wolf pack and brought down its leader %s, who is dead. The farm is safer for it. You are grateful. When the player mentions the wolves, begin with the words thank you." % deed["leader"])
+		else:
+			parts.append(str(deed["text"]))
 	if npc in ["bram", "mira"] and farm_threat(state) > 0:
 		parts.append("Wolves have been seen near the farm lately.")
 	if not state.packs.is_empty() and npc != "elda":
 		var pack: Dictionary = state.packs[0]
 		parts.append("Hunters say a wolf pack led by %s ranges %s." % [wolf_name(int(pack["leader"])), _where(pack)])
+		if npc in ["bram", "hazel"] and not fresh:
+			parts.append("If asked about it: nobody should face a pack alone. One keeps the wolves busy, the other goes for the leader and stops the howling.")
 	var deer := 0
 	for herd: Dictionary in state.deer:
 		deer += int(herd["count"])

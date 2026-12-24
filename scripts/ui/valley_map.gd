@@ -293,6 +293,12 @@ func _draw() -> void:
 			var roof := Rect2(project(house.position),house.size*scale_factor()).grow(2)
 			draw_rect(roof.grow(1),INK)
 			draw_rect(roof,Color("b97d4a"))
+		for pack in World.state.packs:
+			var den := project(Vector2(pack.dx,pack.dz)*0.1)
+			draw_circle(den,5,INK)
+			for i in 4:
+				draw_circle(den+Vector2.from_angle(PI*(1.14+i*0.24))*8,2.4,INK)
+			_caption(den+Vector2(0,21),"Den of %s"%Fauna.wolf_name(int(pack.leader)),INK,15)
 		_caption(project(Hamlet.CENTER)+Vector2(0,34),Hamlet.NAME)
 		_caption(project(Vector2.ZERO)+Vector2(0,32),"Village")
 	else:

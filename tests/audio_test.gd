@@ -33,7 +33,18 @@ func _ready() -> void:
 	player.global_position = Vector3(0, 0, -16)
 	await get_tree().create_timer(0.3).timeout
 	_check("audio: valley theme outside", director._targets["valley"] == 0.0 and director._targets["village"] < -50.0)
-	player.global_position = get_tree().get_nodes_in_group("enemies")[0].global_position + Vector3(2, 0, 0) if not get_tree().get_nodes_in_group("enemies").is_empty() else Vector3(11, 0, 9)
+	# Zu einem Wolf aus dem Bestand gehen und warten, bis er erscheint
+	var wolf: Dictionary = World.state.wolves[0]
+	var there := Vector2(int(wolf["x"]), int(wolf["z"])) / 10.0
+	player.global_position = Vector3(there.x + 4.0, Terrain3D.height(there.x + 4.0, there.y), there.y)
+	for i in 30:
+		if not get_tree().get_nodes_in_group("enemies").is_empty():
+			break
+		await get_tree().create_timer(0.1).timeout
+	var shown := get_tree().get_nodes_in_group("enemies")
+	_check("audio: a wolf is there", not shown.is_empty())
+	if not shown.is_empty():
+		player.global_position = shown[0].global_position + Vector3(2, 0, 0)
 	await get_tree().create_timer(0.5).timeout
 	_check("audio: combat theme near a wolf", director._targets["combat"] == 0.0)
 	scene.queue_free()

@@ -15,6 +15,7 @@ var _body := Node3D.new()
 var _fur := StandardMaterial3D.new()
 var _name := "Wolf"
 var _max_hp := 30
+var kind_id := "wolf"
 var _dead := false
 var _walk_phase := 0.0
 var _flash_tween: Tween
@@ -28,6 +29,25 @@ func setup(kind_name: String, max_hp: int) -> void:
 	add_to_group("enemies")
 	_name = kind_name
 	_max_hp = max_hp
+
+
+## Der Leitwolf ist größer und trägt sein Amt im Schild
+func lead() -> void:
+	_name += " · pack leader"
+	_body.scale = Vector3.ONE * 1.28
+
+
+## Kopf und Brust heben, solange das Heulen dauert
+func howl(seconds: float) -> void:
+	if _dead:
+		return
+	if _pose_tween != null:
+		_pose_tween.kill()
+	_play("Idle_2")
+	_pose_tween = create_tween()
+	_pose_tween.tween_property(_body, "rotation:x", 0.42, 0.3)
+	_pose_tween.tween_interval(maxf(0.1, seconds - 0.6))
+	_pose_tween.tween_property(_body, "rotation:x", 0.0, 0.3)
 
 
 func _ready() -> void:

@@ -11,9 +11,13 @@ signal player_swung(player_id: String, hit_enemy: int)  # hit_enemy = -1 bei Feh
 signal enemy_hit(enemy_id: int, damage: int, by: String)
 signal enemy_windup(enemy_id: int)
 signal player_rolled(player_id: String)
+signal leader_howls(enemy_id: int)  # Beginn, noch zu unterbrechen
+signal leader_howled(enemy_id: int)
+signal pack_broken(pack: int, leader_id: int, helpers: Array)
 
 var config: Dictionary
 var enemies: Array[Dictionary] = []  # {id, kind, pos, home, hp, cooldown, dead_for}
+var packs: Dictionary = {}  # Rudel -> {alarm, flee, rage, howl_wait, leader}
 var players: Dictionary = {}  # player_id -> {pos, facing, hp, cooldown, invulnerable}
 
 
@@ -85,19 +89,27 @@ func player_attack(player_id: String) -> int:
 	var damage := int(rules["damage"]) + int(me["damage_bonus"])
 	target["hp"] = int(target["hp"]) - damage
 	target.get_or_add("struck_by", {})[player_id] = true
+	me["struck"] = float(_pack_rules().get("hold_seconds", 0.0))  # wer zuschlägt, zieht das Rudel auf sich
+	if packs.has(int(target.get("pack", 0))):
+		packs[int(target["pack"])]["alarm"] = float(_pack_rules()["alarm_seconds"])
 	enemy_hit.emit(best, damage, player_id)
 	# Rückstoß und kurze Benommenheit; ein Angriff in Vorbereitung wird unterbrochen
 	var push: Vector3 = (target["pos"] as Vector3) - (me["pos"] as Vector3)
 	push.y = 0.0
 	if push.length() > 0.001:
 		target["pos"] += push.normalized() * float(rules["knockback"])
-	target["stagger"] = float(rules["stagger"])
+	target["stagger"] = float(rules["stagger"]) * float(config["enemies"][target["kind"]].get("stagger_factor", 1.0))
+	if packs.has(int(target.get("pack", 0))):
+		target["stagger"] *= float(_pack_rules()["grit"])  # im Rudel sind sie mutiger
 	target["windup"] = -1.0
+	target["howl"] = -1.0
 	if int(target["hp"]) <= 0:
 		target["hp"] = 0
 		target["dead_for"] = 0.0
 		var loot := int(config["enemies"][target["kind"]]["loot_coins"])
 		enemy_died.emit(best, player_id, loot)
+		if target["kind"] == "leader":
+			_break_pack(target)
 	return best
 
 
@@ -107,7 +119,9 @@ func step(delta: float) -> void:
 		me["cooldown"] = maxf(0.0, float(me["cooldown"]) - delta)
 		me["invulnerable"] = maxf(0.0, float(me["invulnerable"]) - delta)
 		me["roll_cooldown"] = maxf(0.0, float(me["roll_cooldown"]) - delta)
+		me["struck"] = maxf(0.0, float(me.get("struck", 0.0)) - delta)
 		_regenerate(me, delta)
+	_step_packs(delta)
 	for enemy in enemies:
 		_step_enemy(enemy, delta)
 
@@ -133,6 +147,8 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 		if float(enemy["windup"]) <= 0.0:
 			_resolve_bite(enemy, kind)
 		return
+	if packs.has(int(enemy.get("pack", 0))) and _step_in_pack(enemy, kind, packs[int(enemy["pack"])], delta):
+		return
 	var target_id := _nearest_target(enemy, float(enemy.get("aggro", kind["aggro"])))
 	var goal: Vector3 = enemy["home"]
 	if not target_id.is_empty():
@@ -152,13 +168,184 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 		enemy_windup.emit(enemy["id"])
 
 
+# --- Rudel: gemeinsam angreifen, kreisen, dem Leitwolf folgen ---
+
+func _pack_rules() -> Dictionary:
+	return config.get("pack", {})
+
+
+func _alive(enemy: Dictionary) -> bool:
+	return not enemy["gone"] and float(enemy["dead_for"]) < 0.0
+
+
+## Einmal je Schritt: Wer gehört zusammen, ist jemand entdeckt, wer darf beißen?
+func _step_packs(delta: float) -> void:
+	var members := {}
+	for enemy in enemies:
+		var id := int(enemy.get("pack", 0))
+		if id > 0 and _alive(enemy):
+			members.get_or_add(id, []).append(enemy)
+	for id: int in packs.keys():
+		if not members.has(id):
+			packs.erase(id)
+	for id: int in members:
+		var rules := _pack_rules()
+		var pack: Dictionary = packs.get_or_add(id, {"alarm": 0.0, "flee": 0.0, "rage": 0.0, "howl_wait": 3.0, "leader": -1})
+		for key in ["alarm", "flee", "rage"]:
+			pack[key] = maxf(0.0, float(pack[key]) - delta)
+		pack["leader"] = -1
+		var hunters := {}  # Spieler -> [[Rang, Wolf], ...]
+		for enemy: Dictionary in members[id]:
+			if enemy["kind"] == "leader":
+				pack["leader"] = enemy["id"]
+			if not _nearest_target(enemy, float(enemy.get("aggro", config["enemies"][enemy["kind"]]["aggro"]))).is_empty():
+				pack["alarm"] = float(rules["alarm_seconds"])
+			enemy["prey"] = _nearest_target(enemy, float(rules["call"]), float(rules["leash"])) if float(pack["alarm"]) > 0.0 else ""
+			enemy["bites"] = false
+			if not str(enemy["prey"]).is_empty() and enemy["kind"] != "leader":
+				# Wer gerade gebissen hat, tritt zurück und lässt den nächsten vor
+				var hurt := int(enemy["hp"]) < float(rules["wounded_below"]) * int(config["enemies"][enemy["kind"]]["max_hp"])
+				enemy["hurt"] = hurt
+				var rank := (6.0 if hurt else 0.0) + _ground_distance(players[enemy["prey"]]["pos"], enemy["pos"]) + (3.0 if float(enemy["cooldown"]) > 0.0 else 0.0)
+				hunters.get_or_add(enemy["prey"], []).append([rank, enemy["id"]])
+		if float(pack["alarm"]) > 0.0:
+			pack["howl_wait"] = maxf(0.0, float(pack["howl_wait"]) - delta)
+		for who: String in hunters:
+			var line: Array = hunters[who]
+			line.sort()
+			# Wer dem Leitwolf zu nahe kommt, hat alle gegen sich
+			var bold: bool = int(pack["leader"]) >= 0 and _ground_distance(players[who]["pos"], enemies[pack["leader"]]["pos"]) < float(rules["leader_fights"])
+			for i in (line.size() if bold else mini(int(rules["biters"]), line.size())):
+				var biter := enemies[line[i][1]]
+				biter["bites"] = true
+				# Der erste kommt, wie er steht, die anderen von hinten und von der Seite
+				var lead: Vector3 = enemies[line[0][1]]["pos"] - players[who]["pos"]
+				biter["side"] = Vector2(lead.x, lead.z).angle() + TAU * i / maxi(2, mini(line.size(), int(rules["biters"])))
+
+
+## Verhalten im Rudel. false = nichts los, dann gilt das Verhalten eines einzelnen Wolfs (heimgehen).
+func _step_in_pack(enemy: Dictionary, kind: Dictionary, pack: Dictionary, delta: float) -> bool:
+	var rules := _pack_rules()
+	if float(pack["flee"]) > 0.0:
+		_flee(enemy, delta)
+		return true
+	var prey := str(enemy.get("prey", ""))
+	if prey.is_empty() or not players.has(prey):
+		enemy["howl"] = -1.0
+		return false
+	var at: Vector3 = players[prey]["pos"]
+	var away := Vector2(enemy["pos"].x - at.x, enemy["pos"].z - at.z)
+	var distance := away.length()
+	var leads: bool = enemy["kind"] == "leader"
+	if leads:
+		if float(enemy.get("howl", -1.0)) > 0.0:
+			enemy["howl"] = float(enemy["howl"]) - delta
+			if float(enemy["howl"]) <= 0.0:
+				_howl(enemy, pack)
+			return true
+		var alone := not enemies.any(func(e: Dictionary) -> bool: return e["id"] != enemy["id"] and int(e.get("pack", 0)) == int(enemy["pack"]) and _alive(e))
+		if not alone and float(pack["howl_wait"]) <= 0.0:
+			pack["howl_wait"] = float(rules["howl_every"])
+			enemy["howl"] = float(rules["howl_seconds"])
+			leader_howls.emit(enemy["id"])
+			return true
+		enemy["bites"] = alone or distance < float(rules["leader_fights"])
+	var speed := float(kind["speed"]) * (float(rules["rage_speed"]) if float(pack["rage"]) > 0.0 else 1.0)
+	if enemy["bites"]:
+		if distance > float(kind["range"]) * 0.9:
+			_walk(enemy, _flank(at, away, enemy, float(kind["range"]) * 0.8), speed, delta)
+		elif float(enemy["cooldown"]) > 0.0:
+			_walk(enemy, _flank(at, away, enemy, float(kind["range"]) * 0.8), speed * 0.6, delta)
+		else:
+			enemy["windup"] = float(kind["windup"])
+			enemy["target"] = prey
+			enemy_windup.emit(enemy["id"])
+		return true
+	# Umkreisen: gerade Kennungen links herum, ungerade rechts herum
+	var ring := float(rules["leader_keeps"]) if leads else float(rules["ring"])
+	var side := 1.0 if int(enemy["id"]) % 2 == 0 else -1.0
+	var angle := away.angle() + side * float(rules["spin"]) * (0.35 if leads else 1.0)
+	if enemy.get("hurt", false):
+		ring *= 1.7  # Verwundete halten Abstand und warten auf das Heulen
+		speed = float(rules["flee_speed"])
+	var spot := Vector2(at.x, at.z) + Vector2.from_angle(angle) * ring
+	_walk(enemy, Vector3(spot.x, 0.0, spot.y), speed * 0.85, delta)
+	return true
+
+
+## Nächster Schritt im Bogen um den Spieler zur eigenen Seite, nicht durch ihn hindurch
+func _flank(at: Vector3, away: Vector2, enemy: Dictionary, radius: float) -> Vector3:
+	var turn := angle_difference(away.angle(), float(enemy.get("side", away.angle())))
+	var spot := Vector2.from_angle(away.angle() + clampf(turn, -0.8, 0.8)) * maxf(radius, away.length() * 0.7)
+	return Vector3(at.x + spot.x, 0.0, at.z + spot.y)
+
+
+func _walk(enemy: Dictionary, goal: Vector3, speed: float, delta: float) -> void:
+	var way: Vector3 = goal - enemy["pos"]
+	way.y = 0.0
+	var step_ := way.normalized() * minf(speed * delta, way.length()) if way.length() > 0.05 else Vector3.ZERO
+	for other in enemies:  # nicht übereinander stehen
+		if other["id"] != enemy["id"] and int(other.get("pack", 0)) == int(enemy["pack"]) and _alive(other):
+			var gap := Vector3(enemy["pos"].x - other["pos"].x, 0.0, enemy["pos"].z - other["pos"].z)
+			if gap.length() < 1.2:
+				step_ += (gap.normalized() if gap.length() > 0.01 else Vector3(1, 0, 0)) * (1.2 - gap.length()) * minf(1.0, 4.0 * delta)
+	enemy["pos"] = push_out(enemy["pos"] + step_, 0.45)
+
+
+## Das Heulen ist durch: Das Rudel fasst Mut und erholt sich etwas
+func _howl(leader: Dictionary, pack: Dictionary) -> void:
+	leader["howl"] = -1.0
+	pack["rage"] = float(_pack_rules()["rage_seconds"])
+	pack["alarm"] = float(_pack_rules()["alarm_seconds"])
+	for enemy in enemies:
+		if int(enemy.get("pack", 0)) == int(leader["pack"]) and _alive(enemy):
+			enemy["hp"] = mini(int(config["enemies"][enemy["kind"]]["max_hp"]), int(enemy["hp"]) + int(_pack_rules()["howl_heal"]))
+	leader_howled.emit(leader["id"])
+
+
+## Ohne Leitwolf läuft das Rudel davon. Geholfen hat, wer einen von ihnen getroffen hat.
+func _break_pack(leader: Dictionary) -> void:
+	var id := int(leader.get("pack", 0))
+	if id == 0:
+		return
+	var helpers := {}
+	for enemy in enemies:
+		if int(enemy.get("pack", 0)) == id and not enemy["gone"]:
+			helpers.merge(enemy.get("struck_by", {}))
+			enemy["windup"] = -1.0
+	if packs.has(id):
+		packs[id]["flee"] = float(_pack_rules()["flee_seconds"])
+	var names: Array = helpers.keys().filter(func(who: String) -> bool: return players.has(who))
+	names.sort()
+	pack_broken.emit(id, leader["id"], names)
+
+
+func _flee(enemy: Dictionary, delta: float) -> void:
+	var threat := Vector3.ZERO
+	var best := INF
+	for id: String in players:
+		var distance := _ground_distance(players[id]["pos"], enemy["pos"])
+		if distance < best:
+			best = distance
+			threat = players[id]["pos"]
+	var out := Vector2(enemy["pos"].x - threat.x, enemy["pos"].z - threat.z)
+	out = out.normalized() if best < INF and out.length() > 0.01 else Vector2(enemy["pos"].x, enemy["pos"].z).normalized()
+	# Nie durchs Dorf und nie aus dem Tal: dann seitlich weiter
+	for turn in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4]:
+		var ahead := Vector2(enemy["pos"].x, enemy["pos"].z) + out.rotated(turn) * 3.0
+		if maxf(absf(ahead.x), absf(ahead.y)) < 90.0 and ahead.length() > 20.0 and not Hamlet.settled(ahead.x, ahead.y):
+			_walk(enemy, Vector3(ahead.x, 0.0, ahead.y), float(_pack_rules()["flee_speed"]), delta)
+			break
+	enemy["home"] = enemy["pos"]
+
+
 ## Dorfplatz und Stonefold
 func _is_safe(pos: Vector3) -> bool:
 	return Vector2(pos.x, pos.z).length() < float(config["safe_radius"]) or Hamlet.is_safe(pos.x, pos.z)
 
 
 ## Nächster Spieler im Aggro-Radius, aber nie in der sicheren Zone und nie zu weit vom Heimatplatz.
-func _nearest_target(enemy: Dictionary, aggro: float) -> String:
+func _nearest_target(enemy: Dictionary, aggro: float, leash := 0.0) -> String:
 	var kind: Dictionary = config["enemies"][enemy["kind"]]
 	var best := ""
 	var best_distance := aggro
@@ -166,9 +353,11 @@ func _nearest_target(enemy: Dictionary, aggro: float) -> String:
 		var pos: Vector3 = players[id]["pos"]
 		if _is_safe(pos):
 			continue
-		if _ground_distance(pos, enemy["home"]) > float(kind["leash"]):
+		if _ground_distance(pos, enemy["home"]) > maxf(leash, float(kind["leash"])):
 			continue
 		var distance := _ground_distance(pos, enemy["pos"]) / float(players[id].get("notice", 1.0))
+		if leash > 0.0 and float(players[id].get("struck", 0.0)) > 0.0:
+			distance *= float(_pack_rules()["hold_factor"])
 		if distance < best_distance:
 			best = id
 			best_distance = distance
@@ -227,7 +416,8 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 		return
 	var distance := _ground_distance(players[target_id]["pos"], enemy["pos"])
 	if distance <= float(kind["range"]) * float(kind["reach_factor"]):
-		_hurt_player(target_id, int(kind["damage"]))
+		var bite := float(kind["damage"]) * (float(_pack_rules()["bite"]) if packs.has(int(enemy.get("pack", 0))) else 1.0)
+		_hurt_player(target_id, roundi(bite))
 
 
 ## In der sicheren Zone erholt sich das Leben langsam (Bruchteile werden gesammelt).

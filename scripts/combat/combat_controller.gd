@@ -39,7 +39,7 @@ func _ready() -> void:
 	_setup_hud.call_deferred()
 	Net.player_left.connect(_on_peer_left)
 	World.game_reset.connect(_on_game_reset)
-	for kind in ["swing", "hit", "hurt", "roll", "die", "coin"]:
+	for kind in ["swing", "hit", "hurt", "roll", "die", "coin", "howl"]:
 		_sounds[kind] = Sfx.variants(kind)
 	for i in 6:
 		var speaker := AudioStreamPlayer.new()
@@ -227,6 +227,9 @@ func _physics_process(delta: float) -> void:
 		sim.player_swung.connect(func(who: String, hit: int) -> void: _emit_fx("swing", who, hit, 0))
 		sim.enemy_hit.connect(func(id: int, damage: int, by: String) -> void: _emit_fx("hit", by, id, damage))
 		sim.enemy_windup.connect(func(id: int) -> void: _emit_fx("windup", "", id, 0))
+		sim.leader_howls.connect(_on_howl.bind("howl", "%s howls. Strike now to break it off."))
+		sim.leader_howled.connect(_on_howl.bind("", "The pack takes heart and closes in."))
+		sim.pack_broken.connect(_on_pack_broken)
 		sim.player_rolled.connect(func(who: String) -> void: _emit_fx("roll", who, -1, 0))
 	_feed_positions()
 	sim.step(delta)
@@ -355,10 +358,16 @@ func _show_enemies(list: Array) -> void:
 		entry["pos"] = Vector3(entry["pos"].x, ground, entry["pos"].z)
 		if me != null and not entry["dead"] and me.global_position.distance_squared_to(entry["pos"]) < 144.0:
 			danger = true
+		if _views.has(id) and _views[id].kind_id != entry["kind"]:  # Platz neu vergeben
+			_views[id].queue_free()
+			_views.erase(id)
 		if not _views.has(id):
 			var kind: Dictionary = _config["enemies"][entry["kind"]]
 			var view := EnemyView3D.new()
 			view.setup(str(entry.get("name", "")) if str(entry.get("name", "")) != "" else str(kind["name"]), int(kind["max_hp"]))
+			view.kind_id = entry["kind"]
+			if entry["kind"] == "leader":
+				view.lead()
 			view.target_position = entry["pos"]
 			get_parent().add_child(view)
 			view.position = entry["pos"]
@@ -380,6 +389,21 @@ func _on_enemy_died(enemy_id: int, killer: String, loot: int) -> void:
 			World.note_assist(helper)
 			_notify(helper, "The wolf is dead. You helped bring it down.")
 	_notify(killer, "The wolf is dead. You find %d coins." % loot)
+
+
+func _on_howl(enemy_id: int, fx: String, text: String) -> void:
+	if not fx.is_empty():
+		_emit_fx(fx, "", enemy_id, 0)
+	var enemy: Dictionary = sim.enemies[enemy_id]
+	for id: String in sim.players:
+		if CombatSim._ground_distance(sim.players[id]["pos"], enemy["pos"]) < 25.0:
+			_notify(id, text.replace("%s", str(enemy.get("name", "The leader"))))
+
+
+func _on_pack_broken(pack: int, leader_id: int, helpers: Array) -> void:
+	World.pack_broken(pack, str(sim.enemies[leader_id].get("name", "")), helpers)
+	for id: String in helpers:
+		_notify(id, "The leader is down. The pack scatters into the hills.")
 
 
 func _on_player_hit(player_id: String, damage: int) -> void:
@@ -450,6 +474,12 @@ func _play_fx(kind: String, who: String, id: int, amount: int) -> void:
 			var view: EnemyView3D = _views.get(id)
 			if view != null:
 				view.windup(float(_config["enemies"]["wolf"]["windup"]))
+		"howl":
+			var view: EnemyView3D = _views.get(id)
+			if view != null:
+				view.howl(float(_config["pack"]["howl_seconds"]))
+				if player != null and player.global_position.distance_to(view.global_position) < 60.0:
+					_sound("howl")
 		"roll":
 			if not me:
 				var figure := _figure_of(who)

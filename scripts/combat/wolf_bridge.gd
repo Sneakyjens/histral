@@ -58,6 +58,7 @@ func update() -> void:
 				_slots.erase(id)
 			else:
 				_write_back(wolf, enemy)
+				enemy["pack"] = int(wolf["pack"])  # Rudel ändern sich auch, während man zusieht
 		elif _nearest(points, pos) <= NEAR:
 			_materialize(wolf, pos)
 
@@ -80,10 +81,12 @@ func _materialize(wolf: Dictionary, pos: Vector3) -> void:
 	if off.length() < 24.0:
 		off = (off.normalized() if off.length() > 0.1 else Vector2.LEFT) * 24.0 + Hamlet.CENTER
 		pos = Vector3(off.x, 0.0, off.y)
-	var kind: Dictionary = sim.config["enemies"]["wolf"]
+	var pack := Fauna._pack_of(state, int(wolf["pack"]))
+	var kind_id := "leader" if not pack.is_empty() and int(pack["leader"]) == int(wolf["id"]) else "wolf"
+	var kind: Dictionary = sim.config["enemies"][kind_id]
 	var hunger := int(wolf["hunger"])
 	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))
-	var enemy_id := sim.add_enemy("wolf", pos, {"permanent": true, "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
+	var enemy_id := sim.add_enemy(kind_id, pos, {"permanent": true, "pack": int(wolf["pack"]), "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
 	if wolf.has("hp"):
 		sim.enemies[enemy_id]["hp"] = clampi(int(wolf["hp"]), 1, int(kind["max_hp"]))
 	wolf["live"] = 1

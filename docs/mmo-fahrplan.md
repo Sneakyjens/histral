@@ -1,6 +1,6 @@
 # Histral · Fahrplan zum Online-Rollenspiel
 
-Stand 23. Dezember 2026. Vom Entwickler beauftragt. Dieser Plan legt ab jetzt die Reihenfolge fest. [Studio-Plan](studio-plan.md) und [lebendige Welt](lebendige-welt.md) bleiben Maßstab für Qualität und Ton.
+Stand 24. Dezember 2026. Vom Entwickler beauftragt. Dieser Plan legt ab jetzt die Reihenfolge fest. [Studio-Plan](studio-plan.md) und [lebendige Welt](lebendige-welt.md) bleiben Maßstab für Qualität und Ton.
 
 ## Was Histral online sein soll
 
@@ -32,13 +32,14 @@ Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit
 
 ## Stand der Umsetzung
 
-| Stufe | Stand 23.12.2026 |
+| Stufe | Stand 24.12.2026 |
 |---|---|
 | M1 | Gebaut. Abnahme mit Bots bestanden: Server hart beendet, neu gestartet, Charakter am selben Ort, Elda erinnert sich |
 | M2 | Gebaut. 16 Bots auf einem PC: 4,5 KB/s je Spieler, Rechenzeit des Servers je Schritt unter 5 ms ohne KI. 32 Bots: 9,5 KB/s je Spieler, längster Aussetzer 32 ms. Mit echten Rechnern und Leitungen nicht geprüft |
 | M3 | Chat, Stummschalten, sicherer Tausch und Gruppen bis 5 gebaut, Betrugsversuche der Bots scheitern. Offen: Freundesliste, Abnahme mit zwei echten Personen |
 | M4 | Gebaut: fünf Fertigkeiten, Ruf im Dorf, Versorgen mit Kräutern, Decken weben. Nachgespielt über zwei Stunden Spielzeit: Handwerker mit Backen und Weben auf Stufe 4 von 5, Wanderer mit Kämpfen und Erkunden auf Stufe 2. Abnahme mit echten Personen offen |
 | M5 | Gebaut: Kornspeicher und Wachfeuer als gemeinsame Vorhaben. Nachgespielt: Der Speicher senkt die Zeit ohne Brot und Korn im Gasthaus auf ein Drittel, das Feuer halbiert den Wolfsdruck. Stonefold im Südwesten hat zwei Bewohnerinnen. Tess bringt täglich Käse ins Dorf und Korn sowie Gerüchte zurück. Nachgespielt: Eine Lüge über Bram im Dorf beendet den Kornhandel, Hazel geht das Korn aus |
+| M6 | Erster Teil gebaut: Wolfsrudel mit Leitwolf, Heulen und Bau. Nachgespielt mit einfachen Spielerfiguren: Ohne Ausrüstung siegt einer allein in 0 bis 2 von 30 Kämpfen, zwei in 29, drei in 30. Einer mit bester Ausrüstung gewinnt etwa jeden zweiten. Offen: Rollen (etwa Gefallenen aufhelfen) und weitere Orte für Gruppen |
 | M7 | Nur gemessen: 4 Spieler reden gleichzeitig mit Elda, Median 2,3 s, längstens 4,3 s. Ziel verfehlt, weil das Modell alle nacheinander bedient |
 
 **Als Nächstes:** mit echten Personen spielen, dann nach deren Eindrücken weiter. Die Freundesliste folgt, wenn es mehr als ein Tal zur Auswahl gibt. Anleitung zum Server: [server.md](server.md).

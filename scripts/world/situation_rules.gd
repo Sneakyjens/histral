@@ -303,7 +303,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery","project","road"]:
+		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery","project","road","pack_broken"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 

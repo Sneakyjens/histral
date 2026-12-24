@@ -39,6 +39,7 @@ func _ready() -> void:
 	var hamlet := preload("res://scripts/art3d/hamlet_view.gd").new()
 	add_child(hamlet)
 	hamlet.build(self)
+	add_child(preload("res://scripts/art3d/den_view.gd").new())
 	_build_borders()
 
 
