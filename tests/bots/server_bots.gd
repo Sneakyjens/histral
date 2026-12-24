@@ -168,17 +168,26 @@ func _voices() -> void:
 		bot.net.heard.connect(func(ok: bool, _text: String, _why: String) -> void:
 			mark["ok"] = ok
 			mark["heard"] = Time.get_ticks_msec())
-		bot.net.voice_chunk.connect(func(wav: PackedByteArray) -> void:
-			mark["wav"] = wav
-			if not mark.has("voice"):
+		bot.net.voice_chunk.connect(func(wav: PackedByteArray, first: bool) -> void:
+			var piece := WavStream.from_bytes(wav)
+			if first:
+				mark["pcm"] = PackedByteArray()
+				mark.erase("voice")
+			if not mark.has("pcm"):
+				return  # Rest der vorigen Antwort
+			mark["pcm"].append_array(piece.data)
+			mark["rate"] = piece.mix_rate
+			mark["last"] = Time.get_ticks_msec()
+			# Hörbar wird es, sobald der Spieler genug Vorlauf hat (SpeechPlayer)
+			if not mark.has("voice") and mark["pcm"].size() >= int(SpeechPlayer.LEAD_SECONDS * piece.mix_rate) * 2:
 				mark["voice"] = Time.get_ticks_msec())
 		await _walk(bot, elda + Vector3(2.0, 0, i * 0.7 - 1.0))
 		bot.net.talk_begin("elda")
 		# Der erste Lauf wartet auf das Aufwärmen aller Dienste
-		if not await _until(func() -> bool: return mark.has("wav"), 100.0):
+		if not await _until(func() -> bool: return mark.has("last") and Time.get_ticks_msec() - int(mark["last"]) > 1500, 100.0):
 			_check("Elda can be heard", false)
 			return
-		speech.append(_as_recording(mark["wav"]))
+		speech.append(_as_recording(WavEncoder.with_head(mark["pcm"], mark["rate"])))
 	# Die Spracherkennung braucht nach dem Start einmal lange, das zählt nicht zur Antwortzeit
 	var warming := Time.get_ticks_msec()
 	marks[0].clear()
@@ -201,6 +210,7 @@ func _voices() -> void:
 				if marks[i].has("heard") and not asked.has(i):
 					asked[i] = true
 					marks[i].erase("voice")
+					marks[i].erase("pcm")
 					all[i].net.talk_say("elda", line)
 				if not text_at.has(i) and not all[i].net.replies.is_empty():
 					text_at[i] = Time.get_ticks_msec()

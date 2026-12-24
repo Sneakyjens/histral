@@ -25,7 +25,7 @@ func synthesize(request: TtsRequest) -> TtsResult:
 		return TtsResult.failure(TtsResult.ErrorKind.EMPTY_TEXT, "nothing to say")
 	if _warming:
 		await warm_up_finished
-	return await _generate(request.text, resolve_voice(request.voice), timeout_sec)
+	return await _generate(request.text, resolve_voice(request.voice), timeout_sec, request.on_piece)
 
 
 func resolve_voice(voice: String) -> String:
@@ -71,7 +71,7 @@ func _start_server() -> bool:
 	return _pid > 0
 
 
-func _generate(text: String, voice: String, timeout: float) -> TtsResult:
+func _generate(text: String, voice: String, timeout: float, on_piece := Callable()) -> TtsResult:
 	var started := Time.get_ticks_msec()
 	var body := ""
 	var fields := {"text": text, "voice_url": voice}
@@ -79,7 +79,7 @@ func _generate(text: String, voice: String, timeout: float) -> TtsResult:
 		body += "--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % [BOUNDARY, key, fields[key]]
 	body += "--%s--\r\n" % BOUNDARY
 	var headers := PackedStringArray(["Content-Type: multipart/form-data; boundary=" + BOUNDARY])
-	var response := await _http("/tts", HTTPClient.METHOD_POST, headers, body.to_utf8_buffer(), timeout)
+	var response := await _stream("/tts", headers, body.to_utf8_buffer(), timeout, on_piece)
 	var net_result: int = response["result"]
 	if net_result != HTTPRequest.RESULT_SUCCESS:
 		var kind := TtsResult.ErrorKind.TIMEOUT if net_result == HTTPRequest.RESULT_TIMEOUT else TtsResult.ErrorKind.UNAVAILABLE
@@ -90,6 +90,59 @@ func _generate(text: String, voice: String, timeout: float) -> TtsResult:
 	if wav.size() < 44 or wav.slice(0, 4).get_string_from_ascii() != "RIFF":
 		return TtsResult.failure(TtsResult.ErrorKind.BAD_AUDIO, "response is not a wav file")
 	return TtsResult.success(wav, Time.get_ticks_msec() - started)
+
+
+## Wie _http, reicht den Ton aber schon weiter, während er entsteht
+func _stream(path: String, headers: PackedStringArray, body: PackedByteArray, timeout: float, on_piece: Callable) -> Dictionary:
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	var http := HTTPClient.new()
+	var out := {"result": HTTPRequest.RESULT_CANT_CONNECT, "code": 0, "bytes": PackedByteArray()}
+	if http.connect_to_host("127.0.0.1", port) != OK:
+		return out
+	var pieces := SpeechPieces.new()
+	var bytes := PackedByteArray()
+	var asked := false
+	while true:
+		http.poll()
+		match http.get_status():
+			HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING:
+				pass
+			HTTPClient.STATUS_CONNECTED:
+				if asked:
+					break  # Antwort ist vollständig
+				asked = true
+				if http.request_raw(HTTPClient.METHOD_POST, path, headers, body) != OK:
+					return out
+			HTTPClient.STATUS_BODY:
+				out["code"] = http.get_response_code()
+				var chunk := http.read_response_body_chunk()
+				while not chunk.is_empty():
+					bytes.append_array(chunk)
+					if on_piece.is_valid() and out["code"] == 200:
+						_hand_over(pieces.feed(chunk), on_piece)
+					http.poll()
+					chunk = http.read_response_body_chunk() if http.get_status() == HTTPClient.STATUS_BODY else PackedByteArray()
+			_:
+				if bytes.is_empty() or http.get_status() != HTTPClient.STATUS_DISCONNECTED:
+					out["result"] = HTTPRequest.RESULT_CONNECTION_ERROR if asked else HTTPRequest.RESULT_CANT_CONNECT
+					return out
+				break  # Dienst schließt die Verbindung am Ende selbst
+		if Time.get_ticks_msec() > deadline:
+			out["result"] = HTTPRequest.RESULT_TIMEOUT
+			return out
+		await get_tree().process_frame
+	if out["code"] == 0:
+		out["code"] = http.get_response_code()
+	if on_piece.is_valid() and out["code"] == 200:
+		_hand_over(pieces.finish(), on_piece)
+	out["result"] = HTTPRequest.RESULT_SUCCESS
+	out["bytes"] = bytes
+	return out
+
+
+static func _hand_over(piece: PackedByteArray, on_piece: Callable) -> void:
+	if not piece.is_empty() and on_piece.is_valid():
+		on_piece.call(piece)
 
 
 func _http(path: String, method: HTTPClient.Method, headers: PackedStringArray, body: PackedByteArray, timeout: float) -> Dictionary:

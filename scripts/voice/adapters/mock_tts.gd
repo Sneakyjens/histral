@@ -17,7 +17,10 @@ func synthesize(request: TtsRequest) -> TtsResult:
 	spoken.append("%s: %s" % [request.voice, request.text])
 	var silence := PackedInt32Array()
 	silence.resize(1600)  # 0,1 s
-	return TtsResult.success(WavEncoder.encode(silence), int(delay_sec * 1000.0))
+	var wav := WavEncoder.encode(silence)
+	if request.on_piece.is_valid():
+		request.on_piece.call(wav)
+	return TtsResult.success(wav, int(delay_sec * 1000.0))
 
 
 func is_available() -> bool:

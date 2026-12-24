@@ -5,8 +5,24 @@ extends RefCounted
 
 
 static func from_bytes(bytes: PackedByteArray) -> AudioStreamWAV:
-	if bytes.size() < 44 or bytes.slice(0, 4).get_string_from_ascii() != "RIFF":
+	var head := read_head(bytes)
+	if head.is_empty():
 		return null
+	var length := mini(head["size"], bytes.size() - int(head["start"]))
+	if length < 2:
+		return null
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = head["rate"]
+	stream.stereo = head["channels"] == 2
+	stream.data = bytes.slice(head["start"], int(head["start"]) + length - length % 2)
+	return stream
+
+
+## Kopf lesen: {rate, channels, start, size}. Leer = kein lesbares WAV oder noch nicht vollständig.
+static func read_head(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() < 44 or bytes.slice(0, 4).get_string_from_ascii() != "RIFF":
+		return {}
 	var offset := 12
 	var rate := 0
 	var channels := 1
@@ -16,21 +32,20 @@ static func from_bytes(bytes: PackedByteArray) -> AudioStreamWAV:
 		if chunk == "fmt " and offset + 24 <= bytes.size():
 			channels = bytes.decode_u16(offset + 10)
 			rate = bytes.decode_u32(offset + 12)
-			if bytes.decode_u16(offset + 22) != 16:
-				return null
+			if bytes.decode_u16(offset + 22) != 16 or channels < 1 or channels > 2:
+				return {}
 		elif chunk == "data":
-			var start := offset + 8
-			var length := mini(size, bytes.size() - start)
-			if rate <= 0 or length < 2:
-				return null
-			var stream := AudioStreamWAV.new()
-			stream.format = AudioStreamWAV.FORMAT_16_BITS
-			stream.mix_rate = rate
-			stream.stereo = channels == 2
-			stream.data = bytes.slice(start, start + length - length % 2)
-			return stream
+			return {} if rate <= 0 else {"rate": rate, "channels": channels, "start": offset + 8, "size": size}
 		offset += 8 + size + size % 2
-	return null
+	return {}
+
+
+## Leiser als jeder Konsonant?
+static func is_silent(pcm: PackedByteArray, from: int, to: int) -> bool:
+	for i in range(from, to, 2):
+		if absi(pcm.decode_s16(i)) > 108:
+			return false
+	return true
 
 
 ## Nur Sprachwiedergabe. Längere stille Abschnitte kürzen, leise Konsonanten,
@@ -45,12 +60,7 @@ static func speech(bytes: PackedByteArray) -> AudioStreamWAV:
 	var start := 0
 	var quiet := 0
 	for pos in range(0,pcm.size(),block):
-		var silent := true
-		for i in range(pos,mini(pos+block,pcm.size()),2):
-			if absi(pcm.decode_s16(i)) > 108:
-				silent = false
-				break
-		if silent:
+		if is_silent(pcm, pos, mini(pos + block, pcm.size())):
 			quiet += 1
 			continue
 		if quiet*block == pos and quiet > 9:

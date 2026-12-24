@@ -18,7 +18,7 @@ signal work_reply(station: String, line: String)
 enum Role { OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
-const PROTOCOL := 8  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
+const PROTOCOL := 9  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
 const LOGIN_SECONDS := 10.0
 const SYNC_INTERVAL_MSEC := 100
 const SERVER_SYNC_INTERVAL_MSEC := 250
@@ -668,8 +668,8 @@ func _rpc_talk_bark_back(npc: String, line: String) -> void:
 
 ## Ergebnis der Spracherkennung beim Host: ok mit Text oder Fehlerart ("silent", "too_short", "unavailable")
 signal heard(ok: bool, text: String, reason: String)
-## Ein gesprochener Satz (WAV) vom Host
-signal voice_chunk(wav: PackedByteArray)
+## Ein Stück Stimme (WAV) vom Host. first: Hier beginnt eine neue Antwort.
+signal voice_chunk(wav: PackedByteArray, first: bool)
 
 const MAX_AUDIO_SECONDS := 20.0
 var _transcribing := {}  # peer_id -> true, nur eine Erkennung gleichzeitig pro Spieler
@@ -724,17 +724,23 @@ func _rpc_heard(ok: bool, text: String, reason: String) -> void:
 	heard.emit(ok, text, reason)
 
 
-## Host: Satz für Satz sprechen und zum Spieler schicken (Satz 1 läuft, während Satz 2 entsteht)
+## Host: Satz für Satz sprechen. Der Ton geht stückweise zum Spieler, schon während er entsteht.
 func _speaking(peer_id: int, token: RefCounted) -> bool:
 	return players.has(peer_id) and _speakers.get(peer_id) == token
 
 func _speak_to(peer_id: int, voice_name: String, text: String, lane := VoiceQueue.Lane.REPLY) -> void:
 	var token := RefCounted.new()
 	_speakers[peer_id] = token
+	var begun := [false]
+	var send := func(piece: PackedByteArray) -> void:
+		if _speaking(peer_id, token):
+			_rpc_voice.rpc_id(peer_id, piece, not begun[0])
+			begun[0] = true
 	for sentence in TextToSpeech.speech_units(text):
 		var request := TtsRequest.new()
 		request.text = sentence
 		request.voice = voice_name
+		request.on_piece = send
 		var job := await _voices.acquire(player_id_of(peer_id), lane, _speaking.bind(peer_id, token))
 		if job.started < 0:
 			break
@@ -742,14 +748,13 @@ func _speak_to(peer_id: int, voice_name: String, text: String, lane := VoiceQueu
 		_voices.release(job)
 		if not result.ok or not _speaking(peer_id, token):
 			break
-		_rpc_voice.rpc_id(peer_id, result.wav)
 	if _speaking(peer_id, token):
 		_speakers.erase(peer_id)
 
 
 @rpc("authority", "reliable")
-func _rpc_voice(wav: PackedByteArray) -> void:
-	voice_chunk.emit(wav)
+func _rpc_voice(wav: PackedByteArray, first: bool) -> void:
+	voice_chunk.emit(wav, first)
 
 
 ## Befehl "give" von einem Client: Typen prüfen, Empfänger muss ein anderer verbundener Spieler sein

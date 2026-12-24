@@ -102,7 +102,10 @@ func _run_client() -> void:
 	_check("unknown NPC and empty text get no answer", replies.size() == 2)
 	# Sprache über den Host: Aufnahme hin, Text und Stimme zurück (Mock-KI)
 	var chunks := []
-	Net.voice_chunk.connect(func(w: PackedByteArray) -> void: chunks.append(w))
+	var starts := []
+	Net.voice_chunk.connect(func(w: PackedByteArray, first: bool) -> void:
+		chunks.append(w)
+		starts.append(first))
 	var heard := []
 	Net.heard.connect(func(ok: bool, text: String, reason: String) -> void: heard.append([ok, text, reason]))
 	var speech := PackedInt32Array()
@@ -117,4 +120,5 @@ func _run_client() -> void:
 	await get_tree().create_timer(0.5).timeout
 	Net.talk_say("elda", "Tell me about the valley.")
 	_check("voice chunks arrived from the host", await _wait_until(func() -> bool: return chunks.size() >= 1, 10.0) and WavStream.from_bytes(chunks[0]) != null)
+	_check("the first piece says that an answer begins", starts[0])
 	Net.leave()

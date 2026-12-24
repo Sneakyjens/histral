@@ -279,7 +279,7 @@ func _world() -> void:
 	var me := World.LOCAL_PLAYER_ID
 	_fill(World.state, me, {"wood": 2})
 	player.global_position = tree
-	_check("players cannot call the winter", not "start_winter" in Net.CLIENT_COMMANDS and "winter_gift" in Net.CLIENT_COMMANDS and Net.PROTOCOL == 8)
+	_check("players cannot call the winter", not "start_winter" in Net.CLIENT_COMMANDS and "winter_gift" in Net.CLIENT_COMMANDS and Net.PROTOCOL >= 8)
 	_check("no winter, no gift", not World.apply(me, {"cmd": "winter_gift"})["ok"])
 	_check("the developer can", World.start_winter() and World.state.winter["people"] == 1 and not World.start_winter())
 	player.global_position = Vector3(5, 0, 0)

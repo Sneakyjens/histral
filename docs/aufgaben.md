@@ -29,7 +29,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 - Für jeden Testlauf ein leeres `APPDATA` setzen, damit der echte Spielstand unberührt bleibt. Neue Kopie einmal mit `godot_console --headless --path . --import` vorbereiten.
 - **Eine Grafikkarte für alle:** Messungen mit dem KI-Modell oder mit Bildrate nur, wenn sonst nichts läuft. Den Entwickler vorher fragen.
 - **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben (7799 `coop_revive_test`). Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Astra `port=7871`.
-- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 8. Die nächste Änderung am Protokoll nimmt 9.
+- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 9. Die nächste Änderung am Protokoll nimmt 10.
 
 ## Aufgaben
 
@@ -46,6 +46,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | bereit: Paket gebaut, [Anleitung](freunde-testen.md) |
 | W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | `main` | fertig, [Bericht](berichte/w1-winter.md), zusammengeführt |
 | W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf T-1 |
+| S-1 | Stimme beginnt, während sie entsteht | Claude | `main` | fertig, noch nicht angehört, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
 ### R-1 · Gegenprüfung Wolfsrudel

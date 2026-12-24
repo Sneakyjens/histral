@@ -564,3 +564,12 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Stärke unverändert:** `pack_test -- runs=120` ergibt dieselben Siege wie bei Astra (0, 9, 40, 112, 119, 120 von 120).
 - **Prüfung:** neuer Abschnitt `_gaps` in `pack_test`, scheiterte vorher an allen drei Befunden. Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler.
 - **Offen:** Nach einem Serverabsturz mitten im Kampf ist die Hilfe weiter vergessen, sie steht nicht im Spielstand. Astras Hinweis bleibt gültig: Wie stark das Rudel für Menschen ist, zeigt erst T-1. Das Paket für den Spieltest enthält diese Korrekturen nicht.
+
+## 24.12.2026 · S-1: Die Stimme beginnt, während sie noch entsteht
+
+- **Vorher** wartete das Spiel auf den ganzen Satz. Jetzt gibt `PocketTts` jedes Tonstück sofort weiter (`TtsRequest.on_piece`), auch vom Gastgeber zum Mitspieler. `SpeechPieces` kürzt Stille laufend, das Ergebnis ist Byte für Byte derselbe Ton wie vorher. `SpeechPlayer` spielt ab 0,2 s Vorlauf und puffert 1 s gegen Ruckler.
+- **Gemessen am echten Stimmdienst** (`tests/speech_start_probe.tscn`, 12 Sätze, ein Sprecher, ohne Sprachmodell): erster Ton im Median nach 0,16 s statt 0,69 s, längstens 0,30 statt 1,64 s, keine Lücken.
+- **Mitbehoben:** Unterbrach ein Mitspieler den Bewohner, konnten verspätete Sätze der alten Antwort noch erklingen. Der Host markiert jetzt den Beginn jeder Antwort, Reste davor bleiben stumm. Dafür **Netzprotokoll 9**.
+- **Prüfung:** `tts_test` neu mit zerstückelten Aufnahmen, Abspielen bis zum Ende, Abbruch und einem nachgestellten Stimmdienst (langsam, Fehlerseite, abgerissen, stumm). Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler. `dialogue_flow` scheiterte einmal, als alles zugleich lief und der PC überlastet war, danach siebenmal sauber.
+- **Tests geändert:** `winter_test` verlangt jetzt mindestens Protokoll 8 statt genau 8. Die Sprachmessung der Bots zählt „hörbar“ ab 0,2 s Ton, weil jetzt Stücke statt Sätze ankommen.
+- **Offen:** Nicht angehört. Nicht mit Sprachmodell, vier Sprechern und über eine echte Leitung gemessen. Paket nicht neu gebaut.
