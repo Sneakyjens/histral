@@ -256,4 +256,4 @@ func _scene() -> void:
 	await get_tree().create_timer(0.2).timeout
 	_check("a new game does not begin on the ground", not player.down and combat._my_hp == 50)
 	scene.queue_free()
-	await get_tree().process_frame
+	await get_tree().create_timer(0.6).timeout  # die Tonspuren der Szene enden erst nach dem nächsten Mischen

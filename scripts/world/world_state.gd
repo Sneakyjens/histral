@@ -28,6 +28,7 @@ var promises: Array = []  # [{player, npc, item, quantity, made, due, since_seq,
 var pact := {}
 var landforms := {}
 var projects: Dictionary = {}  # id -> {have, by, done, store} gemeinsame Vorhaben (Projects)
+var winter: Dictionary = {}  # Uhr, Bedarf, Gaben, Nächte, Ausgang (Winter); leer = noch kein Winter
 var flora: Array = []  # Bäume: [{id, sp, x, z, age}] (Ecology)
 var flora_seq := 0  # letzte vergebene Baum-Kennung
 var forage: Array = []  # Bodendecke je 8x8-m-Kachel, 0..100 (Ecology)
@@ -71,7 +72,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "seed": seed, "tick": tick, "events": events, "claims": claims,
 		"knowledge": knowledge, "relations": relations, "player_names": player_names,
 		"encounters": encounters, "quests": quests, "inventory": inventory, "players": players, "roster": roster, "facts": facts,
-		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "pact": pact, "landforms": landforms, "projects": projects, "flora": flora, "flora_seq": flora_seq, "forage": forage, "hares": hares, "deer": deer, "wolves": wolves, "packs": packs, "fauna_seq": fauna_seq, "nature_log": nature_log,
+		"stocks": stocks, "purses": purses, "pressure": pressure, "situations": situations, "sit_seq": sit_seq, "promises": promises, "pact": pact, "landforms": landforms, "projects": projects, "winter": winter, "flora": flora, "flora_seq": flora_seq, "forage": forage, "hares": hares, "deer": deer, "wolves": wolves, "packs": packs, "fauna_seq": fauna_seq, "nature_log": nature_log,
 	}.duplicate(true)
 
 
@@ -113,6 +114,7 @@ static func from_dict(data: Dictionary) -> WorldState:
 		state.pact = pact_data
 	state.landforms = preload("res://scripts/world/land_changes.gd").restore(clean.get("landforms",{}),state.tick)
 	state.projects = clean.get("projects", {})
+	state.winter = Winter.restore(clean.get("winter", {}))
 	state.flora = clean.get("flora", [])
 	state.flora_seq = int(clean.get("flora_seq", 0))
 	state.forage = clean.get("forage", [])

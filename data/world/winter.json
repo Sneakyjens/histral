@@ -1,0 +1,24 @@
+{
+	"place": [-6.8, 5.9],
+	"reach": 3.0,
+	"prepare_days": 6,
+	"nights": 3,
+	"nights_to_hold": 2,
+	"most_people": 8,
+	"away_days": 1,
+	"per_night": {"wood": 1, "bread": 1},
+	"people_per_blanket": 4,
+	"thanks_from": 3,
+	"thanks": 4,
+	"hard": {"npc": "elda", "item": "bread", "coins": 12},
+	"goods": {"wood": "firewood", "bread": "bread", "blanket": "blankets"},
+	"night_names": ["first", "second", "third"],
+	"news": {
+		"announced": "Winter is six days off. Bring wood, bread and blankets to the old tree.",
+		"begun": "Winter is here. The village must hold out for three nights.",
+		"held": "The {night} night is over. Everybody was warm and fed.",
+		"cold": "The {night} night was cold. There {were} not enough {goods}.",
+		"kept": "The First Winter. The old tree still stands, and it carries your names.",
+		"burned": "The First Winter. We burned the old tree to see the morning. A sapling grows beside it."
+	}
+}

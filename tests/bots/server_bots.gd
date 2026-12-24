@@ -136,6 +136,7 @@ func _play() -> void:
 	await _together(bots)
 	await _skills(bots)
 	await _shared_work(bots[14])
+	await _winter(bots)
 	await _load(bots)
 	# Für die zweite Phase: Ort und Beutel festhalten
 	var id: String = first.net.welcome["id"]
@@ -499,6 +500,36 @@ func _shared_work(bot: Bot) -> void:
 	_check("and adds it to the watch fire", await _until(func() -> bool: return bot.net.world["projects"].get("watchfire", {}).get("have", {}).get("wood", 0) == 1, 4.0))
 
 
+## Der Winter kommt nur durch den Betreiber (test_server.cjs legt die Datei an), Gaben nur am Baum
+func _winter(bots: Array[Bot]) -> void:
+	var bot := bots[12]
+	var me: String = bot.net.welcome["id"]
+	bot.net._rpc_command.rpc_id(1, {"cmd": "start_winter"})
+	bot.net._rpc_command.rpc_id(1, {"cmd": "winter_gift"})
+	var spot := World.Firewood.spot(World.Firewood.nearest(WorldState.from_dict(bot.net.world), 36, bot.pos))
+	await _walk(bot, Vector3(spot.x, 0, spot.y))
+	bot.net._rpc_command.rpc_id(1, {"cmd": "gather", "tree": World.Firewood.nearest(WorldState.from_dict(bot.net.world), 36, bot.pos)["id"]})
+	var wood := func() -> int: return int(bot.net.world["inventory"].get(me, {}).get("items", {}).get("wood", 0))
+	_check("firewood for the winter", await _until(func() -> bool: return wood.call() > 0, 4.0))
+	_check("no player can call the winter", bot.net.world["winter"].is_empty())
+	print("WINTER PLEASE")
+	_check("the server announces it", await _until(func() -> bool: return not bot.net.world["winter"].is_empty(), 12.0))
+	if bot.net.world["winter"].is_empty():
+		return
+	_check("it counts who is here", int(bot.net.world["winter"]["people"]) == mini(bots.size(), 8))
+	var before: int = wood.call()
+	bot.net._rpc_command.rpc_id(1, {"cmd": "winter_gift"})
+	await get_tree().create_timer(1.0).timeout
+	_check("no gifts from afar", wood.call() == before and bot.net.world["winter"]["have"].is_empty())
+	var tree := Winter.place(World.content)
+	await _walk(bot, Vector3(tree.x + 1.5, 0, tree.y))
+	bot.net._rpc_command.rpc_id(1, {"cmd": "winter_gift", "item": "blanket"})
+	bot.net._rpc_command.rpc_id(1, {"cmd": "winter_gift"})
+	_check("one bundle reaches the old tree", await _until(func() -> bool: return bot.net.world["winter"]["have"] == {"wood": 1.0} and wood.call() == before - 1, 4.0))
+	var other: Dictionary = bots[1].net.world["winter"]
+	_check("others see the name, not the share", await _until(func() -> bool: return bots[1].net.world["winter"]["names"] == ["Bot 12"], 4.0) and other["gave"].is_empty() and other["counted"].is_empty() and int(bot.net.world["winter"]["gave"][me]) == 1)
+
+
 func _load(bots: Array[Bot]) -> void:
 	var state_before := 0
 	var pose_before := 0
@@ -544,4 +575,6 @@ func _return() -> void:
 	var off := Vector2(bot.pos.x - expected["pos"][0], bot.pos.z - expected["pos"][1]).length()
 	_check("at the same spot (%.2f m off)" % off, off < 0.5)
 	_check("the shared work still stands", bot.net.world["projects"].get("watchfire", {}).get("have", {}).get("wood", 0) == 1)
+	var winter: Dictionary = bot.net.world["winter"]
+	_check("the winter goes on", winter.get("names", []) == ["Bot 12"] and winter["have"] == {"wood": 1.0} and int(winter["people"]) > 0)
 	_check("Elda still knows the visit", bot.net.world["encounters"].get("elda", {}).get(expected["id"], {}) == expected["met"])
