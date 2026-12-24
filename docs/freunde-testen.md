@@ -22,7 +22,7 @@ Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gast
 |---|---|
 | WASD, Umschalt, Leertaste | gehen, rennen, springen |
 | Rechte Maustaste, Mausrad | umsehen, Abstand |
-| E | reden, benutzen |
+| E | reden, benutzen, einem Gefallenen aufhelfen (3 Sekunden halten) |
 | Ctrl halten | im Gespräch ins Mikrofon sprechen |
 | F oder Linksklick, R | zuschlagen, ausweichen |
 | Q, H | essen, mit Kräutern versorgen |
@@ -38,8 +38,9 @@ Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gast
 4. Einer backt und webt, einer erkundet. Nach einer Stunde die Fenster unter **C** vergleichen.
 5. Gemeinsam Brennholz und Korn sammeln und den Kornspeicher hinter der Mühle oder das Wachfeuer im Süden bauen (**E**).
 6. Am Wegweiser im Süden nach Stonefold gehen und Hazel und Tess kennenlernen. Erzählt im Dorf, dass Bram seine Kunden betrügt, und seht einen Spieltag später (12 Minuten) in der Chronik (**J**) nach, was Tess daraus macht.
-7. Das Wolfsrudel suchen: Der Bau steht auf der Talkarte (**M**, „Den of …“). Erst allein versuchen, dann zusammen. Einer beschäftigt die Wölfe, der andere greift den Leitwolf an und unterbricht sein Heulen. Danach mit Bram über die Wölfe reden.
-8. Spiel schließen, wieder beitreten: Ist alles noch da?
+7. Das Wolfsrudel suchen: Der Bau steht auf der Talkarte (**M**, „Den of …“). Erst allein versuchen, dann zusammen. Einer beschäftigt die Wölfe, der andere greift den Leitwolf an und unterbricht sein Heulen. Danach mit Bram über die Wölfe reden. Wer fällt, liegt bis zu 30 Sekunden: Ein Mitspieler hilft mit **E** auf, wer nicht warten will, hält selbst **E** und wacht im Dorf auf.
+8. Fragt zu zweit denselben Bewohner nach Wetter, Tagewerk oder Nachbarn. Bekommt ihr dieselbe Auskunft, und klingt sie trotzdem lebendig?
+9. Spiel schließen, wieder beitreten: Ist alles noch da?
 
 ## Danach bitte kurz aufschreiben
 

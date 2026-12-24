@@ -29,6 +29,8 @@ func _ready() -> void:
 	$HUD.add_child(ChatPanel.new())
 	$HUD.add_child(BarterPanel.new())
 	$HUD/Hint.visible = false  # ersetzt durch Tastenleiste unten rechts
+	# Zuerst der Port: Er gilt auch, wenn er hinter "host" oder "join" steht
+	_net_port = int(ServerArgs.value("port", str(_net_port)))
 	for arg in OS.get_cmdline_user_args():
 		if arg == "host":
 			Net.host(_net_port)
@@ -36,8 +38,6 @@ func _ready() -> void:
 			Net.join(arg.trim_prefix("join="), _net_port)
 		elif arg.begins_with("name="):
 			Net.local_name = arg.trim_prefix("name=")
-		elif arg.begins_with("port="):
-			_net_port = int(arg.trim_prefix("port="))
 		elif arg.begins_with("stats="):
 			_measure_seconds = float(arg.trim_prefix("stats="))
 	if Net.role != Net.Role.CLIENT:

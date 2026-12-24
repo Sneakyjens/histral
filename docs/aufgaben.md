@@ -42,8 +42,8 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, als Nächstes |
 | E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | `main` | fertig: „Jahre des Tals“ gewählt, [Vorlage](berichte/e1-endgame.md), [Winter-Regeln](berichte/e1-winter.md) |
 | K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
-| T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | offen, als Nächstes. Braucht eine neue Windows-Version |
-| W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | eigener Branch | begonnen, wird erst nach Durchsicht zusammengeführt |
+| T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | bereit: Paket gebaut, [Anleitung](freunde-testen.md) |
+| W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | `claude/brave-knuth-8303e7` (lokal) | fertig, wartet auf das Ja des Entwicklers |
 | W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf W-1 |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
@@ -83,7 +83,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 ### T-1 · Spieltest
 
-- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Vorher braucht es eine neue Windows-Version. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
+- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Die Windows-Version dafür ist gebaut. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
 
 ### W-1 und W-2 · Winter-Prototyp
 
