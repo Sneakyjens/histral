@@ -29,7 +29,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 - Für jeden Testlauf ein leeres `APPDATA` setzen, damit der echte Spielstand unberührt bleibt. Neue Kopie einmal mit `godot_console --headless --path . --import` vorbereiten.
 - **Eine Grafikkarte für alle:** Messungen mit dem KI-Modell oder mit Bildrate nur, wenn sonst nichts läuft. Den Entwickler vorher fragen.
 - **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben (7799 `coop_revive_test`). Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Astra `port=7871`.
-- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 7. M7 nimmt bei Bedarf 8.
+- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 7. Die nächste Änderung am Protokoll nimmt 8.
 
 ## Aufgaben
 
@@ -39,9 +39,9 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | `main` | fertig, wartet auf den Eindruck des Entwicklers |
 | R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
 | K-1 | Befunde aus R-1 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
-| R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, nach M7 |
-| E-1 | Endgame: Vorbilder und Vorschlag | Claude | `main` | frei, wartet auf eine Sitzung mit GameGene |
-| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig gemeldet, Claude prüft und führt zusammen |
+| R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, als Nächstes |
+| E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | eigener Branch | begonnen |
+| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
 ### R-1 · Gegenprüfung Wolfsrudel
 

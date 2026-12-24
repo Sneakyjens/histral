@@ -5,6 +5,7 @@ extends RefCounted
 ## erzählte Behauptungen. Ändert die Welt nur über World.
 ## Beim Koop läuft eine Session pro Spieler und NPC beim Host.
 
+const ScopedText := preload("res://scripts/ai/session_text_gen.gd")
 const ALREADY_DONE := "A moment ago this was completed and nothing is owed:"
 const GREETING := "Hello."  # erste Zeile des Spielers, wenn er den NPC anspricht
 
@@ -27,6 +28,19 @@ var _settled_note := ""
 var _total := 0  # Betrag des Handels oder Angebots dieser Nachricht
 var _turn := 0
 var _thread := ""
+var _conversation := 0
+var _intent_busy := false
+var in_reach: Callable
+
+func cancel() -> void:
+	_turn += 1
+	_conversation += 1
+
+func _current(world: WorldState, turn: int) -> bool:
+	return world == World.state and turn == _turn and (in_reach.is_null() or (in_reach.is_valid() and in_reach.call()))
+
+func _listening(world: WorldState, conversation: int) -> bool:
+	return world == World.state and conversation == _conversation
 
 
 func _init(p_profile: NpcProfile, p_player_id: String) -> void:
@@ -42,6 +56,7 @@ func is_hostile() -> bool:
 
 ## Neues Gespräch beginnen (nur mit KI-Gehirn).
 func begin() -> void:
+	cancel()
 	_offer = {}
 	_thread = ""
 	_last_item = ""
@@ -62,6 +77,7 @@ func reply_to(player_text: String) -> Dictionary:
 	var npc_id := profile.id
 	var world := World.state
 	_turn += 1
+	_intent_busy = false
 	var turn := _turn
 	brain.player_name = World.state.player_name(npc_id, player_id)
 	_receipt = ""
@@ -75,8 +91,10 @@ func reply_to(player_text: String) -> Dictionary:
 		_trade_note = _handle_promise(promise)
 	else:
 		var note := await _handle_trade(player_text)
-		if World.state != world or turn != _turn:
+		if not _current(world, turn):
 			return {"say": "", "fallback": true, "goes_on": false, "hostile": false, "discard": true}
+		if _intent_busy:
+			return _busy_reply()
 		_trade_note = note
 		if _settled_turn == _turn:
 			_settled_note = note
@@ -103,9 +121,13 @@ func reply_to(player_text: String) -> Dictionary:
 		# Ganz ans Ende der Anfrage, sonst übergeht das Modell den gebuchten Handel
 		brain.topic = "What just happened (true, never contradict it, never quote it): %s" % _trade_note
 	brain.review = _review.bind(player_text)
-	var reply: Dictionary = await brain.ask(AI.text, player_text)
-	if World.state != world or turn != _turn:
+	var source := ScopedText.new(player_id, _current.bind(world, turn))
+	var reply: Dictionary = await brain.ask(source, player_text)
+	source.free()
+	if reply.get("discard", false) or not _current(world, turn):
 		return {"say": "", "fallback": true, "goes_on": false, "hostile": false, "discard": true}
+	if reply.get("busy", false) and _receipt.is_empty() and _offer.is_empty():
+		return _busy_reply()
 	if reply["fallback"]:
 		reply["say"] = _offline_line(str(reply["say"]), village)
 	if not brain.player_name.is_empty():
@@ -120,6 +142,10 @@ func reply_to(player_text: String) -> Dictionary:
 	# Wer wütend ist, lässt sich nicht lange ausfragen
 	var goes_on := not hostile or _replies < int(World.content.rules["hostile_replies"])
 	return {"say": str(reply["say"]), "fallback": reply["fallback"], "goes_on": goes_on, "hostile": hostile, "receipt": _receipt, "withdrawn": retracting}
+
+
+func _busy_reply() -> Dictionary:
+	return {"say":"Give me a moment. Ask me again shortly.", "fallback":true, "busy":true, "goes_on":true, "hostile":is_hostile()}
 
 
 ## Bei Modellausfall bleibt die erste Geschichte mit festen Sätzen spielbar.
@@ -213,8 +239,11 @@ func listen_for_rumor(player_text: String) -> void:
 	# Fürwörter beziehen sich auf den Stand vor dieser Nachricht, deshalb erst danach merken
 	var people := _people.duplicate()
 	ClaimValidator.note_people(World.content, player_text, profile.id, _people)
-	var claim: Dictionary = await ClaimExtractor.extract(AI.text, World.content, player_text, World.extractor_mode, profile.id, people)
-	if world != World.state:
+	var conversation := _conversation
+	var source := ScopedText.new(player_id, _listening.bind(world, conversation), true)
+	var claim: Dictionary = await ClaimExtractor.extract(source, World.content, player_text, World.extractor_mode, profile.id, people)
+	source.free()
+	if not _listening(world, conversation):
 		return
 	World.play_log.write(profile.id + PlayLog.RUMOR + (str(claim) if not claim.is_empty() else PlayLog.NO_RUMOR))
 	if claim.is_empty():
@@ -240,7 +269,14 @@ func _handle_trade(player_text: String) -> String:
 		wish = TradeParser.inquiry(World.content, player_text)
 		quoting = true
 	if wish.is_empty():
+		var turn := _turn
+		var world := World.state
 		wish = await _read_intent(player_text, previous)
+		if not _current(world, turn):
+			return ""
+		if _intent_busy:
+			_offer = previous
+			return ""
 		if wish.has("accept"):
 			wish = previous
 			quoting = false
@@ -320,9 +356,22 @@ func _propose(wish: Dictionary, item_name: String) -> String:
 	return "Offer the player %d coins in total for their %d x %s. Ask if they agree. Nothing has been sold yet." % [_total, quantity, item_name]
 
 
+## Reine Fragen nach getaner Arbeit brauchen keine zweite Inferenz für Handel.
+## Zusätze wie „for me“, Mengen und offene Angebote bleiben beim Deuter.
+static func _work_question(line: String) -> bool:
+	if not line.strip_edges().ends_with("?"):
+		return false
+	var activity := "(?:have you (?:ever |already |just )?(?:baked|made|grown|gathered|picked|woven|found|caught|cooked|chopped|harvested|carried|milled|collected)|did you (?:bake|make|grow|gather|pick|weave|find|catch|cook|chop|harvest|carry|mill|collect))"
+	var pattern := "^(?:(?:when|where|why|how) )?" + activity + " (?:the |any |some )?([a-z]+)(?: (?:today|yesterday|this morning|last night|this evening|recently))?$"
+	var hit := RegEx.create_from_string(pattern).search(" ".join(TradeParser.words_of(line)))
+	return hit != null and not TradeIntent.mentioned(World.content, hit.get_string(1)).is_empty()
+
+
 ## Coroutine: Was die Satzmuster nicht kennen, deutet das Modell. Die Regeln prüfen den Vorschlag.
 func _read_intent(player_text: String, previous: Dictionary) -> Dictionary:
 	if player_text == GREETING or World.extractor_mode != "llm" or not TradeIntent.worth_asking(World.content, player_text, _last_item):
+		return {}
+	if previous.is_empty() and _work_question(player_text):
 		return {}
 	var goods := PackedStringArray()
 	var bag: Dictionary = TradeRules.wallet(World.state, World.content, player_id)["items"]
@@ -337,7 +386,11 @@ func _read_intent(player_text: String, previous: Dictionary) -> Dictionary:
 		situation += "\nJust before:\n" + _last_lines
 	var turn := _turn
 	var world := World.state
-	var wish: Dictionary = await TradeIntent.read(AI.text, World.content, player_text, profile.display_name, situation, _last_item, previous, bag)
+	var source := ScopedText.new(player_id, _current.bind(world, turn))
+	var wish: Dictionary = await TradeIntent.read(source, World.content, player_text, profile.display_name, situation, _last_item, previous, bag)
+	if _current(world, turn):
+		_intent_busy = source.busy
+	source.free()
 	# Weltwechsel oder neue Nachricht während des Wartens: nichts mehr buchen
 	return wish if turn == _turn and world == World.state else {}
 

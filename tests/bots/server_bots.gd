@@ -147,14 +147,27 @@ func _play() -> void:
 
 ## Wie lange wartet man, wenn mehrere zugleich reden?
 func _talk() -> void:
-	var bots: Array[Bot] = []
+	# M7: Weitere Spieler bleiben im Tal, während nur ein Teil mit Elda spricht.
+	var connected: Array[Bot] = []
+	var setting := OS.get_environment("HISTRAL_TEST_SPEAKERS")
+	var speakers := _count if setting.is_empty() else int(setting)
+	if speakers < 1 or speakers > _count:
+		_check("valid number of speakers", false)
+		return
 	for i in _count:
-		bots.append(await _enter("Bot %d" % i, "bot%d" % i))
+		connected.append(await _enter("Bot %d" % i, "bot%d" % i))
+	if not connected.all(func(b: Bot) -> bool: return b.net.in_valley()):
+		_check("everyone joined before the conversation", false)
+		return
+	var bots := connected.slice(0, speakers)
+	var fallbacks := 0
 	var elda := _elda()
 	for i in bots.size():
 		await _walk(bots[i], elda + Vector3(2.0, 0, i * 0.7 - 1.0))
 		bots[i].net.talk_begin("elda")
-		await _until(func() -> bool: return bots[i].net.replies.size() == 1, 60.0)
+		if not await _until(func() -> bool: return bots[i].net.replies.size() == 1, 60.0):
+			_check("speaker got a greeting", false)
+			return
 	var waits: Array[int] = []
 	for line in ["How is the weather today?", "Have you baked bread this morning?", "What do you think about Bram?"]:
 		await get_tree().create_timer(1.0).timeout
@@ -169,9 +182,15 @@ func _talk() -> void:
 			for bot: Bot in open.keys():
 				if not bot.net.replies.is_empty():
 					waits.append(Time.get_ticks_msec() - start)
+					fallbacks += int(bot.net.replies[0].get("fallback", true))
 					open.erase(bot)
 					print("  %4d ms  fallback=%s  %s" % [waits[-1], bot.net.replies[0].get("fallback"), bot.net.replies[0]["say"]])
 		_check("everyone got an answer", open.is_empty())
+	_check("%d stay connected" % connected.size(), connected.all(func(b: Bot) -> bool:
+		return b.net.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED))
+	_check("all timed replies from the model", fallbacks == 0 and waits.size() == speakers * 3)
+	if waits.is_empty():
+		return
 	waits.sort()
 	print("MEASURED talking=%d median_ms=%d longest_ms=%d" % [bots.size(), waits[waits.size() / 2], waits[-1]])
 

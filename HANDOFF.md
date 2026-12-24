@@ -486,3 +486,11 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Messen:** `pack_test -- runs=120` auf mehr Welten, `-- set=pack.howl_heal=14` probiert Werte aus.
 - **Offen:** Nicht von Menschen gespielt. Ein Biss des Leitwolfs kostet jetzt 22 von 50 Leben, ob sich das fair anfühlt, muss ein Spieltest zeigen. Windows-Version nicht neu gebaut. Astra prüft als R-2 gegen. M7 ist fertig gemeldet und wartet auf das Zusammenführen.
 - **GameGene:** Der Entwickler hat zugestimmt, den Dienst zuerst für die Endgame-Frage zu nutzen (E-1 auf der Tafel).
+
+## 24.12.2026 · M7 zusammengeführt: mehrere KI-Gespräche gleichzeitig (Astra, vom Entwickler freigegeben)
+
+- **Inhalt:** Aufbau, Messwerte und Grenzen in Astras [Bericht](docs/berichte/m7-gespraeche.md). Kurz: Antworten gehen vor Zurufen und Hintergrundarbeit, veraltete Anfragen verfallen, bei Überlast bittet der Bewohner um einen Moment. Netzprotokoll bleibt 7.
+- **Bei der Durchsicht gefunden und behoben:** Zwei wartende Gerüchteprüfungen eines Spielers konnten seine nächste Antwort abweisen. Für Antworten zählen jetzt nur andere Antworten (`service_queue.gd`).
+- **Mit M6-2 verbunden:** Wer während einer Anfrage zu Boden geht, handelt nicht mehr und bekommt keine Antwort (`Net._can_hear`). Beide Prüfungen stehen in `conversation_queue_test` und scheiterten vorher.
+- **Prüfung am gemeinsamen Stand:** Gesamtlauf 49 von 49, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler, alles mit nachgestelltem Modell.
+- **Offen:** Am gemeinsamen Stand nicht mit dem echten Modell gemessen, die Zeiten stammen aus Astras Branch. Spracherkennung und Stimmen liefen dabei nicht mit. Laut Astra widersprach sich derselbe Bewohner gegenüber mehreren Spielern beim Backen. Windows-Version nicht neu gebaut.
