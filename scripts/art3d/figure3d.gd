@@ -47,6 +47,7 @@ var armed := false  # Schwert in der rechten Hand (vor add_child setzen)
 var _talking := false
 var _turning := false
 var _airborne := false
+var _posture := ""  # "", "down" (liegt) oder "help" (kniet bei jemandem)
 var _gait := "Walk"
 var _step_half := 0
 var _feet: SkeletonModifier3D
@@ -132,7 +133,7 @@ func look_aside(angle: float) -> void:
 
 ## Sprungpose in der Luft. Beim Landen im Stand federt die Figur kurz nach.
 func set_airborne(airborne: bool) -> void:
-	if _animations == null or airborne == _airborne:
+	if _animations == null or airborne == _airborne or not _posture.is_empty():
 		return
 	_airborne = airborne
 	if airborne:
@@ -145,6 +146,32 @@ func set_airborne(airborne: bool) -> void:
 			stepped.emit()
 		else:
 			play_once("Jump_Land", 1.6)
+
+
+## Liegen ("down"), beim Aufhelfen knien ("help") oder wieder stehen ("").
+func set_posture(posture: String) -> void:
+	if _animations == null or posture == _posture:
+		return
+	var before := _posture
+	_posture = posture
+	_animations.speed_scale = 1.0
+	_airborne = false
+	_busy = true
+	match posture:
+		"down":
+			_animations.get_animation("Death01").loop_mode = Animation.LOOP_NONE
+			_animations.play("Death01", 0.12, 1.4)
+		"help":
+			_animations.get_animation("Fixing_Kneeling").loop_mode = Animation.LOOP_LINEAR
+			_animations.play("Fixing_Kneeling", 0.25)
+		_:
+			if before == "down":
+				# Rückwärts wieder aufstehen, in 0,7 s. Ab 1,1 s liegt die Figur nur noch still.
+				_animations.play("Death01", 0.1, -1.5, true)
+				_animations.seek(1.1)
+			else:
+				_busy = false
+				_animations.play(_rest_animation(), 0.25)
 
 
 func is_busy() -> bool:
@@ -172,7 +199,7 @@ func _rest_animation() -> String:
 
 ## Einmal-Animation (Angriff, Treffer, Rolle); danach zurück zu Laufen/Stehen.
 func play_once(animation_name: String, speed := 1.0) -> void:
-	if _animations == null or not _animations.has_animation(animation_name):
+	if _animations == null or not _posture.is_empty() or not _animations.has_animation(animation_name):
 		return
 	_busy = true
 	_animations.speed_scale = 1.0
@@ -193,6 +220,8 @@ func play_roll() -> void:
 
 
 func _on_animation_finished(_name: StringName) -> void:
+	if not _posture.is_empty():
+		return  # letzte Haltung bleibt stehen
 	_busy = false
 	if _animations != null:
 		_animations.play(_rest_animation(), 0.15)
@@ -452,7 +481,7 @@ func set_expression(mood: String) -> void:
 
 func _process(delta: float) -> void:
 	if _feet != null:
-		_feet.active_goal = 0.0 if _airborne or (_busy and _animations.current_animation in ["Roll", "Death01"]) else 1.0
+		_feet.active_goal = 0.0 if _airborne or _posture == "down" or (_busy and _animations.current_animation in ["Roll", "Death01"]) else 1.0
 	if _animations != null and _moving and not _busy and not _airborne and _animations.current_animation in GAITS:
 		# Die Füße setzen bei etwa 0,15 und 0,65 des Zyklus auf
 		var half := int(floorf((_animations.current_animation_position / _animations.current_animation_length - 0.15) * 2.0))

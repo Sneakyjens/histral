@@ -18,6 +18,7 @@ const ROLL_TIME := 0.42
 const ROLL_COOLDOWN_MSEC := 1100  # wie combat.json (roll_cooldown)
 
 var indoors := false
+var down := false  # am Boden: keine Bewegung, nur umsehen (setzt der Kampf)
 var _yaw := 0.0
 var _pitch := -0.22
 var _distance := 4.65
@@ -93,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var window := get_tree().get_first_node_in_group("blocks_pause") as Control
 	if AI.preview or (window and window.visible):
 		return
-	if event.is_action_pressed("jump") and not event.is_echo() and not _interface_open():
+	if event.is_action_pressed("jump") and not event.is_echo() and not down and not _interface_open():
 		_jump_wanted = JUMP_GRACE
 		return
 	var motion := event as InputEventMouseMotion
@@ -133,7 +134,8 @@ func _physics_process(delta: float) -> void:
 	# Im Gespräch bleibt die Figur stehen
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	_frame_conversation(box, delta)
-	if _interface_open():
+	if down or _interface_open():
+		_roll_left = 0.0 if down else _roll_left
 		_figure.set_moving(false)
 		_jump_wanted = 0.0
 		# Wer mitten im Sprung ein Gespräch oder Fenster öffnet, landet trotzdem.
@@ -247,7 +249,7 @@ func figure() -> Figure3D:
 
 ## Ausweichrolle in Laufrichtung (ohne Eingabe: Blickrichtung). Gibt false zurück, solange sie wartet.
 func try_roll() -> bool:
-	if _roll_left > 0.0 or _jumped or Time.get_ticks_msec() < _roll_ready_msec:
+	if down or _roll_left > 0.0 or _jumped or Time.get_ticks_msec() < _roll_ready_msec:
 		return false
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)

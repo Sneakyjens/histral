@@ -29,6 +29,11 @@ var _attack_ready_msec := 0
 var _flash := ColorRect.new()  # roter Treffer-Schleier
 var _sounds := {}  # Name -> AudioStreamWAV
 var _speakers: Array[AudioStreamPlayer] = []
+var _fallen := {}  # Kennung -> {"id", "pos", "left", "by", "done"}, wer gerade am Boden liegt
+var _helping := false  # E gehalten, um jemandem aufzuhelfen
+var _giving_up := 0.0  # so lange ist E am Boden schon gehalten
+var _prompt := RevivePrompt.new()
+const GIVE_UP_SECONDS := 1.2
 
 
 func _ready() -> void:
@@ -76,6 +81,7 @@ func _setup_hud() -> void:
 	_flash.color = Color(0.8, 0.05, 0.05, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_flash)
+	layer.add_child(_prompt)
 	_refresh_hud()
 
 
@@ -114,8 +120,155 @@ func _in_dialogue() -> bool:
 	return box != null and box.is_open
 
 
+## E gehört zuerst dem Gefallenen neben mir, dann erst Dingen und Bewohnern
+func _input(event: InputEvent) -> void:
+	if _local_player() == null or not event.is_action_pressed("interact") or _hands_full():
+		return
+	if lies(Net.local_player_id()):
+		get_viewport().set_input_as_handled()
+	elif not _fallen_in_reach().is_empty():
+		get_viewport().set_input_as_handled()
+		if not event.is_echo():
+			help_local(true)
+
+
+func _hands_full() -> bool:
+	var player := _local_player()
+	return player == null or player.has_method("_interface_open") and player._interface_open()
+
+
+func lies(player_id: String) -> bool:
+	return _fallen.has(player_id)
+
+
+## Der nächste Gefallene, dem ich aufhelfen könnte; leer = keiner
+func _fallen_in_reach() -> Dictionary:
+	var player := _local_player()
+	var best := {}
+	if player == null or lies(Net.local_player_id()):
+		return best
+	var reach := float(_config["revive"]["reach"])
+	for entry: Dictionary in _fallen.values():
+		var distance := CombatSim._ground_distance(entry["pos"], player.global_position)
+		if distance <= reach:
+			reach = distance
+			best = entry
+	return best
+
+
+## Aufhelfen beginnen oder loslassen. Nur ein Wunsch, der Host prüft.
+func help_local(active: bool) -> void:
+	_helping = active
+	if Net.role == Net.Role.CLIENT:
+		_rpc_help.rpc_id(1, active)
+	elif sim != null:
+		_help(Net.local_player_id(), active)
+
+
+func _help(who: String, active: bool) -> void:
+	if active:
+		sim.start_help(who)
+	else:
+		sim.stop_help(who)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_help(active: bool) -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	if Net.role == Net.Role.HOST and sim != null and Net.players.has(peer_id):
+		_help(Net.player_id_of(peer_id), active)
+
+
+## Nicht auf Hilfe warten, sondern gleich im Dorf aufwachen
+func give_up_local() -> void:
+	if Net.role == Net.Role.CLIENT:
+		_rpc_give_up.rpc_id(1)
+	elif sim != null:
+		sim.give_up(Net.local_player_id())
+
+
+@rpc("any_peer", "reliable")
+func _rpc_give_up() -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	if Net.role == Net.Role.HOST and sim != null and Net.players.has(peer_id):
+		sim.give_up(Net.player_id_of(peer_id))
+
+
+func _process(delta: float) -> void:
+	if _local_player() == null:
+		return  # eigener Server: niemand drückt hier Tasten
+	var holding := Input.is_action_pressed("interact") and not _hands_full()
+	if _helping and (not holding or _walks_off()):
+		help_local(false)
+	if lies(Net.local_player_id()) and holding:
+		var before := _giving_up
+		_giving_up += delta
+		if before < GIVE_UP_SECONDS and _giving_up >= GIVE_UP_SECONDS:
+			give_up_local()
+	else:
+		_giving_up = 0.0
+	if _prompt.is_inside_tree():
+		_refresh_prompt()
+
+
+## Wer schon kniet und wieder losläuft, lässt los. Wer im Lauf E drückt, hat kurz Zeit zum Anhalten.
+func _walks_off() -> bool:
+	var friend := _fallen_in_reach()
+	return friend.get("by", "") == Net.local_player_id() and float(friend["done"]) > 0.12 and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1
+
+
+func _refresh_prompt() -> void:
+	var me := Net.local_player_id()
+	var mine: Dictionary = _fallen.get(me, {})
+	if not mine.is_empty():
+		if str(mine["by"]).is_empty():
+			_prompt.tell("You are down. A friend can help you up.", "Hold E to wake up in the village now.   %d s" % ceili(mine["left"]), _giving_up / GIVE_UP_SECONDS)
+		else:
+			_prompt.tell("%s is helping you up." % _name_of(mine["by"]), "Hold still.", mine["done"])
+		return
+	var friend := _fallen_in_reach()
+	if friend.is_empty() or _hands_full():
+		_prompt.clear()
+	elif friend["by"] == me:
+		_prompt.tell("Helping %s up" % _name_of(friend["id"]), "Keep holding E. A bite breaks it off.", friend["done"])
+	else:
+		var herbs := TradeRules.count(World.state, World.content, me, "herbs") > 0
+		_prompt.tell("Hold E to help %s up" % _name_of(friend["id"]), "Uses a bundle of herbs for more health." if herbs else "Herbs would give more health.", 0.0)
+
+
+func _name_of(player_id: String) -> String:
+	return str(Net.players.get(Net.peer_of(player_id), {}).get("name", "Your friend"))
+
+
+## Host und Client: wer liegt, wer kniet daneben
+func _show_fallen(list: Array) -> void:
+	var before := _fallen
+	_fallen = {}
+	var helpers := {}
+	for entry: Dictionary in list:
+		_fallen[entry["id"]] = entry
+		if not str(entry["by"]).is_empty():
+			helpers[entry["by"]] = true
+	var me := Net.local_player_id()
+	var player := _local_player()
+	if player != null and "down" in player:
+		player.down = lies(me)
+	if lies(me) and not before.has(me):
+		_helping = false
+	var people := {me: true}
+	for info: Dictionary in Net.players.values():
+		people[info["id"]] = true
+	var sync := get_parent().get_node_or_null("PlayerSync") as PlayerSync
+	for id: String in people:
+		var figure := _figure_of(id)
+		if figure != null:
+			figure.set_posture("down" if lies(id) else ("help" if helpers.has(id) else ""))
+		if sync != null and id != me:
+			sync.show_fallen(id, "down   %d s" % ceili(_fallen[id]["left"]) if lies(id) else "")
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if AI.preview:
+	if AI.preview or lies(Net.local_player_id()):
 		return
 	var journal := get_tree().get_first_node_in_group("blocks_pause") as Control
 	var pause := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
@@ -160,7 +313,7 @@ func eat_local() -> void:
 
 ## Angriff des lokalen Spielers
 func attack_local() -> void:
-	if Time.get_ticks_msec() < _attack_ready_msec:
+	if Time.get_ticks_msec() < _attack_ready_msec or lies(Net.local_player_id()):
 		return
 	_attack_ready_msec = Time.get_ticks_msec() + int(float(_config["player"]["cooldown"]) * 1000.0)
 	var player := _local_player()
@@ -218,6 +371,10 @@ func _physics_process(delta: float) -> void:
 		bridge = WolfBridge.new(sim, World.state)
 		World.item_used.connect(sim.heal)
 		World.can_heal = _can_heal
+		World.is_down = func(who: String) -> bool: return sim.is_down(who)
+		sim.player_downed.connect(_on_downed)
+		sim.player_revived.connect(_on_revived)
+		sim.help_broken.connect(_on_help_broken)
 		World.find_patient = func(who: String) -> String: return sim.patient_for(who, TEND_RANGE)
 		World.tended.connect(_on_tended)
 		sim.enemy_died.connect(_on_enemy_died)
@@ -240,6 +397,8 @@ func _physics_process(delta: float) -> void:
 			bridge.rebind(World.state)
 		bridge.update()
 	_apply_respawn()
+	_hold_fallen()
+	_show_fallen(sim.fallen_snapshot())
 	_show_enemies(sim.enemy_snapshot())
 	_max_hp = sim.max_hp_of(Net.local_player_id())
 	_set_my_hp(sim.hp_of(Net.local_player_id()))
@@ -251,16 +410,28 @@ func _physics_process(delta: float) -> void:
 			_send_combat()
 
 
+## Wer liegt, bleibt für alle dort liegen, was sein Rechner auch meldet
+func _hold_fallen() -> void:
+	var sync := get_parent().get_node_or_null("PlayerSync") as PlayerSync
+	if sync == null:
+		return
+	sync.held.clear()
+	for entry in sim.fallen_snapshot():
+		sync.held[_peer_of(entry["id"])] = entry["pos"]
+
+
 ## Jeder bekommt nur die Gegner in Sichtweite und das eigene Leben.
 func _send_combat() -> void:
 	var enemies := sim.enemy_snapshot()
+	var fallen := sim.fallen_snapshot()
 	for peer_id in Net.guests():
 		var id := Net.player_id_of(peer_id)
 		if not sim.players.has(id):
 			continue
 		var here: Vector3 = sim.players[id]["pos"]
 		var near := enemies.filter(func(e: Dictionary) -> bool: return e.get("gone", false) or here.distance_squared_to(e["pos"]) < ENEMY_RANGE * ENEMY_RANGE)
-		_rpc_state.rpc_id(peer_id, near, sim.hp_of(id), sim.max_hp_of(id))
+		var lying := fallen.filter(func(e: Dictionary) -> bool: return here.distance_squared_to(e["pos"]) < ENEMY_RANGE * ENEMY_RANGE)
+		_rpc_state.rpc_id(peer_id, near, sim.hp_of(id), sim.max_hp_of(id), lying)
 
 
 func _feed_positions() -> void:
@@ -295,6 +466,7 @@ func _apply_respawn() -> void:
 		if not sim.players[id].get("respawned", false):
 			continue
 		sim.players[id]["respawned"] = false
+		sim.players[id]["pos"] = CombatSim._v(_config["player"]["respawn"])  # wer aufgibt, hat dazwischen noch den alten Ort gemeldet
 		if id == Net.local_player_id():
 			var player := _local_player()
 			if player != null:
@@ -319,7 +491,8 @@ func _rpc_teleport(pos: Vector3) -> void:
 
 
 @rpc("authority", "unreliable")
-func _rpc_state(enemies: Array, hp: int, max_hp: int) -> void:
+func _rpc_state(enemies: Array, hp: int, max_hp: int, lying: Array) -> void:
+	_show_fallen(lying)
 	var listed := {}
 	for entry: Dictionary in enemies:
 		listed[entry["id"]] = true
@@ -415,6 +588,25 @@ func _on_player_died(player_id: String) -> void:
 	World.play_log.write("player_died %s" % player_id)
 
 
+func _on_downed(player_id: String) -> void:
+	World.play_log.write("player_downed %s" % player_id)
+	for id: String in sim.players:
+		if id != player_id and CombatSim._ground_distance(sim.players[id]["pos"], sim.players[player_id]["pos"]) <= float(_config["revive"]["near"]):
+			_notify(id, "%s is down. Stand close and hold E to help." % _name_of(player_id))
+
+
+func _on_revived(helper: String, patient: String) -> void:
+	var health := sim.hp_of(patient)
+	health += World.note_revive(helper, patient, health)
+	sim.players[patient]["hp"] = mini(sim.max_hp_of(patient), health)
+	_notify(helper, "%s is back on their feet." % _name_of(patient))
+	_notify(patient, "%s helped you up." % _name_of(helper))
+
+
+func _on_help_broken(helper: String, patient: String) -> void:
+	_notify(helper, "You lose hold of %s. Try again." % _name_of(patient))
+
+
 func _notify(player_id: String, text: String) -> void:
 	if player_id == Net.local_player_id():
 		_say(text, Color(1, 0.9, 0.5))
@@ -427,7 +619,7 @@ func _notify(player_id: String, text: String) -> void:
 func _on_peer_left(peer_id: int) -> void:
 	var id := Net.player_id_of(peer_id)
 	if sim != null and sim.players.has(id):
-		_record(id)
+		_record(id)  # wer liegend geht, kommt im Dorf zurück
 		sim.remove_player(id)
 
 
@@ -565,7 +757,11 @@ func _record_local(delta: float) -> void:
 
 func _record(id: String) -> void:
 	var pos: Vector3 = sim.players[id]["pos"]
-	World.state.players[id] = {"hp": sim.hp_of(id), "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
+	var hp := sim.hp_of(id)
+	if sim.is_down(id):  # Trennen oder Absturz: weiter geht es im Dorf, nicht hilflos zwischen den Wölfen
+		pos = CombatSim._v(_config["player"]["respawn"])
+		hp = sim.max_hp_of(id)
+	World.state.players[id] = {"hp": hp, "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)]}
 
 
 ## Ausrüstung und Können zusammen
@@ -573,6 +769,8 @@ func _equip(id: String) -> void:
 	var s := World.state
 	var c := World.content
 	sim.set_gear(id, TradeRules.bonus(s, c, id, "damage") + Skills.effect(s, c, id, "fighting", "damage"), TradeRules.bonus(s, c, id, "max_hp") + Skills.effect(s, c, id, "fighting", "max_hp"))
+	sim.players[id]["help_health"] = Skills.effect(s, c, id, "healing", "revive")
+	sim.players[id]["help_percent"] = Skills.effect(s, c, id, "healing", "revive_percent")
 	sim.players[id]["notice"] = Skills.effect(s, c, id, "exploring", "notice_percent") / 100.0
 
 
@@ -595,7 +793,7 @@ func tend_local() -> void:
 
 
 func _can_heal(who: String) -> bool:
-	return sim != null and sim.hp_of(who) < sim.max_hp_of(who)
+	return sim != null and not sim.is_down(who) and sim.hp_of(who) < sim.max_hp_of(who)
 
 
 func _on_game_reset() -> void:
@@ -604,6 +802,8 @@ func _on_game_reset() -> void:
 	_restored = true
 	var me := Net.local_player_id()
 	if sim != null:
+		for id: String in sim.players:
+			sim.give_up(id)
 		sim.remove_player(me)
 	var player := _local_player()
 	if player != null:

@@ -25,8 +25,9 @@ func _sim(wolves := 4) -> CombatSim:
 
 
 ## Einfacher Kämpfer: läuft zum Ziel, schlägt, weicht sechs von zehn Bissen aus und zögert
-## zwischen den Schlägen bis zu 0,25 s. Fester Zufall je Lauf, damit das Ergebnis wiederholbar ist.
-func _fight(sim: CombatSim, roles: Array, gear := [0, 0], seconds := 90.0, run := 0) -> Dictionary:
+## zwischen den Schlägen bis zu 0,25 s. helps: "" = Gefallene wachen gleich im Dorf auf, "calm" = die anderen
+## helfen auf, wenn kein Wolf nah ist, "always" = sofort, auch mitten im Kampf. Fester Zufall je Lauf, damit das Ergebnis wiederholbar ist.
+func _fight(sim: CombatSim, roles: Array, gear := [0, 0], seconds := 90.0, run := 0, helps := "") -> Dictionary:
 	var left := [0]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 100 + run
@@ -40,18 +41,47 @@ func _fight(sim: CombatSim, roles: Array, gear := [0, 0], seconds := 90.0, run :
 	var broken := [false]
 	sim.pack_broken.connect(func(_p: int, _l: int, _h: Array) -> void: broken[0] = true)
 	sim.player_died.connect(func(who: String) -> void: fallen[who] = true)
+	var raised := [0, 0]
+	sim.player_revived.connect(func(_by: String, _who: String) -> void: raised[0] += 1)
+	sim.help_broken.connect(func(_by: String, _who: String) -> void: raised[1] += 1)
+	if helps.is_empty():
+		sim.player_downed.connect(sim.give_up)
 	var t := 0.0
-	while t < seconds and not broken[0] and fallen.size() < bots.size():
+	var lies := func(bot: Dictionary) -> bool: return sim.is_down(bot["id"])
+	while t < seconds and (not broken[0] or bots.any(lies)) and fallen.size() < bots.size():
 		t += STEP
 		for bot: Dictionary in bots:
 			if fallen.has(bot["id"]):
 				sim.remove_player(bot["id"])
 				continue
+			if not helps.is_empty() and _rescue(sim, bot, helps):
+				continue
 			_move(sim, bot)
 		sim.step(STEP)
 	for bot: Dictionary in bots:
 		left[0] += sim.hp_of(bot["id"]) if not fallen.has(bot["id"]) else 0
-	return {"left": left[0], "won": broken[0], "fallen": fallen.size(), "time": t}
+	return {"left": left[0], "won": broken[0], "fallen": fallen.size(), "time": t, "raised": raised[0], "broken": raised[1]}
+
+
+## Zum Gefallenen gehen und aufhelfen. false = lieber weiterkämpfen
+func _rescue(sim: CombatSim, bot: Dictionary, helps: String) -> bool:
+	if sim.is_down(bot["id"]):
+		return true
+	var me: Vector3 = bot["pos"]
+	var friends := sim.fallen_snapshot()
+	if friends.is_empty():
+		return false
+	var near := sim.enemies.any(func(e: Dictionary) -> bool: return sim._alive(e) and CombatSim._ground_distance(e["pos"], me) < 4.5)
+	if near and helps == "calm":
+		return false
+	var way: Vector3 = friends[0]["pos"] - me
+	way.y = 0.0
+	if way.length() > 1.5:
+		bot["pos"] = me + way.normalized() * 3.7 * STEP
+		sim.set_player(bot["id"], bot["pos"], atan2(-way.x, -way.z))
+	elif not sim.players[bot["id"]].has("helps"):
+		sim.start_help(bot["id"])
+	return true
 
 
 func _move(sim: CombatSim, bot: Dictionary) -> void:
@@ -194,7 +224,8 @@ func _world_side() -> void:
 	var sim := CombatSim.new(config)
 	var bridge := WolfBridge.new(sim, s)
 	sim.enemy_died.connect(bridge.on_enemy_died.unbind(2))
-	sim.pack_broken.connect(func(id: int, enemy: int, who: Array) -> void: Fauna.pack_broken(s, c, id, sim.enemies[enemy]["name"], who))
+	var enemies := sim.enemies  # nicht sim selbst: sonst hält es sich am Leben
+	sim.pack_broken.connect(func(id: int, enemy: int, who: Array) -> void: Fauna.pack_broken(s, c, id, enemies[enemy]["name"], who))
 	sim.set_player("p1", Vector3(int(pack["dx"]) / 10.0, 0, int(pack["dz"]) / 10.0 + 25.0), 0.0)
 	bridge.update()
 	var leaders := sim.enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "leader")
@@ -253,6 +284,25 @@ func _balance() -> void:
 			seconds += float(result["time"])
 		wins.append(won)
 		print("MEASURED %-28s wins %d of 30, fallen %d, health left %d, %.0f s" % [row[0], won, fallen, left / RUNS, seconds / RUNS])
+	# Lohnt sich Aufhelfen, und wird das Rudel dadurch zu leicht?
+	var rescue := {}
+	for row: Array in [["two, fresh, pack of 4", ["hunter", "guard"], 4], ["two, fresh, pack of 6", ["hunter", "guard"], 6]]:
+		for helps: String in ["", "calm", "always"]:
+			var sum := {"won": 0, "fallen": 0, "raised": 0, "broken": 0, "left": 0}
+			var whole := 0
+			for run in RUNS:
+				var result := _fight(_sim(row[2]), row[1], [0, 0], 90.0, run, helps)
+				for key: String in sum:
+					sum[key] += int(result[key])
+				whole += int(result["won"] and result["fallen"] == 0)
+			rescue["%s/%s" % [row[0], helps]] = [sum["won"], whole]
+			print("MEASURED %-24s help %-7s wins %d of 30, all still there %d, sent home %d, raised %d, broken off %d, health left %d" % [row[0], helps if helps != "" else "none", sum["won"], whole, sum["fallen"], sum["raised"], sum["broken"], sum["left"] / RUNS])
+	for name_: String in ["two, fresh, pack of 4", "two, fresh, pack of 6"]:
+		var none: Array = rescue[name_ + "/"]
+		var calm: Array = rescue[name_ + "/calm"]
+		_check("%s: helping brings more of them through (%d to %d)" % [name_, none[1], calm[1]], calm[1] >= none[1] + 4)
+		_check("%s: but does not win the fight for them (%d to %d)" % [name_, none[0], calm[0]], calm[0] <= none[0] + 3)
+		_check("%s: kneeling among the wolves is a bad idea" % name_, rescue[name_ + "/always"][1] < calm[1])
 	_check("alone and fresh, hardly anybody breaks a pack", wins[0] <= 3 and wins[1] <= 3)
 	_check("two who prepared can do it", wins[4] >= 21)
 	_check("three fresh ones as well", wins[5] >= 21)

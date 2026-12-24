@@ -78,6 +78,7 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 - **Handel:** „I would like to buy two loaves of bread“ / „Can I sell fish?“ im Gespräch. Waren: Brot (Elda), Fisch (Bram), Wolle (Mira). Münzen und Gegenstände unten links.
 - **Kampf:** Wölfe außerhalb des Dorfes (Mitte ist sicher). Drei Treffer töten einen Wolf (3 Münzen), bei 0 Leben wachst du im Dorf auf. **R** = Ausweichrolle (kurz unverwundbar), **Leertaste** = springen (auch über Zäune), **Umschalt halten** = rennen, **F**/Linksklick = Angriff, **Q** = essen (Brot/Fisch heilen), in der Dorfmitte erholt sich das Leben langsam.
 - **Wolfsrudel:** Der Bau steht auf der Talkarte (M, „Den of …“). Sieht dich ein Wolf, kommen alle. Der Leitwolf bleibt hinten und heult: Das heilt und stachelt die anderen an, ein Treffer bricht es ab. Einer hält die Wölfe beschäftigt, der andere geht zum Leitwolf. Fällt er, flieht das Rudel und zieht weg, der Hof hat Ruhe und Bram dankt allen, die mitgekämpft haben.
+- **Aufhelfen:** Ist ein Mitspieler im Umkreis von 40 m noch auf den Beinen, gehst du bei 0 Leben zu Boden statt ins Dorf. Die Wölfe lassen dich dann in Ruhe. Der andere stellt sich daneben und hält **E** drei Sekunden. Ein Biss, Weglaufen oder Zuschlagen bricht ab. Kräuter im Beutel geben mehr Leben. Nach 30 Sekunden, oder wenn du selbst E hältst, wachst du wie bisher im Dorf auf.
 
 ## Fehler melden
 - Bei der Vorschau mit `override.cfg` liegen beide Ordner stattdessen unter `%APPDATA%\Histral Preview\`.
