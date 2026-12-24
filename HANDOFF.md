@@ -446,3 +446,9 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Fehler gefunden und behoben:** Ein Nachfolger des Leitwolfs behielt 30 statt 100 Leben, und stieg er vor den Augen der Spieler auf, blieb das Rudel ohne Führung. `WolfBridge` rechnet das Leben jetzt anteilig um und vergibt das Amt nach der Flucht. Die Flucht greift auch, wenn der Leitwolf vor dem ersten Rechenschritt fällt. Prüfungen dafür in `pack_test`.
 - **Prüfung:** Gesamtlauf 45 von 46, danach nur den Aufbau von `pack_test` berichtigt, dieser einzeln ohne Fehler. `coop_pack_test` ohne Fehler. Am Paket: Servertest mit 16 Bots samt Absturz und Rückkehr, zwei Fenster auf einem PC mit einer Kopie des bisherigen Spielstands, je 60 Bilder pro Sekunde. Bild vom Bau aus einer EXE, die bis auf die letzte Korrektur an der Flucht gleich ist.
 - **Offen:** Zwei verschiedene PCs, Tailscale, Gespräche, Mikrofon und Stimmen aus dem Paket nicht geprüft.
+
+## 24.12.2026 · Aufgabentafel und Zusammenarbeit mit Astra (Entscheidung des Entwicklers)
+
+- Claude leitet und führt auf `main` zusammen. Astra bekommt eigene Blöcke und prüft gegen. Es gilt die [Aufgabentafel](docs/aufgaben.md). Einzelberichte liegen künftig in `docs/berichte/`.
+- Zugeteilt: Astra R-1 (Gegenprüfung Wolfsrudel), danach M7 (mehrere KI-Gespräche gleichzeitig). M6-2 (Gefallenen aufhelfen) läuft in einer eigenen Claude-Sitzung.
+- [Review der Oberfläche](docs/ui-review.md) mit Vorschlag für eine Designlinie. Noch nichts umgebaut, wartet auf den Entwickler.

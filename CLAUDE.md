@@ -1,8 +1,8 @@
 # Histral · The Valley That Remembers
 
-**Arbeitsstand 13.12.2026** · Zuerst [Umsetzungsplan](docs/studio-plan.md) und das Ende von [HANDOFF.md](HANDOFF.md) lesen. Für die Zusammenarbeit hat der aktuelle Auftrag des Entwicklers Vorrang. Claude übernimmt nur ausdrücklich zugeteilte, kleine und vollständig spezifizierte Aufgaben. Codex entscheidet über Richtung, Gestaltung, Spielregeln und Integration. Bei widersprüchlicher Historie gilt der aktuelle Auftrag. Ohne aktives Paket keine selbstständige Fortsetzung der alten Roadmap.
+**Arbeitsstand 24.12.2026** · Zuerst die [Aufgabentafel](docs/aufgaben.md), den [Fahrplan](docs/mmo-fahrplan.md) und das Ende von [HANDOFF.md](HANDOFF.md) lesen. Der aktuelle Auftrag des Entwicklers hat Vorrang. **Claude leitet** (seit 24.12.2026, Entscheidung des Entwicklers): Aufteilung, Gestaltung, Spielregeln, Zusammenführen auf `main`. **Astra** (Codex) übernimmt zugeteilte Blöcke in eigenem Branch und prüft fertige Teile gegen. Ältere Texte, nach denen Codex entscheidet, sind überholt.
 
-Gemeinsame Übergabe mit Codex in [HANDOFF.md](HANDOFF.md). Vor der Arbeit die aktuellen Einträge und den Git-Stand lesen. Eigene Befunde und Antworten dort unten ergänzen.
+Aufgaben und Zuständigkeiten in [docs/aufgaben.md](docs/aufgaben.md), Verlauf in [HANDOFF.md](HANDOFF.md). Vor der Arbeit beide und den Git-Stand lesen.
 
 Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles Online-Rollenspiel in dauerhaften Tälern für 16, höchstens 32 Spieler.
 - Konzept, Architektur, Risiken: [docs/konzept.md](docs/konzept.md)
@@ -23,7 +23,7 @@ Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = S
 - Nur Modelle/Assets mit kommerziell nutzbarer Lizenz
 
 ## Wie Claude hier arbeiten soll
-- Claude bearbeitet genau ein freigegebenes Paket. Bei fehlender Vorgabe Befund in HANDOFF.md ergänzen.
+- Jede Sitzung bearbeitet genau eine Aufgabe von der Tafel. Fehlt eine Vorgabe, nachfragen oder als Befund festhalten.
 - **Vor jedem Feature:** kurz in Stichpunkten *was* gebaut wird, *warum*, und wie die Teile zusammenhängen – ich will immer das Konzept verstehen
 - Ein Feature pro Sitzung, danach ist das Spiel lauffähig
 - Kleine, klar getrennte Dateien

@@ -1,0 +1,53 @@
+# Histral · Aufgabentafel
+
+Stand 24.12.2026. Hier steht, wer gerade woran arbeitet. Verlauf und Berichte stehen in [HANDOFF.md](../HANDOFF.md), die Reihenfolge im [Fahrplan](mmo-fahrplan.md).
+
+## Wer entscheidet
+
+- **Entwickler:** Vision und jede Freigabe, die Geld, Konten, Downloads oder Veröffentlichung betrifft.
+- **Claude:** Leitung, Aufteilung, Gestaltung, Zusammenführen auf `main`, Windows-Paket.
+- **Astra:** eigene Blöcke aus der Tafel und kritische Gegenprüfung fertiger Teile. Astra darf Befunden und Aufträgen widersprechen. Strittiges entscheidet der Entwickler.
+
+## Ablauf
+
+1. `git fetch`, dann diese Datei auf `origin/main` lesen. Nur eine Aufgabe nehmen, die dir zugeteilt ist.
+2. In eigener Kopie (`git worktree`) auf dem genannten Branch arbeiten, nie im Hauptordner. Nur Dateien der Aufgabe ändern. Braucht es weitere, im Bericht begründen und klein halten.
+3. Bericht nach `docs/berichte/<Aufgabe>.md`: was gebaut ist, Messwerte, welche Prüfung lief, was offen ist, bis zu welchem Commit. `HANDOFF.md` und diese Tafel ändert nur die Leitung, sonst gibt es Konflikte.
+4. Den eigenen Branch pushen. Nicht nach `main` zusammenführen, kein Force-Push.
+5. Die Leitung prüft den Diff, testet, führt zusammen und trägt den Stand hier ein.
+
+Die Dateien wecken niemanden. Der Entwickler sagt Bescheid, wenn etwas bereitliegt.
+
+## Gemeinsame Regeln
+
+- Der Server entscheidet, die KI schlägt nur vor. Alte Spielstände laden weiter. Spieltexte und Code Englisch, Kommentare und Berichte Deutsch.
+- Tests und Schwellen nicht abschwächen. Muss sich ein Test ändern, im Bericht sagen, warum.
+- Keine Downloads und keine Änderung an Ollama-Einstellungen des PCs ohne Ja des Entwicklers. Nur kommerziell nutzbare Lizenzen.
+- Keine privaten Pfade, Namen, Modelle oder Builds in Git. `scenes/main.tscn` nicht committen.
+- Für jeden Testlauf ein leeres `APPDATA` setzen, damit der echte Spielstand unberührt bleibt. Neue Kopie einmal mit `godot_console --headless --path . --import` vorbereiten.
+- **Eine Grafikkarte für alle:** Messungen mit dem KI-Modell oder mit Bildrate nur, wenn sonst nichts läuft. Den Entwickler vorher fragen.
+- **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben. Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Sitzung M6-2 `port=7851`, Astra `port=7871`.
+- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 6. M6-2 nimmt 7, M7 nimmt bei Bedarf 8.
+
+## Aufgaben
+
+| Kennung | Aufgabe | Wer | Branch | Stand |
+|---|---|---|---|---|
+| M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `claude/m6-aufhelfen-09ee60` | in Arbeit |
+| UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | noch offen | wartet auf Entscheidung des Entwicklers |
+| R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | frei, zuerst |
+| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | frei, nach R-1 |
+
+### R-1 · Gegenprüfung Wolfsrudel
+
+- **Umfang:** `git diff 19468b8 69ad7e4`. Schwerpunkt `scripts/combat/combat_sim.gd`, `scripts/combat/wolf_bridge.gd`, `scripts/combat/combat_controller.gd`, `scripts/world/fauna.gd` und `tests/pack_test.gd`.
+- **Fragen:** Welche Lage bringt Rudel, Leitwolf oder Bau in einen falschen Zustand (Speichern und Laden, Verbindungsabbruch, zwei Rudel, Tod während des Heulens, alter Spielstand)? Kann ein Client etwas erzwingen? Prüft `pack_test` wirklich, was er behauptet, und sind die simulierten Spieler ein fairer Maßstab?
+- **Fertig:** Bericht `docs/berichte/r1-wolfsrudel.md`. Befunde nach Schwere, jeweils Datei mit Zeile, Auslöser und Folge, möglichst mit einem Test, der den Fehler zeigt. Nichts reparieren, weil M6-2 gerade dieselben Dateien ändert. Kein Befund ist auch ein Ergebnis.
+
+### M7 · Mehrere KI-Gespräche gleichzeitig
+
+- **Ziel aus dem Fahrplan:** 16 Spieler, 4 gleichzeitig im Gespräch, Antwort im Median unter 2 Sekunden. Zuletzt gemessen: 2,3 Sekunden, längstens 4,3, weil das Modell alle nacheinander bedient.
+- **Inhalt:** Warteschlange mit Vorrang (gesprochene Antwort vor Zuruf vor Hintergrundarbeit wie Beratung und Gerüchte-Auswertung), veraltete Anfragen verwerfen, Grenzen je Spieler, faire Reihenfolge, verständlicher Zustand bei Überlast, Messung je Anfrage und Kosten je Spielstunde.
+- **Dateien:** `scripts/ai/*`, `config/ai.cfg`, `scripts/npc/npc_brain.gd`, `scripts/npc/npc_session.gd`, die Gesprächsteile von `scripts/net/net.gd`, eigene Tests. Nicht anfassen: `scripts/ui/*`, `scripts/dialogue_box.gd`, `scripts/combat/*`.
+- **Grenzen:** `qwen3.5:9b` bleibt das Modell, Spracherkennung und Stimmen müssen weiter danebenpassen (12 GB Grafikspeicher). Solo darf nicht langsamer werden. Zuerst Regeln und Tests mit einem nachgestellten Modell, dann Messung.
+- **Fertig:** neuer Test ohne Modell in `tools/verify_histral.cjs`, Gesamtlauf grün, `node tools/test_server.cjs ai=on bots=4 port=7871` vorher und nachher mit Zahlen, Bericht `docs/berichte/m7-gespraeche.md`. Wird das Ziel verfehlt, die Zahlen nennen und sagen, was fehlt.

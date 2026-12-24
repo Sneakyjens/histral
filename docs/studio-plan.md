@@ -8,6 +8,8 @@ Der [Plan für die lebendige Welt](lebendige-welt.md) legt das langfristige Ziel
 
 ## 1 · Zuständigkeiten und Übergaben
 
+**Überholt seit 24.12.2026:** Die Leitung liegt bei Claude. Es gilt die [Aufgabentafel](aufgaben.md). Der Rest dieses Abschnitts beschreibt die frühere Aufteilung.
+
 Für eine ausdrücklich gestartete Vertretung gilt das [Vertretungshandbuch](vertretung.md). Darin stehen der Einstieg, der Referenzfall und die vorab entschiedenen Arbeiten. Bis zur Aktivierung bleibt es bei der normalen Aufgabenverteilung.
 
 Der Entwickler bestimmt die Vision. Codex verantwortet Spielregeln, Erzählung, visuelle Richtung, Systemgrenzen, Abwägungen, Integration und Freigabe. Claude darf eng umrissene Hilfsarbeiten ausführen. Auch eine kleine Änderung an Preisen, Wissensregeln, Kamera, Stil, Datenschema, Spielstand oder Netzprotokoll bleibt bei Codex.
