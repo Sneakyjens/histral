@@ -2,6 +2,7 @@ extends Node
 ## Bots gegen einen echten Server. Start über: node tools/test_server.cjs
 ##   phase=play   16 Bots laufen, reden und schummeln; Datenmenge wird gemessen
 ##   phase=talk   mehrere reden gleichzeitig mit Elda (echtes Modell, nur mit ai=on)
+##   phase=voice  dasselbe mit Spracherkennung und Stimmen (ai=on voice=on)
 ##   phase=return nach dem Neustart: derselbe Charakter kommt zurück
 ## Jeder Bot hat im selben Prozess eine eigene Verbindung (eigener Zweig mit eigener MultiplayerAPI).
 
@@ -93,6 +94,8 @@ func _ready() -> void:
 		await _play()
 	elif phase == "talk":
 		await _talk()
+	elif phase == "voice":
+		await _voices()
 	else:
 		await _return()
 	print("RESULT: %d failure(s)" % _failures)
@@ -143,6 +146,92 @@ func _play() -> void:
 	var note := FileAccess.open("user://expected.json", FileAccess.WRITE)
 	note.store_string(JSON.stringify({"id": id, "pos": [first.pos.x, first.pos.z], "met": first.net.world["encounters"]["elda"][id]}))
 	note.close()
+
+
+## Wie lange dauert es vom Loslassen der Sprechtaste bis zum ersten hörbaren Satz?
+## Als Aufnahme dient Eldas eigene Begrüßung, danach folgt eine feste Frage.
+func _voices() -> void:
+	var setting := OS.get_environment("HISTRAL_TEST_SPEAKERS")
+	var speakers := _count if setting.is_empty() else clampi(int(setting), 1, _count)
+	var all: Array[Bot] = []
+	for i in _count:
+		all.append(await _enter("Bot %d" % i, "bot%d" % i))
+	_check("everyone joined", all.all(func(b: Bot) -> bool: return b.net.in_valley()))
+	var elda := _elda()
+	var marks := []  # je Sprecher: Zeitpunkte der laufenden Runde
+	var speech := []
+	for i in speakers:
+		var bot := all[i]
+		marks.append({})
+		var mark: Dictionary = marks[i]
+		bot.net.heard.connect(func(ok: bool, _text: String, _why: String) -> void:
+			mark["ok"] = ok
+			mark["heard"] = Time.get_ticks_msec())
+		bot.net.voice_chunk.connect(func(wav: PackedByteArray) -> void:
+			mark["wav"] = wav
+			if not mark.has("voice"):
+				mark["voice"] = Time.get_ticks_msec())
+		await _walk(bot, elda + Vector3(2.0, 0, i * 0.7 - 1.0))
+		bot.net.talk_begin("elda")
+		# Der erste Lauf wartet auf das Aufwärmen aller Dienste
+		if not await _until(func() -> bool: return mark.has("wav"), 100.0):
+			_check("Elda can be heard", false)
+			return
+		speech.append(_as_recording(mark["wav"]))
+	# Die Spracherkennung braucht nach dem Start einmal lange, das zählt nicht zur Antwortzeit
+	var warming := Time.get_ticks_msec()
+	marks[0].clear()
+	all[0].net.transcribe_remote(speech[0])
+	_check("speech recognition is ready", await _until(func() -> bool: return marks[0].has("heard"), 90.0))
+	print("MEASURED speech_warm_up_ms=%d" % (Time.get_ticks_msec() - warming))
+	await get_tree().create_timer(4.0).timeout
+	var stages := {"heard": [], "text": [], "voice": []}
+	var fallbacks := 0
+	for line in ["How is the weather today?", "Have you baked bread this morning?", "What do you think about Bram?"]:
+		var start := Time.get_ticks_msec()
+		for i in speakers:
+			marks[i].clear()
+			all[i].net.replies.clear()
+			all[i].net.transcribe_remote(speech[i])
+		var asked := {}
+		var text_at := {}
+		await _until(func() -> bool:
+			for i in speakers:
+				if marks[i].has("heard") and not asked.has(i):
+					asked[i] = true
+					marks[i].erase("voice")
+					all[i].net.talk_say("elda", line)
+				if not text_at.has(i) and not all[i].net.replies.is_empty():
+					text_at[i] = Time.get_ticks_msec()
+			return text_at.size() == speakers and marks.all(func(m: Dictionary) -> bool: return m.has("voice")), 40.0)
+		for i in speakers:
+			var whole: bool = marks[i].get("ok", false) and text_at.has(i) and marks[i].has("voice")
+			_check("bot %d was heard, answered and spoken to" % i, whole)
+			if not whole:
+				continue
+			fallbacks += int(all[i].net.replies[0].get("fallback", true))
+			for part: Array in [["heard", marks[i]["heard"]], ["text", text_at[i]], ["voice", marks[i]["voice"]]]:
+				stages[part[0]].append(int(part[1]) - start)
+			print("  %4d ms  heard %d, text %d" % [marks[i]["voice"] - start, marks[i]["heard"] - start, text_at[i] - start])
+		await get_tree().create_timer(3.0).timeout
+	_check("all replies from the model", fallbacks == 0)
+	for part: String in stages:
+		var times: Array = stages[part]
+		times.sort()
+		if not times.is_empty():
+			print("MEASURED talking=%d until_%s median_ms=%d longest_ms=%d" % [speakers, part, times[times.size() / 2], times[-1]])
+
+
+## WAV vom Server in das Format einer Mikrofonaufnahme (16 kHz, Mono)
+func _as_recording(wav: PackedByteArray) -> PackedInt32Array:
+	var stream := WavStream.from_bytes(wav)
+	var out := PackedInt32Array()
+	if stream == null:
+		return out
+	var count := stream.data.size() / 2
+	for i in mini(16000 * 5, int(count * 16000.0 / stream.mix_rate)):
+		out.append(stream.data.decode_s16(int(i * stream.mix_rate / 16000.0) * 2))
+	return out
 
 
 ## Wie lange wartet man, wenn mehrere zugleich reden?

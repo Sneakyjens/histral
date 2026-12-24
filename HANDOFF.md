@@ -494,3 +494,20 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Mit M6-2 verbunden:** Wer während einer Anfrage zu Boden geht, handelt nicht mehr und bekommt keine Antwort (`Net._can_hear`). Beide Prüfungen stehen in `conversation_queue_test` und scheiterten vorher.
 - **Prüfung am gemeinsamen Stand:** Gesamtlauf 49 von 49, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler, alles mit nachgestelltem Modell.
 - **Offen:** Am gemeinsamen Stand nicht mit dem echten Modell gemessen, die Zeiten stammen aus Astras Branch. Spracherkennung und Stimmen liefen dabei nicht mit. Laut Astra widersprach sich derselbe Bewohner gegenüber mehreren Spielern beim Backen. Windows-Version nicht neu gebaut.
+
+## 24.12.2026 · M7 mit echtem Modell gemessen (vom Entwickler freigegeben)
+
+| Lauf (je 12 Antworten, allein 3) | Median | Längstens |
+|---|---:|---:|
+| Getippt, 4 verbunden, 4 sprechen (zwei Läufe) | 1,68 und 1,72 s | 2,6 s |
+| Getippt, 16 verbunden, 4 sprechen (zwei Läufe) | 1,81 und 1,65 s | 2,8 s |
+| Gesprochen, 4 sprechen (4 und 16 verbunden), bis Text | 2,1 s | 3,0 s |
+| Gesprochen, 4 sprechen, bis zum ersten hörbaren Satz | 2,7 s | 3,6 s |
+| Gesprochen, allein, bis zum ersten hörbaren Satz | 1,8 s | 2,1 s |
+
+- **Ergebnis:** Das Ziel unter 2 s ist beim Tippen erreicht, beim Sprechen nicht. Die Erkennung kostet etwa 0,3 bis 0,4 s, die Stimme 0,6 bis 0,7 s. Der größte Teil ist weiter das Warten auf das eine Modell. Alle Antworten kamen vom Modell.
+- **Speicher:** rund 9 von 12 GB belegt, einmal abgelesen mit allen drei Diensten und den üblichen Programmen des PCs. Die Bots stellen kein Spielbild dar, ein Host mit Grafik braucht mehr.
+- **Aufwärmen:** Die erste Spracherkennung nach dem Start dauert 25 bis 34 s. Wer so früh spricht, wartet so lange.
+- **Beobachtet:** Elda sagt einem Spieler, das Brot sei fertig, und dem nächsten, der Teig sei misslungen. Befund von Astra bestätigt, nicht behoben.
+- **Neues Werkzeug:** `node tools/test_server.cjs ai=on voice=on bots=4 port=7801` misst mit Spracherkennung und Stimmen. Als Aufnahme dient Eldas eigene Begrüßung, die Frage ist fest vorgegeben. Die Güte der Erkennung ist damit nicht geprüft. Spielcode unverändert.
+- **Endgame:** Der Entwickler hat in einer eigenen Sitzung „Jahre des Tals“ gewählt und Regeln für einen Winter-Prototyp freigegeben. Beide Berichte liegen noch auf `claude/e1-endgame-c293f3`, nicht zusammengeführt. GameGene wurde dafür nicht genutzt, weil eine Registrierung nötig gewesen wäre.

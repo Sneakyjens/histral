@@ -1,13 +1,14 @@
 // Eigener Server mit Bots, hartem Abbruch und Neustart. Aufruf: node tools/test_server.cjs [bots=16] [seconds=20]
 // Mit exe=<Pfad> läuft als Server die gebaute Windows-Version statt des Projekts.
 // Mit ai=on bots=4: Gespräche mit dem echten Modell (braucht Ollama), ohne Mikrofon und Stimmen.
+// Dazu voice=on: auch Spracherkennung und Stimmen, gemessen bis zum ersten hörbaren Satz.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const run = path.join(root, 'build', 'qa', Date.now() + '-server-' + process.pid);
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
-const bots = args.bots || '16', seconds = args.seconds || '20', port = args.port || '7801', live = args.ai === 'on';
+const bots = args.bots || '16', seconds = args.seconds || '20', port = args.port || '7801', live = args.ai === 'on', voice = live && args.voice === 'on';
 const exe = process.platform === 'win32' ? 'godot_console.exe' : 'godot';
 const logs = {};
 fs.mkdirSync(run, {recursive: true});
@@ -29,7 +30,7 @@ function stop(child) {
   return child.done;
 }
 async function server(name) {
-  if (live) {
+  if (live && !voice) {
     const home = path.join(run, 'server', 'Godot', 'app_userdata', 'The Valley That Remembers');
     fs.mkdirSync(home, {recursive: true});
     fs.writeFileSync(path.join(home, 'ai.cfg'), '[stt]\nadapter="mock"\n[tts]\nadapter="mock"\n');
@@ -49,7 +50,7 @@ async function players(phase) {
   let running;
   try {
     running = await server('server1');
-    await players(live ? 'talk' : 'play');
+    await players(voice ? 'voice' : live ? 'talk' : 'play');
     if (!live) {
       await stop(running);  // mitten im Betrieb, ohne Abmelden
       running = await server('server2');
@@ -67,7 +68,7 @@ async function players(phase) {
       if (/SCRIPT ERROR|^ERROR/.test(line)) console.log(name, line);
     }
   }
-  for (const phase of live ? ['talk'] : ['play', 'return']) if (!/^RESULT: 0 failure/m.test(logs[phase] || '')) bad++;
+  for (const phase of live ? [voice ? 'voice' : 'talk'] : ['play', 'return']) if (!/^RESULT: 0 failure/m.test(logs[phase] || '')) bad++;
   console.log('Logs', path.relative(root, run), bad ? 'SERVER TEST FAILED' : 'SERVER TEST OK');
   process.exitCode = bad ? 1 : 0;
 })().catch(error => { console.error(error); process.exitCode = 1; });
