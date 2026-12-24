@@ -555,3 +555,12 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung am gemeinsamen Stand:** Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots samt Absturz und Rückkehr ohne Fehler. Einziger Konflikt war die Testliste, beide neuen Tests sind drin.
 - **Nicht geprüft:** F7 von Hand und das echte Modell. Windows-Version nicht neu gebaut.
 - **Offen:** Der Winter ist im Dorf nicht zu sehen, Gaben gehen noch nicht per Taste, und die Bewohner wissen nichts von ihm. Das ist W-2, nach dem Spieltest. Davor den Leerlauf klären (Vorrat bei fleißigen Bots früh voll).
+
+## 24.12.2026 · K-3: Befunde aus Astras Gegenprüfung R-2 behoben
+
+- **Hilfe bei kurzer Abwesenheit:** Verlor der letzte Spieler in der Nähe die Verbindung, vergaß das Rudel, wer geholfen hatte. Jetzt bleibt der Beitrag bis zum Ende des Alarms plus 30 s Ruhe. Zusätzlich gefunden: Auch der Anteil am einzelnen verwundeten Wolf ging verloren, das ist mit behoben.
+- **Letzter Überlebender:** Zerfällt das Rudel während der Flucht, merkt sich der Wolf seine Restzeit selbst (`flee` am Wolf). Er läuft auch nach dem Laden erst davon und ist danach ein Einzelgänger.
+- **Eine Zeitregel:** Die Flucht läuft in Sekunden weiter, ob jemand zusieht oder nicht, und endet nur durch Ablauf. Der Tageswechsel löscht sie nicht mehr.
+- **Stärke unverändert:** `pack_test -- runs=120` ergibt dieselben Siege wie bei Astra (0, 9, 40, 112, 119, 120 von 120).
+- **Prüfung:** neuer Abschnitt `_gaps` in `pack_test`, scheiterte vorher an allen drei Befunden. Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler.
+- **Offen:** Nach einem Serverabsturz mitten im Kampf ist die Hilfe weiter vergessen, sie steht nicht im Spielstand. Astras Hinweis bleibt gültig: Wie stark das Rudel für Menschen ist, zeigt erst T-1. Das Paket für den Spieltest enthält diese Korrekturen nicht.

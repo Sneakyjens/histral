@@ -59,8 +59,6 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 ## Ein Spieltag Tierleben
 static func daily(state: WorldState, day_ticks: int) -> void:
 	var day := state.tick / day_ticks
-	for pack: Dictionary in state.packs:
-		pack.erase("flee")  # spätestens am nächsten Tag haben sie sich gefangen
 	_hares(state)
 	_deer(state, day)
 	_wolves(state, day)

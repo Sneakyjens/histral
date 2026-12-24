@@ -153,6 +153,7 @@ func _ready() -> void:
 	_behaviour()
 	_encounters()
 	_flight()
+	_gaps()
 	_world_side()
 	_balance()
 	print("RESULT: %d failure(s)" % _failures)
@@ -365,6 +366,99 @@ func _flight() -> void:
 		bridge.update()
 		_check("and then the heir takes over", rest.call().filter(func(e: Dictionary) -> bool: return e["kind"] == "leader" and e["hp"] == 100).size() == 1)
 		bridge = null
+
+
+## Befunde aus R-2: kurze Abwesenheit, der letzte Überlebende, der Tageswechsel, eine leere Umgebung
+func _gaps() -> void:
+	# Wer kurz die Verbindung verliert, hat trotzdem geholfen. Nach Alarm und halber Minute Ruhe nicht mehr.
+	for away: float in [1.0, 40.0]:
+		var v := _valley()
+		var thanked := []
+		v.sim.pack_broken.connect(func(_p: int, _l: int, who: Array) -> void: thanked.append(who))
+		var mate: Dictionary = v.sim.enemies.filter(func(e: Dictionary) -> bool: return int(e["pack"]) == v.pack and e["kind"] == "wolf")[0]
+		var wolf := int(mate["wolf_id"])
+		_strike(v.sim, "a", mate["id"])
+		v.sim.remove_player("a")
+		_pass(v, away)
+		_check("nobody is near, the pack left the stage (%d s)" % away, v.bridge.live_count() == 0)
+		v.sim.set_player("a", v.here, 0.0)
+		v.sim.set_player("b", v.here, 0.0)
+		v.bridge.update()
+		mate = v.sim.enemies.filter(func(e: Dictionary) -> bool: return not e["gone"] and int(e["wolf_id"]) == wolf)[0]
+		_check("a share in the wounded wolf after %d s: %s" % [away, away < 30.0], mate.get("struck_by", {}).has("a") == (away < 30.0))
+		_fell(v, "b")
+		_check("thanks after %d s away: %s" % [away, thanked], thanked == ([["a", "b"]] if away < 30.0 else [["b"]]))
+	# Vom Rudel bleibt einer übrig: Er läuft auch nach dem Laden erst davon, dann ist er ein Einzelgänger
+	var v := _valley()
+	for i in 2:
+		var mate: Dictionary = v.sim.enemies.filter(func(e: Dictionary) -> bool: return int(e["pack"]) == v.pack and e["kind"] == "wolf" and v.sim._alive(e))[0]
+		mate["hp"] = 1
+		_strike(v.sim, "a", mate["id"])
+	var last: int = v.sim.enemies.filter(func(e: Dictionary) -> bool: return int(e["pack"]) == v.pack and e["kind"] == "wolf" and v.sim._alive(e))[0]["wolf_id"]
+	_fell(v, "a")
+	_check("one is left and the pack is no more", v.s.packs.is_empty())
+	v = _load(v)
+	var one: Dictionary = v.sim.enemies.filter(func(e: Dictionary) -> bool: return int(e["wolf_id"]) == last)[0]
+	var from: float = CombatSim._ground_distance(one["pos"], v.here)
+	_pass(v, 4.0)
+	_check("the last one still runs after loading", CombatSim._ground_distance(one["pos"], v.here) > from + 10.0)
+	_pass(v, 8.0)
+	_check("then he is a loner like any other", int(one["pack"]) == 0 and v.s.wolves.all(func(w: Dictionary) -> bool: return not w.has("flee")))
+	# Der Tageswechsel beendet keine Flucht, die gerade erst begann
+	v = _valley()
+	_fell(v, "a")
+	v.s.tick = 37
+	Ecology.tick(v.s, 36)
+	v = _load(v)
+	_check("a new day does not end the flight", v.sim.enemies.all(func(e: Dictionary) -> bool: return e["kind"] == "wolf") and float(v.sim.packs.get(v.pack, {}).get("flee", 0.0)) > 5.0)
+	# Die Frist läuft weiter, auch wenn niemand zusieht
+	v = _valley()
+	_fell(v, "a")
+	v.sim.remove_player("a")
+	_pass(v, 12.0)
+	_check("nobody has to watch them run", not v.sim.enemies.any(func(e: Dictionary) -> bool: return v.sim._alive(e)) and not v.s.packs[0].has("flee"))
+	v = _load(v)
+	_check("half a minute later the heir leads", v.sim.enemies.any(func(e: Dictionary) -> bool: return e["kind"] == "leader"))
+
+
+## Ein neues Tal mit "a" mitten im ersten Rudel
+func _valley() -> Dictionary:
+	var s := WorldState.new()
+	s.seed = 3
+	Ecology.ensure(s, 36)
+	var v := {"s": s, "pack": int(s.packs[0]["id"]), "here": Vector3(int(s.packs[0]["dx"]) / 10.0, 0, int(s.packs[0]["dz"]) / 10.0)}
+	return _stage(v)
+
+
+func _stage(v: Dictionary) -> Dictionary:
+	v.sim = _sim(0)
+	v.bridge = WolfBridge.new(v.sim, v.s)
+	v.sim.enemy_died.connect(v.bridge.on_enemy_died.unbind(2))
+	v.sim.pack_broken.connect(v.bridge.on_pack_broken.unbind(2))
+	v.sim.set_player("a", v.here, 0.0)
+	v.bridge.update()
+	return v
+
+
+func _load(v: Dictionary) -> Dictionary:
+	return _stage({"s": WorldState.from_dict(JSON.parse_string(JSON.stringify(v.s.to_dict()))), "pack": v.pack, "here": v.here})
+
+
+func _fell(v: Dictionary, who: String) -> void:
+	var leader: Dictionary = v.sim.enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "leader" and v.sim._alive(e))[0]
+	leader["hp"] = 1
+	_strike(v.sim, who, leader["id"])
+
+
+## Zeit vergeht wie im Spiel: Die Brücke sieht jede Sekunde nach. "a" bleibt dabei unverletzt.
+func _pass(v: Dictionary, seconds: float) -> void:
+	for i in roundi(seconds / STEP):
+		if i % 30 == 0:
+			v.bridge.update()
+		if v.sim.players.has("a"):
+			v.sim.players["a"]["hp"] = 50
+		v.sim.step(STEP)
+	v.bridge.update()
 
 
 ## Von der Natur in den Kampf und zurück ins Dorf

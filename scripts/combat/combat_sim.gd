@@ -21,6 +21,7 @@ signal player_revived(helper: String, patient: String)
 var config: Dictionary
 var enemies: Array[Dictionary] = []  # {id, kind, pos, home, hp, cooldown, dead_for}
 var packs: Dictionary = {}  # Rudel -> {alarm, flee, rage, howl_wait, leader, helpers, quiet}
+var clock := 0.0  # Sekunden seit Beginn
 var players: Dictionary = {}  # player_id -> {pos, facing, hp, cooldown, invulnerable}
 
 
@@ -124,6 +125,7 @@ func player_attack(player_id: String) -> int:
 
 
 func step(delta: float) -> void:
+	clock += delta
 	for id: String in players:
 		var me: Dictionary = players[id]
 		me["cooldown"] = maxf(0.0, float(me["cooldown"]) - delta)
@@ -216,18 +218,21 @@ func _step_packs(delta: float) -> void:
 		var id := int(enemy.get("pack", 0))
 		if id > 0 and _alive(enemy):
 			members.get_or_add(id, []).append(enemy)
-	for id: int in packs.keys():
-		if not members.has(id):
-			packs.erase(id)
+	var rules := _pack_rules()
 	for id: int in members:
-		var rules := _pack_rules()
-		var pack: Dictionary = _pack(id)
+		_pack(id)
+	for id: int in packs.keys():
+		var pack: Dictionary = packs[id]
 		for key in ["alarm", "flee", "rage"]:
 			pack[key] = maxf(0.0, float(pack[key]) - delta)
 		pack["quiet"] = 0.0 if float(pack["alarm"]) > 0.0 else float(pack["quiet"]) + delta
 		if float(pack["quiet"]) >= float(rules["forget_seconds"]):
 			pack["helpers"].clear()
+			if not members.has(id) and float(pack["flee"]) <= 0.0:
+				packs.erase(id)
 		pack["leader"] = -1
+		if not members.has(id):
+			continue  # gerade ist niemand in der Nähe, die Fristen laufen trotzdem ab
 		var hunters := {}  # Spieler -> [[Rang, Wolf], ...]
 		for enemy: Dictionary in members[id]:
 			if enemy["kind"] == "leader":

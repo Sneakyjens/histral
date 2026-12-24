@@ -39,7 +39,8 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | `main` | fertig, wartet auf den Eindruck des Entwicklers |
 | R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
 | K-1 | Befunde aus R-1 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
-| R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, als Nächstes |
+| R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | fertig, [Bericht](berichte/r2-rudel.md) übernommen |
+| K-3 | Befunde aus R-2 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | `main` | fertig: „Jahre des Tals“ gewählt, [Vorlage](berichte/e1-endgame.md), [Winter-Regeln](berichte/e1-winter.md) |
 | K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | bereit: Paket gebaut, [Anleitung](freunde-testen.md) |
@@ -89,7 +90,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 - **Regeln:** [e1-winter.md](berichte/e1-winter.md), vom Entwickler am 24.12.2026 freigegeben.
 - **W-1:** eigene Regeldatei und Daten, Winteruhr, Bedarf, Nächte, beide Ausgänge, Speichern. Netzprotokoll 8. Bots spielen den Winter mit Startmünzen für 1, 2, 4 und 8 Personen durch. Schaffen fleißige Bots ihn nicht, sinkt der Bedarf.
-- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen. Zu klären: Fleißige Bots haben den Vorrat nach 4 bis 18 von 72 Minuten voll, danach gibt es nichts mehr zu tun. Wer keine Münzen mehr hat, braucht einen Hinweis.
+- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen. Zu klären: Fleißige Bots haben den Vorrat nach 4 bis 18 von 72 Minuten voll, danach gibt es nichts mehr zu tun. Die Vorbereitung bleibt laut W-1-Sitzung bei sechs Spieltagen, im Spieltest auf Wartezeit achten. Wer keine Münzen mehr hat, braucht einen Hinweis.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

@@ -7,17 +7,18 @@ extends RefCounted
 const NEAR := 60.0
 const FAR := 90.0
 const CORPSE_SECONDS := 20.0
+const ALONE := 1000000  # Rudelnummer für die Flucht eines Einzelnen: ALONE + Wolf-Kennung
 
 var sim: CombatSim
 var state: WorldState
 var _slots: Dictionary = {}  # Wolf-Kennung -> Gegner-Kennung im CombatSim
+var _blows: Dictionary = {}  # Wolf-Kennung -> wer ihn getroffen hat, solange er nicht im Kampfsystem ist
 
 
 func _init(p_sim: CombatSim, p_state: WorldState) -> void:
 	sim = p_sim
 	state = p_state
-	for wolf: Dictionary in state.wolves:
-		wolf["live"] = 0  # nach dem Laden läuft noch keiner im Kampfsystem
+	_begin()
 
 
 ## Zustand austauschen (neues Spiel, Schnappschuss): alle lebenden Gegner verschwinden
@@ -25,17 +26,26 @@ func rebind(p_state: WorldState) -> void:
 	for slot: int in _slots.values():
 		sim.enemies[slot]["gone"] = true
 	_slots.clear()
+	_blows.clear()
 	sim.packs.clear()
 	state = p_state
+	_begin()
+
+
+## Nach dem Laden läuft noch keiner im Kampfsystem. Eine begonnene Flucht geht weiter, ob jemand zusieht oder nicht.
+func _begin() -> void:
 	for wolf: Dictionary in state.wolves:
 		wolf["live"] = 0
+		if int(wolf.get("flee", 0)) > 0:
+			sim._pack(_group(wolf))["flee"] = float(wolf["flee"])
+	for pack: Dictionary in state.packs:
+		if int(pack.get("flee", 0)) > 0:
+			sim._pack(int(pack["id"]))["flee"] = float(pack["flee"])
 
 
 ## Etwa einmal pro Sekunde aufrufen
 func update() -> void:
-	for pack: Dictionary in state.packs:
-		if sim.packs.has(int(pack["id"])):
-			_keep_flight(pack)
+	_keep_flights()
 	var points: Array[Vector3] = []
 	for id: String in sim.players:
 		points.append(sim.players[id]["pos"])
@@ -57,6 +67,8 @@ func update() -> void:
 			var enemy: Dictionary = sim.enemies[_slots[id]]
 			if _nearest(points, Vector3(enemy["pos"].x, 0.0, enemy["pos"].z)) > FAR and float(enemy["windup"]) <= 0.0:
 				_write_back(wolf, enemy)
+				if enemy.has("struck_by"):
+					_blows[id] = {"struck_by": enemy["struck_by"], "since": sim.clock - float(enemy.get("quiet", 0.0))}
 				enemy["gone"] = true
 				wolf["live"] = 0
 				_slots.erase(id)
@@ -74,27 +86,47 @@ func on_enemy_died(enemy_id: int) -> void:
 	for id: int in _slots:
 		if _slots[id] == enemy_id:
 			Fauna.killed(state, id)
+			_keep_flights()  # vielleicht ist das Rudel damit zerfallen
 			return
 
 
 ## Der Leitwolf ist gefallen: Die Flucht gehört ab jetzt zum Bestand
-func on_pack_broken(pack_id: int) -> void:
-	var pack := Fauna._pack_of(state, pack_id)
-	if not pack.is_empty():
-		_keep_flight(pack)
+func on_pack_broken(_pack_id: int) -> void:
+	_keep_flights()
 
 
 func _flees(pack_id: int) -> float:
 	return float(sim.packs.get(pack_id, {}).get("flee", 0.0))
 
 
-## Restzeit der Flucht merken, damit Laden oder Weggehen sie nicht beendet
-func _keep_flight(pack: Dictionary) -> void:
-	var left := ceili(_flees(int(pack["id"])))
-	if left > 0:
-		pack["flee"] = left
+## Unter dieser Nummer führt das Kampfsystem die Flucht des Wolfs
+static func _group(wolf: Dictionary) -> int:
+	return int(wolf["pack"]) if int(wolf["pack"]) > 0 else ALONE + int(wolf["id"])
+
+
+## Restzeit der Flucht im Bestand merken, damit Laden sie nicht beendet. Die Uhr läuft im Kampfsystem.
+func _keep_flights() -> void:
+	for pack: Dictionary in state.packs:
+		_keep(pack, _flees(int(pack["id"])))
+	for wolf: Dictionary in state.wolves:
+		if int(wolf["pack"]) > 0:
+			wolf.erase("flee")
+			continue
+		if _slots.has(int(wolf["id"])):
+			# Sein Rudel ist zerfallen, während es floh: Er läuft auf eigene Rechnung weiter
+			var enemy: Dictionary = sim.enemies[_slots[int(wolf["id"])]]
+			var left := _flees(int(enemy["pack"]))
+			if left > 0.0 and int(enemy["pack"]) != _group(wolf):
+				sim._pack(_group(wolf))["flee"] = left
+				enemy["pack"] = _group(wolf)
+		_keep(wolf, _flees(_group(wolf)))
+
+
+static func _keep(entry: Dictionary, left: float) -> void:
+	if left > 0.0:
+		entry["flee"] = ceili(left)
 	else:
-		pack.erase("flee")
+		entry.erase("flee")
 
 
 func live_count() -> int:
@@ -107,16 +139,20 @@ func _materialize(wolf: Dictionary, pos: Vector3) -> void:
 	if off.length() < 24.0:
 		off = (off.normalized() if off.length() > 0.1 else Vector2.LEFT) * 24.0 + Hamlet.CENTER
 		pos = Vector3(off.x, 0.0, off.y)
-	var home := Fauna._pack_of(state, int(wolf["pack"]))
-	if int(home.get("flee", 0)) > 0 and _flees(int(wolf["pack"])) <= 0.0:
-		sim._pack(int(wolf["pack"]))["flee"] = float(home["flee"])
-	var kind_id := _rank_of(wolf) if _flees(int(wolf["pack"])) <= 0.0 else "wolf"
+	var runs := _flees(_group(wolf)) > 0.0
+	var kind_id := "wolf" if runs else _rank_of(wolf)
 	var kind: Dictionary = sim.config["enemies"][kind_id]
 	var hunger := int(wolf["hunger"])
 	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))
-	var enemy_id := sim.add_enemy(kind_id, pos, {"permanent": true, "pack": int(wolf["pack"]), "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
+	var enemy_id := sim.add_enemy(kind_id, pos, {"permanent": true, "pack": _group(wolf) if runs else int(wolf["pack"]), "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
 	if wolf.has("hp"):
 		sim.enemies[enemy_id]["hp"] = _hp_as(wolf, kind_id)
+	if _blows.has(int(wolf["id"])):
+		var quiet := sim.clock - float(_blows[int(wolf["id"])]["since"])
+		if quiet < float(sim._pack_rules()["forget_seconds"]):
+			sim.enemies[enemy_id]["struck_by"] = _blows[int(wolf["id"])]["struck_by"]
+			sim.enemies[enemy_id]["quiet"] = quiet
+		_blows.erase(int(wolf["id"]))
 	wolf["live"] = 1
 	_slots[int(wolf["id"])] = enemy_id
 
