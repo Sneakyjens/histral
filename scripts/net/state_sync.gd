@@ -72,6 +72,14 @@ static func split(data: Dictionary, ids: Array, private: bool) -> Dictionary:
 			_hide_people(data["knowledge"][npc][claim], ["origin", "heard_from"], own, ["knowledge", npc, claim])
 	for claim: String in data["claims"]:
 		_hide_people(data["claims"][claim], ["origin"], own, ["claims", claim])
+	# Wie viel jemand für den Winter gab und wer gezählt wird, sieht nur die Person selbst
+	var winter: Dictionary = data["winter"]
+	if not winter.is_empty():
+		for id: String in own:
+			if winter["gave"].has(id):
+				own[id]["winter"] = {"gave": {id: winter["gave"][id]}}
+		winter["gave"] = {}
+		winter["counted"] = {}
 	var promises: Array = data["promises"]
 	data["promises"] = []
 	for id: String in own:

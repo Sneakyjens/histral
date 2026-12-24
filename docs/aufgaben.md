@@ -29,7 +29,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 - Für jeden Testlauf ein leeres `APPDATA` setzen, damit der echte Spielstand unberührt bleibt. Neue Kopie einmal mit `godot_console --headless --path . --import` vorbereiten.
 - **Eine Grafikkarte für alle:** Messungen mit dem KI-Modell oder mit Bildrate nur, wenn sonst nichts läuft. Den Entwickler vorher fragen.
 - **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben (7799 `coop_revive_test`). Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Astra `port=7871`.
-- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 7. Die nächste Änderung am Protokoll nimmt 8.
+- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 8. Die nächste Änderung am Protokoll nimmt 9.
 
 ## Aufgaben
 
@@ -43,8 +43,8 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | `main` | fertig: „Jahre des Tals“ gewählt, [Vorlage](berichte/e1-endgame.md), [Winter-Regeln](berichte/e1-winter.md) |
 | K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | bereit: Paket gebaut, [Anleitung](freunde-testen.md) |
-| W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | `claude/brave-knuth-8303e7` (lokal) | fertig, wartet auf das Ja des Entwicklers |
-| W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf W-1 |
+| W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | `main` | fertig, [Bericht](berichte/w1-winter.md), zusammengeführt |
+| W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf T-1 |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
 ### R-1 · Gegenprüfung Wolfsrudel
@@ -83,13 +83,13 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 ### T-1 · Spieltest
 
-- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Die Windows-Version dafür ist gebaut. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
+- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Die Windows-Version dafür ist gebaut (Netzprotokoll 7, noch ohne Winter-Regeln). Alle nehmen dieses Paket, niemand den Projektstand aus Godot. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
 
 ### W-1 und W-2 · Winter-Prototyp
 
 - **Regeln:** [e1-winter.md](berichte/e1-winter.md), vom Entwickler am 24.12.2026 freigegeben.
 - **W-1:** eigene Regeldatei und Daten, Winteruhr, Bedarf, Nächte, beide Ausgänge, Speichern. Netzprotokoll 8. Bots spielen den Winter mit Startmünzen für 1, 2, 4 und 8 Personen durch. Schaffen fleißige Bots ihn nicht, sinkt der Bedarf.
-- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen.
+- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen. Zu klären: Fleißige Bots haben den Vorrat nach 4 bis 18 von 72 Minuten voll, danach gibt es nichts mehr zu tun. Wer keine Münzen mehr hat, braucht einen Hinweis.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

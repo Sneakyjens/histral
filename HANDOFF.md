@@ -547,3 +547,11 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Sprechen unter 2 s, nur gemessen:** Je Antwort braucht das Modell rund 0,43 s, davon 0,15 s Lesen und 0,25 s Schreiben. Bei vier Sprechern stehen sie hintereinander. Die Stimme liefert den Ton stückweise, wir warten bisher auf den ganzen Satz. Das zu nutzen spart geschätzt 0,4 s und reicht zu viert nicht. Nicht gebaut, weil es die Tonwiedergabe umbaut und jemand zuhören muss.
 - **W-1:** Die eigene Sitzung ist fertig (`c1a13a4` auf `claude/brave-knuth-8303e7`). Code gelesen, nichts Falsches gefunden, einziger Konflikt ist die Testliste in `tools/verify_histral.cjs`. Nicht zusammengeführt: Der Entwickler muss dem geänderten Bedarf zustimmen (eine Decke für vier statt zwei Personen). Danach gilt Netzprotokoll 8, und das Paket passt nicht mehr zum Projektstand.
 - **Offen:** Zwei verschiedene PCs, Tailscale und ein echtes Mikrofon aus dem Paket nicht geprüft. T-1 braucht drei bis fünf Personen.
+
+## 24.12.2026 · W-1 zusammengeführt: Regeln des Winters (vom Entwickler freigegeben)
+
+- **Inhalt:** Aufbau, Messwerte und Befunde im [Bericht](docs/berichte/w1-winter.md). Freigegeben ist auch der geänderte Bedarf: eine Decke für je vier statt zwei Personen.
+- **Netzprotokoll 8.** Das Paket `build/Histral-Freunde.zip` hat noch 7. Der Spieltest T-1 läuft damit weiter, wenn alle das Paket nehmen.
+- **Prüfung am gemeinsamen Stand:** Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots samt Absturz und Rückkehr ohne Fehler. Einziger Konflikt war die Testliste, beide neuen Tests sind drin.
+- **Nicht geprüft:** F7 von Hand und das echte Modell. Windows-Version nicht neu gebaut.
+- **Offen:** Der Winter ist im Dorf nicht zu sehen, Gaben gehen noch nicht per Taste, und die Bewohner wissen nichts von ihm. Das ist W-2, nach dem Spieltest. Davor den Leerlauf klären (Vorrat bei fleißigen Bots früh voll).

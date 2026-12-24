@@ -42,8 +42,15 @@ async function server(name) {
 }
 async function players(phase) {
   const child = godot(phase, ['res://tests/bots/server_bots.tscn', '--', 'phase=' + phase, 'port=' + port, 'bots=' + bots, 'seconds=' + seconds], 'bots');
+  // Betreiber: ruft den Winter aus, sobald die Bots so weit sind
+  const winter = setInterval(() => {
+    if (!logs[phase].includes('WINTER PLEASE')) return;
+    clearInterval(winter);
+    fs.writeFileSync(path.join(run, 'server', 'Godot', 'app_userdata', 'The Valley That Remembers', 'server', 'qa.winter'), '');
+  }, 200);
   const timer = setTimeout(() => stop(child), 150000);
   await child.done;
+  clearInterval(winter);
   clearTimeout(timer);
 }
 (async () => {

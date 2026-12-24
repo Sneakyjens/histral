@@ -194,3 +194,5 @@ func _in_the_village() -> void:
 	World.new_game()
 	await get_tree().process_frame
 	_check("a new valley has empty plots", not sites.sites["watchfire"]["fire"].visible and World.state.projects.is_empty())
+	scene.queue_free()
+	await get_tree().create_timer(0.6).timeout  # die Tonspuren der Szene enden erst nach dem nächsten Mischen

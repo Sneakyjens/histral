@@ -46,6 +46,11 @@ Zwei Spieler auf einem PC teilen sich den Charakterschlüssel. Das zweite Fenste
 - `server/<Welt>.json` im Benutzerordner, getrennt vom Solo-Spielstand. Sicherungen liegen daneben unter `backups`, bei jedem Start und stündlich, die letzten 48.
 - Ist die Datei unlesbar, startet der Server nicht und lässt sie unverändert. Dann eine Sicherung unter dem alten Namen zurücklegen.
 
+## Winter ausrufen
+
+- Während alle Mitspieler da sind, im Benutzerordner neben dem Spielstand eine leere Datei `server/<Welt>.winter` anlegen. Der Server prüft alle 5 Sekunden, löscht sie und meldet „Winter announced.“
+- Geht nur einmal je Tal. Es zählt, wer in diesem Moment da ist. Baum und Vorrat sind im Dorf noch nicht zu sehen (W-2).
+
 ## Grenzen
 
 - **Nicht offen ins Internet stellen.** Die Verbindung ist nicht verschlüsselt, es gibt keine Meldungen und keine Sperren. Unter Freunden über Tailscale spielen.

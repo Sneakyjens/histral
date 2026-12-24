@@ -14,6 +14,7 @@ var situations: Dictionary = {}
 var skills: Dictionary = {}
 var projects: Dictionary = {}
 var road: Dictionary = {}
+var winter: Dictionary = {}
 
 
 static func load_default() -> WorldContent:
@@ -27,6 +28,7 @@ static func load_default() -> WorldContent:
 	content.skills = _read("res://data/world/skills.json")
 	content.projects = _read("res://data/world/projects.json")
 	content.road = _read("res://data/world/road.json")
+	content.winter = _read("res://data/world/winter.json")
 	for file_name in DirAccess.get_files_at(NPC_DIR):
 		if file_name.ends_with(".json"):
 			var profile := _read("%s/%s" % [NPC_DIR, file_name])

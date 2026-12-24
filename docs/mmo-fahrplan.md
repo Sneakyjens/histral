@@ -44,7 +44,7 @@ Jede Stufe endet spielbar. Eine Stufe gilt erst als fertig, wenn die Abnahme mit
 
 **Als Nächstes:** mit echten Personen spielen und nach deren Eindrücken weiter. Die Bewohner nennen Wetter, Tagewerk und Gäste jetzt für alle Spieler gleich (K-2).
 
-**Endgame (entschieden am 24.12.2026): „Jahre des Tals“.** Das Tal bereitet sich gemeinsam auf den Winter vor, der Winter prüft den Vorrat, und jedes Jahr hinterlässt eine bleibende Spur. Das Tal wird nie zurückgesetzt, wer fehlt, verliert nichts Eigenes. Zuerst entsteht ein einzelner Winter als Prototyp, nach dem Spieltest im jetzigen Dorf. [Vorlage](berichte/e1-endgame.md), [Regeln](berichte/e1-winter.md).
+**Endgame (entschieden am 24.12.2026): „Jahre des Tals“.** Das Tal bereitet sich gemeinsam auf den Winter vor, der Winter prüft den Vorrat, und jedes Jahr hinterlässt eine bleibende Spur. Das Tal wird nie zurückgesetzt, wer fehlt, verliert nichts Eigenes. Zuerst entsteht ein einzelner Winter als Prototyp. Seine Regeln sind gebaut und mit Bots nachgespielt ([Bericht](berichte/w1-winter.md)), im Dorf ist er noch nicht zu sehen. Die Darstellung folgt nach dem Spieltest. [Vorlage](berichte/e1-endgame.md), [Regeln](berichte/e1-winter.md).
 
 Die Freundesliste folgt, wenn es mehr als ein Tal zur Auswahl gibt. Anleitung zum Server: [server.md](server.md).
 

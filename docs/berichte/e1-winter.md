@@ -26,6 +26,7 @@ Es zählt, wer bei der Ankündigung im Tal ist (n, gerechnet wird mit höchstens
 - **Holz:** 3 je Person, eines je Nacht
 - **Brot:** 3 je Person, eines je Nacht
 - **Decken:** eine für je zwei Personen, aufgerundet. Sie werden nicht verbraucht.
+- **Geändert am 24.12.2026, vom Entwickler freigegeben:** eine Decke für je **vier** Personen. Zu acht scheiterten fleißige Bots sonst immer. Die Tabelle unten zeigt noch den alten Bedarf, die neuen Zahlen stehen im [Bericht zu W-1](w1-winter.md).
 
 | Personen | Holz | Brot | Decken | Kosten in Münzen | Startmünzen zusammen |
 |---|---|---|---|---|---|

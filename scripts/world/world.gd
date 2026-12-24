@@ -158,6 +158,7 @@ func advance() -> void:
 		return
 	var before := state.events.size()
 	RumorSpread.tick(state, content)
+	Winter.tick(state, content, _present())
 	_report(before)
 	changed.emit()  # Natur wächst jeden Takt (Darstellung liest state.flora)
 
@@ -180,6 +181,13 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 				return {"ok": false}
 			var before := state.events.size()
 			var given := Projects.give(state, content, player_id, str(cmd.get("project", "")), _position_of(player_id))
+			_report(before)
+			return {"ok": given}
+		"winter_gift":
+			if _follower or _in_menu:
+				return {"ok": false}
+			var before := state.events.size()
+			var given := Winter.give(state, content, player_id, _position_of(player_id), _name_of(player_id), str(cmd.get("item", "")))
 			_report(before)
 			return {"ok": given}
 		"draw_water":
@@ -252,6 +260,39 @@ func apply(player_id: String, cmd: Dictionary) -> Dictionary:
 	return {}
 
 
+## Wer gerade im Tal ist. Auf einem eigenen Server kann das niemand sein.
+func _present() -> Array:
+	if Net.is_online():
+		return Net.players.values().map(func(entry: Dictionary) -> String: return entry["id"])
+	return [] if ServerArgs.active() else [LOCAL_PLAYER_ID]
+
+
+func _name_of(player_id: String) -> String:
+	return str(state.roster[player_id]["name"]) if state.roster.has(player_id) else Net.local_name
+
+
+## Der Entwickler ruft den Winter aus: F7 in Entwickler-Builds, auf dem Server eine Datei neben dem Spielstand.
+## Kein Befehl für Spieler, deshalb nicht in apply().
+func start_winter() -> bool:
+	if _follower or _in_menu:
+		return false
+	var before := state.events.size()
+	if not Winter.start(state, content, _present()):
+		return false
+	_report(before)
+	return true
+
+
+## Der Server hat keine Tastatur: Eine leere Datei "<Welt>.winter" ruft den Winter einmal aus.
+func _watch_for_winter() -> void:
+	var note := save_path.get_basename() + ".winter"
+	if not FileAccess.file_exists(note):
+		return
+	if DirAccess.remove_absolute(note) != OK:
+		return  # sonst würde dieselbe Datei später noch einmal gelten
+	print("Winter announced." if start_winter() else "Winter not announced: nobody is in the valley, or it already came.")
+
+
 ## Wo diese Person gerade steht; unendlich weit weg, wenn sie nicht da ist
 func _position_of(player_id: String) -> Vector3:
 	if player_id == Net.local_player_id():
@@ -321,6 +362,8 @@ func _process(delta: float) -> void:
 	_save_wait += delta
 	if _save_wait >= SAVE_INTERVAL:
 		_save_wait = 0.0
+		if ServerArgs.active():
+			_watch_for_winter()
 		flush_save()
 
 
@@ -348,6 +391,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_F9 and OS.is_debug_build():  # Zeit vorspulen (nur Entwickler-Builds)
 		advance()
+	if key.keycode == KEY_F7 and OS.is_debug_build():
+		start_winter()
 
 
 ## Client im Koop: Zustand kommt vom Host (Schnappschuss), keine eigene Zeit, kein Speichern.
