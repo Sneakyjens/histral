@@ -17,6 +17,7 @@ var _since_send := 0.0
 var _conversations := {}
 var _guard := MoveGuard.new()
 var _corrected := {}  # peer_id -> letzte Rückholung
+var held := {}  # peer_id -> Ort, wer am Boden liegt (setzt der Kampf auf dem Host)
 var _seen := {}  # peer_id -> letzte Meldung (Client)
 
 
@@ -81,6 +82,10 @@ func _rpc_pose(pos: Vector3, yaw: float, moving: bool, focus: String) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	if not Net.players.has(peer_id) or not _plausible(pos, yaw):
 		return
+	if held.has(peer_id):
+		pos = Vector3(held[peer_id].x, pos.y, held[peer_id].z)
+		yaw = _remote[peer_id].target_yaw if _remote.has(peer_id) else yaw
+		moving = false
 	if Net.dedicated and not _guard.accept(peer_id, pos, Time.get_ticks_msec()):
 		if Time.get_ticks_msec() - int(_corrected.get(peer_id, -10000)) > CORRECT_MSEC:
 			_corrected[peer_id] = Time.get_ticks_msec()
@@ -207,6 +212,13 @@ func remote_poses() -> Dictionary:
 		var remote: RemotePlayer3D = _remote[peer_id]
 		poses[Net.player_id_of(peer_id)] = {"pos": remote.target_position, "yaw": remote.target_yaw}
 	return poses
+
+
+## Host und Client: "" = steht, sonst die Zeile unter dem Namen
+func show_fallen(player_id: String, note: String) -> void:
+	for peer_id: int in _remote:
+		if Net.player_id_of(peer_id) == player_id:
+			_remote[peer_id].set_note(note)
 
 
 ## Figur eines anderen Spielers (für Angriffs- und Trefferanimationen)

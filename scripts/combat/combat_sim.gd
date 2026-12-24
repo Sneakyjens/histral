@@ -14,6 +14,9 @@ signal player_rolled(player_id: String)
 signal leader_howls(enemy_id: int)  # Beginn, noch zu unterbrechen
 signal leader_howled(enemy_id: int)
 signal pack_broken(pack: int, leader_id: int, helpers: Array)
+signal player_downed(player_id: String)  # am Boden, ein Mitspieler kann aufhelfen
+signal help_broken(helper: String, patient: String)  # Treffer oder zu weit weg
+signal player_revived(helper: String, patient: String)
 
 var config: Dictionary
 var enemies: Array[Dictionary] = []  # {id, kind, pos, home, hp, cooldown, dead_for}
@@ -45,6 +48,8 @@ func add_enemy(kind: String, pos: Vector3, extra: Dictionary) -> int:
 
 
 func set_player(player_id: String, pos: Vector3, facing_yaw: float) -> void:
+	if is_down(player_id):
+		return  # wer liegt, bleibt liegen, egal was gemeldet wird
 	if not players.has(player_id):
 		players[player_id] = {"pos": pos, "facing": facing_yaw, "hp": int(config["player"]["max_hp"]), "max_hp": int(config["player"]["max_hp"]), "damage_bonus": 0, "cooldown": 0.0, "invulnerable": 0.0, "roll_cooldown": 0.0}
 	players[player_id]["pos"] = pos
@@ -62,8 +67,9 @@ func hp_of(player_id: String) -> int:
 ## Spieler schlägt zu. Gibt die getroffene Gegner-ID zurück oder -1.
 func player_attack(player_id: String) -> int:
 	var me: Dictionary = players.get(player_id, {})
-	if me.is_empty() or float(me["cooldown"]) > 0.0:
+	if me.is_empty() or is_down(player_id) or float(me["cooldown"]) > 0.0:
 		return -1
+	me.erase("helps")  # beide Hände am Schwert
 	var rules: Dictionary = config["player"]
 	me["cooldown"] = float(rules["cooldown"])
 	var forward := Vector3(-sin(me["facing"]), 0.0, -cos(me["facing"]))  # wie die Figur: Blick entlang -z bei Drehung 0
@@ -121,6 +127,7 @@ func step(delta: float) -> void:
 		me["roll_cooldown"] = maxf(0.0, float(me["roll_cooldown"]) - delta)
 		me["struck"] = maxf(0.0, float(me.get("struck", 0.0)) - delta)
 		_regenerate(me, delta)
+	_step_fallen(delta)
 	_step_packs(delta)
 	for enemy in enemies:
 		_step_enemy(enemy, delta)
@@ -230,7 +237,7 @@ func _step_in_pack(enemy: Dictionary, kind: Dictionary, pack: Dictionary, delta:
 		_flee(enemy, delta)
 		return true
 	var prey := str(enemy.get("prey", ""))
-	if prey.is_empty() or not players.has(prey):
+	if prey.is_empty() or not players.has(prey) or is_down(prey):
 		enemy["howl"] = -1.0
 		return false
 	var at: Vector3 = players[prey]["pos"]
@@ -354,7 +361,7 @@ func _nearest_target(enemy: Dictionary, aggro: float, leash := 0.0) -> String:
 	var best_distance := aggro
 	for id: String in players:
 		var pos: Vector3 = players[id]["pos"]
-		if _is_safe(pos):
+		if _is_safe(pos) or is_down(id):
 			continue
 		if _ground_distance(pos, enemy["home"]) > maxf(leash, float(kind["leash"])):
 			continue
@@ -375,16 +382,137 @@ static func _ground_distance(a: Vector3, b: Vector3) -> float:
 
 func _hurt_player(player_id: String, damage: int) -> void:
 	var me: Dictionary = players[player_id]
-	if float(me["invulnerable"]) > 0.0:
+	if float(me["invulnerable"]) > 0.0 or is_down(player_id):
 		return
 	me["hp"] = maxi(0, int(me["hp"]) - damage)
 	player_hit.emit(player_id, damage)
-	if int(me["hp"]) == 0:
-		me["hp"] = max_hp_of(player_id)
-		me["invulnerable"] = float(config["player"]["invulnerable_seconds"])
-		me["pos"] = _v(config["player"]["respawn"])
-		me["respawned"] = true
-		player_died.emit(player_id)
+	if me.has("helps"):
+		_break_help(player_id)
+	if int(me["hp"]) > 0:
+		return
+	if _friend_near(player_id):
+		me["down"] = float(config["revive"]["seconds"])
+		player_downed.emit(player_id)
+	else:
+		_wake(player_id)
+
+
+# --- Am Boden: ein Mitspieler hilft auf, sonst wacht man nach der Frist im Dorf auf ---
+
+func is_down(player_id: String) -> bool:
+	return float(players.get(player_id, {}).get("down", 0.0)) > 0.0
+
+
+## Steht noch jemand in der Nähe, der helfen könnte?
+func _friend_near(player_id: String) -> bool:
+	for id: String in players:
+		if id != player_id and not is_down(id) and _ground_distance(players[id]["pos"], players[player_id]["pos"]) <= float(config["revive"]["near"]):
+			return true
+	return false
+
+
+## Mit vollem Leben im Dorf aufwachen
+func _wake(player_id: String) -> void:
+	var me: Dictionary = players[player_id]
+	me.erase("down")
+	me["hp"] = max_hp_of(player_id)
+	me["invulnerable"] = float(config["player"]["invulnerable_seconds"])
+	me["pos"] = _v(config["player"]["respawn"])
+	me["respawned"] = true
+	player_died.emit(player_id)
+
+
+## Nicht länger warten. Gilt nur am Boden.
+func give_up(player_id: String) -> bool:
+	if not is_down(player_id):
+		return false
+	_wake(player_id)
+	return true
+
+
+## Der nächste Gefallene in Reichweite, "" = niemand
+func fallen_near(player_id: String) -> String:
+	var best := ""
+	var best_distance := float(config["revive"]["reach"])
+	for id: String in players:
+		if id != player_id and is_down(id):
+			var distance := _ground_distance(players[id]["pos"], players[player_id]["pos"])
+			if distance <= best_distance:
+				best = id
+				best_distance = distance
+	return best
+
+
+## Beginnt aufzuhelfen. Gibt zurück, wem, oder "".
+func start_help(player_id: String) -> String:
+	if not players.has(player_id) or is_down(player_id):
+		return ""
+	var patient := fallen_near(player_id)
+	if not patient.is_empty() and players[player_id].get("helps", "") != patient:
+		players[player_id]["helps"] = patient
+		players[player_id]["help_done"] = 0.0
+	return patient
+
+
+## Losgelassen
+func stop_help(player_id: String) -> void:
+	if players.has(player_id):
+		players[player_id].erase("helps")
+
+
+func _break_help(helper: String) -> void:
+	var patient: String = players[helper]["helps"]
+	players[helper].erase("helps")
+	help_broken.emit(helper, patient)
+
+
+func _step_fallen(delta: float) -> void:
+	var rules: Dictionary = config["revive"]
+	var helped := {}
+	for helper: String in players:
+		var me: Dictionary = players[helper]
+		if not me.has("helps"):
+			continue
+		var patient: String = me["helps"]
+		if not is_down(patient):  # steht schon, aufgewacht oder gegangen
+			me.erase("helps")
+		elif is_down(helper) or _ground_distance(players[patient]["pos"], me["pos"]) > float(rules["reach"]) + 0.4:
+			_break_help(helper)
+		else:
+			helped[patient] = true
+			me["help_done"] = float(me["help_done"]) + delta * 100.0 / (float(rules["hold"]) * float(me.get("help_percent", 100)))
+			if float(me["help_done"]) >= 1.0:
+				_raise(helper, patient)
+	for id: String in players:
+		# Solange jemand hilft, steht die Frist still
+		if is_down(id) and not helped.has(id):
+			players[id]["down"] = float(players[id]["down"]) - delta
+			if float(players[id]["down"]) <= 0.0:
+				_wake(id)
+
+
+func _raise(helper: String, patient: String) -> void:
+	players[helper].erase("helps")
+	var up: Dictionary = players[patient]
+	up.erase("down")
+	up["hp"] = mini(max_hp_of(patient), int(players[helper].get("help_health", config["revive"]["health"])))
+	up["invulnerable"] = float(config["revive"]["invulnerable_seconds"])
+	player_revived.emit(helper, patient)
+
+
+## Für die Anzeige: [{id, pos, left, by, done}], "by" hilft gerade und ist zu "done" (0..1) fertig
+func fallen_snapshot() -> Array:
+	var list := []
+	for id: String in players:
+		if not is_down(id):
+			continue
+		var entry := {"id": id, "pos": players[id]["pos"], "left": players[id]["down"], "by": "", "done": 0.0}
+		for helper: String in players:
+			if players[helper].get("helps", "") == id and float(players[helper]["help_done"]) >= float(entry["done"]):
+				entry["by"] = helper
+				entry["done"] = players[helper]["help_done"]
+		list.append(entry)
+	return list
 
 
 ## Zustand für die Anzeige beim Client: [{id, kind, pos, hp, dead}] 
@@ -402,8 +530,9 @@ static func _v(values: Array) -> Vector3:
 ## Ausweichrolle: kurze Unverwundbarkeit, dann Wartezeit. Gibt true zurück, wenn sie gilt.
 func player_roll(player_id: String) -> bool:
 	var me: Dictionary = players.get(player_id, {})
-	if me.is_empty() or float(me["roll_cooldown"]) > 0.0:
+	if me.is_empty() or is_down(player_id) or float(me["roll_cooldown"]) > 0.0:
 		return false
+	me.erase("helps")
 	me["roll_cooldown"] = float(config["player"]["roll_cooldown"])
 	me["invulnerable"] = maxf(float(me["invulnerable"]), float(config["player"]["roll_invulnerable"]))
 	player_rolled.emit(player_id)
@@ -415,7 +544,7 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 	enemy["windup"] = -1.0
 	enemy["cooldown"] = float(kind["cooldown"])
 	var target_id: String = enemy["target"]
-	if not players.has(target_id):
+	if not players.has(target_id) or is_down(target_id):
 		return
 	var distance := _ground_distance(players[target_id]["pos"], enemy["pos"])
 	if distance <= float(kind["range"]) * float(kind["reach_factor"]):
@@ -427,7 +556,7 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 func _regenerate(me: Dictionary, delta: float) -> void:
 	var max_hp := int(me["max_hp"])
 	var pos: Vector3 = me["pos"]
-	if int(me["hp"]) >= max_hp or not _is_safe(pos):
+	if int(me["hp"]) >= max_hp or float(me.get("down", 0.0)) > 0.0 or not _is_safe(pos):
 		me["regen"] = 0.0
 		return
 	me["regen"] = float(me.get("regen", 0.0)) + float(config["player"].get("regen_safe_per_second", 0.0)) * delta
@@ -440,7 +569,7 @@ func _regenerate(me: Dictionary, delta: float) -> void:
 ## Heilung durch Essen. Gibt false zurück, wenn das Leben schon voll ist.
 func heal(player_id: String, amount: int) -> bool:
 	var me: Dictionary = players.get(player_id, {})
-	if me.is_empty():
+	if me.is_empty() or is_down(player_id):
 		return false
 	var max_hp := int(me["max_hp"])
 	if int(me["hp"]) >= max_hp:
@@ -451,12 +580,12 @@ func heal(player_id: String, amount: int) -> bool:
 
 ## Nächste verletzte Person in Reichweite, sonst man selbst, sonst niemand ("")
 func patient_for(healer: String, reach: float) -> String:
-	if not players.has(healer):
+	if not players.has(healer) or is_down(healer):
 		return ""
 	var best := ""
 	var best_distance := reach
 	for id: String in players:
-		if id == healer or hp_of(id) >= max_hp_of(id):
+		if id == healer or is_down(id) or hp_of(id) >= max_hp_of(id):
 			continue
 		var distance := _ground_distance(players[id]["pos"], players[healer]["pos"])
 		if distance < best_distance:
@@ -494,4 +623,6 @@ func set_gear(player_id: String, damage_bonus: int, hp_bonus: int) -> void:
 	var new_max := int(config["player"]["max_hp"]) + hp_bonus
 	var diff := new_max - int(me["max_hp"])
 	me["max_hp"] = new_max
+	if is_down(player_id):
+		return
 	me["hp"] = clampi(int(me["hp"]) + maxi(diff, 0), 0, new_max)

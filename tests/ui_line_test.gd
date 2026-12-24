@@ -2,7 +2,7 @@ extends Node
 ## Durchgängige Oberfläche: Farben und Schriftgrößen kommen nur aus UiTheme, Tasten nur als [E] in KeyLine.
 ## godot --headless --path . --quit-after 300 res://tests/ui_line_test.tscn
 
-const FILES := ["scripts/menu.gd", "scripts/dialogue_box.gd", "scripts/chronicle_panel.gd", "scripts/main3d.gd"]
+const FILES := ["scripts/menu.gd", "scripts/dialogue_box.gd", "scripts/chronicle_panel.gd", "scripts/main3d.gd", "scripts/combat/combat_controller.gd", "scripts/combat/revive_prompt.gd"]
 ## Bilder statt Bedienfläche: hier dürfen eigene Farben stehen
 const PICTURES := ["ui_theme.gd", "round_sign.gd", "valley_map.gd"]
 

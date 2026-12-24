@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 		_hint.text = line
 		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 		var chat := get_tree().get_first_node_in_group("chat_panel") as ChatPanel
-		var free := (box == null or not box.is_open) and (journal == null or not journal.visible) and (chat == null or not chat.is_typing())
+		var free := (box == null or not box.is_open) and (journal == null or not journal.visible) and (chat == null or not chat.is_typing()) and not RevivePrompt.showing(get_tree())
 		if free:
 			_hint_age += delta if inside else 0.5
 		var wood := get_tree().get_first_node_in_group("firewood")

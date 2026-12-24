@@ -28,17 +28,17 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 - Keine privaten Pfade, Namen, Modelle oder Builds in Git. `scenes/main.tscn` nicht committen.
 - Für jeden Testlauf ein leeres `APPDATA` setzen, damit der echte Spielstand unberührt bleibt. Neue Kopie einmal mit `godot_console --headless --path . --import` vorbereiten.
 - **Eine Grafikkarte für alle:** Messungen mit dem KI-Modell oder mit Bildrate nur, wenn sonst nichts läuft. Den Entwickler vorher fragen.
-- **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben. Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Sitzung M6-2 `port=7851`, Astra `port=7871`.
-- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 6. M6-2 nimmt 7, M7 nimmt bei Bedarf 8.
+- **Ports:** Die Koop-Tests 7791 bis 7799 sind fest vergeben (7799 `coop_revive_test`). Ist einer belegt, läuft derselbe Test nebenan, dann später wiederholen. Servertest: Claude `port=7801`, Astra `port=7871`.
+- **Netzprotokoll** (`Net.PROTOCOL`): jetzt 7. M7 nimmt bei Bedarf 8.
 
 ## Aufgaben
 
 | Kennung | Aufgabe | Wer | Branch | Stand |
 |---|---|---|---|---|
-| M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `claude/m6-aufhelfen-09ee60` | fertig, wartet auf Prüfung und Zusammenführen |
+| M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `main` | fertig, [Bericht](berichte/m6-aufhelfen.md) |
 | UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | `main` | fertig, wartet auf den Eindruck des Entwicklers |
 | R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
-| K-1 | Befunde aus R-1 beheben | Claude | nach M6-2 festlegen | wartet auf M6-2 (gleiche Dateien) |
+| K-1 | Befunde aus R-1 beheben | Claude | `main` | frei, als Nächstes |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | begonnen |
 
 ### R-1 · Gegenprüfung Wolfsrudel

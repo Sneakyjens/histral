@@ -16,6 +16,7 @@
 		{"type": "gift", "data": {"treated": true}, "skill": "healing", "xp": 25},
 		{"type": "tend", "data": {"self": false}, "skill": "healing", "xp": 12},
 		{"type": "tend", "skill": "healing", "xp": 5},
+		{"type": "revive", "skill": "healing", "xp": 15},
 		{"type": "explore", "skill": "exploring", "xp": 6},
 		{"type": "survey", "skill": "exploring", "xp": 25},
 		{"type": "gather", "skill": "exploring", "xp": 4}
@@ -42,8 +43,8 @@
 		"healing": {
 			"name": "Healing", "witness": "elda", "praise": "knows how to tend the sick",
 			"start": "Tend wounds with herbs (H).",
-			"effect": {"tend": [20, 24, 28, 32, 36, 40], "fever_ticks": [0, 0, 1, 2, 3, 4]},
-			"text": "Tending with herbs restores {tend} health."
+			"effect": {"tend": [20, 24, 28, 32, 36, 40], "revive": [15, 18, 21, 24, 27, 30], "revive_percent": [100, 92, 84, 76, 68, 60], "fever_ticks": [0, 0, 1, 2, 3, 4]},
+			"text": "Herbs restore {tend} health, helping somebody up {revive}."
 		},
 		"exploring": {
 			"name": "Exploring", "witness": "bram", "praise": "knows the far slopes",

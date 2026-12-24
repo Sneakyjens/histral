@@ -13,6 +13,8 @@ var _air_until := 0
 ## Auf dem eigenen Server null: niemand schaut zu, und der Bau hielte ihn rund 40 ms je Spieler an
 var _figure: Figure3D = null if Net.dedicated else Figure3D.new()
 var _label := Label3D.new()
+var _name := ""
+var _note := ""
 
 
 func _ready() -> void:
@@ -29,7 +31,14 @@ func _ready() -> void:
 
 
 func set_player_name(text: String) -> void:
-	_label.text = text
+	_name = text
+	_label.text = _name + _note
+
+
+## Zweite Zeile am Namensschild, zum Beispiel wer am Boden liegt
+func set_note(text: String) -> void:
+	_note = "" if text.is_empty() else "\n" + text
+	_label.text = _name + _note
 
 
 func _exit_tree() -> void:

@@ -18,7 +18,7 @@ signal work_reply(station: String, line: String)
 enum Role { OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
-const PROTOCOL := 6  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
+const PROTOCOL := 7  # bei jeder Änderung erhöhen, die alte und neue Versionen unverträglich macht
 const LOGIN_SECONDS := 10.0
 const SYNC_INTERVAL_MSEC := 100
 const SERVER_SYNC_INTERVAL_MSEC := 250
@@ -183,12 +183,21 @@ func send_command(cmd: Dictionary) -> Dictionary:
 	if role == Role.CLIENT:
 		_rpc_command.rpc_id(1, cmd)
 		return {}
+	if _lies(local_player_id()):
+		return {"ok": false, "reason": "down"}
 	return World.apply(local_player_id(), cmd)
+
+
+## Wer am Boden liegt, kann nichts tun außer warten oder aufgeben
+func _lies(player_id: String) -> bool:
+	return World.is_down.is_valid() and World.is_down.call(player_id)
 
 
 @rpc("any_peer", "reliable")
 func _rpc_command(cmd: Dictionary) -> void:
 	if role != Role.HOST or not _may_act(multiplayer.get_remote_sender_id()):
+		return
+	if _lies(player_id_of(multiplayer.get_remote_sender_id())):
 		return
 	var name := str(cmd.get("cmd", ""))
 	if not CLIENT_COMMANDS.has(name):
@@ -558,7 +567,7 @@ func _rpc_talk_begin(npc: String) -> void:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	var session := _session_for(peer_id, npc.left(32))
-	if session == null or not _may_act(peer_id) or not _near_villager(peer_id, npc):
+	if session == null or not _may_act(peer_id) or _lies(player_id_of(peer_id)) or not _near_villager(peer_id, npc):
 		return
 	session.begin()
 	await _answer(peer_id, session, NpcSession.GREETING)
@@ -573,7 +582,7 @@ func _rpc_talk_say(npc: String, text: String) -> void:
 		return
 	_last_talk_msec[peer_id] = Time.get_ticks_msec()
 	var session := _session_for(peer_id, npc.left(32))
-	if session == null or text.strip_edges().is_empty() or not _near_villager(peer_id, npc):
+	if session == null or text.strip_edges().is_empty() or _lies(player_id_of(peer_id)) or not _near_villager(peer_id, npc):
 		return
 	await _answer(peer_id, session, text.strip_edges().left(MAX_TALK_LENGTH))
 
@@ -596,7 +605,7 @@ func _rpc_talk_bark(npc: String) -> void:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	var session := _session_for(peer_id, npc.left(32))
-	if session == null or not _may_act(peer_id) or not _near_villager(peer_id, npc):
+	if session == null or not _may_act(peer_id) or _lies(player_id_of(peer_id)) or not _near_villager(peer_id, npc):
 		return
 	var line := session.bark()
 	if not line.is_empty():

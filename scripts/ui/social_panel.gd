@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 			if distance < best:
 				best = distance
 				_near = id
-	_prompt.text = "" if _near.is_empty() else "%s    [T] Trade%s" % [_name(_near), "" if _in_group(_near) else "    [G] Invite to group"]
+	_prompt.text = "" if _near.is_empty() or RevivePrompt.showing(get_tree()) else "%s    [T] Trade%s" % [_name(_near), "" if _in_group(_near) else "    [G] Invite to group"]
 
 
 func _unhandled_input(event: InputEvent) -> void:

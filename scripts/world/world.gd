@@ -16,6 +16,9 @@ var find_patient := Callable()
 ## Der Kampf (Host) kann Essen ablehnen, solange das Leben voll ist: Callable(player_id) -> bool
 var can_heal := Callable()
 
+## Der Kampf (Host) weiß, wer am Boden liegt: Callable(player_id) -> bool
+var is_down := Callable()
+
 ## Spieler-ID des lokalen Spielers (Solo, und der Host im Koop). Die Welt selbst kennt viele Spieler.
 const LOCAL_PLAYER_ID := "p1"
 
@@ -465,6 +468,23 @@ func tend(player_id: String) -> Dictionary:
 	tended.emit(player_id, patient, heal)
 	_report(before)
 	return {"ok": true, "reason": ""}
+
+
+## Jemandem aufgeholfen: Ein Bündel Kräuter wird verbraucht, falls da. Gibt das zusätzliche Leben zurück.
+func note_revive(helper: String, patient: String, health: int) -> int:
+	if _follower:
+		return 0
+	var before := state.events.size()
+	var items: Dictionary = TradeRules.wallet(state, content, helper)["items"]
+	var extra := 0
+	if int(items.get("herbs", 0)) > 0:
+		extra = Skills.effect(state, content, helper, "healing", "tend")
+		items["herbs"] = int(items["herbs"]) - 1
+		if items["herbs"] == 0:
+			items.erase("herbs")
+	state.add_event("revive", helper, patient, "", -1, {"heal": health + extra, "herbs": extra > 0})
+	_report(before)
+	return extra
 
 
 ## Wer beim Kampf mitgeholfen hat, lernt auch daraus.

@@ -464,3 +464,11 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung am Endstand:** Gesamtlauf 47 von 47, Servertest mit 16 Bots und alle acht Koop-Paare ohne Fehler. `coop_bakery_test` fiel einmal durch, als vier Paare gleichzeitig liefen (Zeitfenster 5 s), einzeln danach zweimal ohne Fehler. Bilder in 1280 × 720, 1600 × 900 und 1920 × 1080 angesehen.
 - **R-1 übernommen:** Astras [Bericht](docs/berichte/r1-wolfsrudel.md). Der Hauptbefund ist im Code bestätigt: `pack_test` kämpft gegen vier Wölfe, neue Welten starten mit drei. Einer allein siegt dort laut Astra in 20 bis 25 von 30 Kämpfen. Die Aussage „das Rudel braucht Freunde“ gilt also für das Startrudel nicht. Behebung als K-1 auf der Tafel.
 - **Offen:** Vom Entwickler noch nicht gespielt. Bedienung mit Tastatur allein und Textvergrößerung nicht geprüft. Windows-Version nicht neu gebaut.
+
+## 24.12.2026 · M6-2 zusammengeführt: Gefallenen aufhelfen (vom Entwickler freigegeben)
+
+- **Inhalt:** Regeln, Messwerte und offene Punkte im [Bericht](docs/berichte/m6-aufhelfen.md). Kurz: Wer in Gesellschaft fällt, liegt bis zu 30 s. Danebenstehen und E 3 s halten hilft auf. Netzprotokoll 7.
+- **Beim Zusammenführen geändert:** Der Hinweis nutzt die neuen Bausteine und steht unten in der Mitte. Einstiegshilfe und Tauschangebot treten solange zurück. Fällt man im Gespräch, schließt es sich von selbst, damit E zum Aufgeben wirkt. Schadenszahlen haben Schrift und Farbe aus `UiTheme`. `ui_line_test` prüft jetzt auch die Anzeigen im Kampf.
+- **Durchgesehen:** Der Host entscheidet, wer liegt, hilft und aufsteht. Befehle, Gespräche und Ortsmeldungen von Liegenden weist er ab.
+- **Prüfung:** Gesamtlauf 48 von 48 in der Hauptkopie (auch `model_paths`), alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler. Danach änderten sich nur zwei Texte und eine neue Prüfung in `revive_test`, dafür `revive_test`, `ui_line_test` und `coop_revive_test` wiederholt. Der Server braucht je Schritt so lange wie vor der Änderung (1,5 bis 3,7 ms, Aussetzer nach dem Beitreten höchstens 33 ms). Bilder angesehen.
+- **Offen:** Nicht von Menschen gespielt. Kein eigener Ton. Windows-Version nicht neu gebaut. Als Nächstes K-1 (Befunde aus R-1), vor allem das zu schwache Startrudel.
