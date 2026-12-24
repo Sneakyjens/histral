@@ -223,12 +223,16 @@ func _scene() -> void:
 	combat.sim.players["p1"]["invulnerable"] = 0.0
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	box.open("Elda", ["Hello."] as Array[String])
+	var book := get_tree().get_first_node_in_group("journal_book")
+	book._switch(KEY_M)
+	_check("the map is open", book.is_showing())
 	combat.sim.players["p1"]["down"] = 30.0  # als wäre jemand in der Nähe gewesen
 	combat.sim.players["p1"]["hp"] = 0
 	await get_tree().create_timer(0.3).timeout
 	var figure: Figure3D = player.figure()
 	_check("the figure lies down", player.down and figure._posture == "down" and figure._animations.assigned_animation == "Death01")
 	_check("falling ends a conversation", not box.is_open)
+	_check("and folds the map, so E works", not book.is_showing() and not combat._hands_full())
 	_check("the prompt says how to go on", combat._prompt.title().begins_with("You are down"))
 	figure.play_hit()
 	figure.set_airborne(true)

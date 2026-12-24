@@ -32,6 +32,7 @@ func _ready() -> void:
 	_frame.page.add_child(_book)
 	_panel.visible = false
 	_panel.add_to_group("blocks_pause")
+	add_to_group("journal_book")
 	add_child(_panel)
 	if whole:
 		_travel = Travel.new()
@@ -69,6 +70,12 @@ func _process(_delta: float) -> void:
 
 func is_showing() -> bool:
 	return _panel.visible
+
+
+## Alle Seiten schließen
+func put_away() -> void:
+	if _panel.visible:
+		_switch(0)
 
 
 func shown_text() -> String:

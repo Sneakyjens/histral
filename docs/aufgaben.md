@@ -47,6 +47,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | W-1 | Winter: Regeln und nachgespielte Winter | Claude, eigene Sitzung | `main` | fertig, [Bericht](berichte/w1-winter.md), zusammengeführt |
 | W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf T-1 |
 | S-1 | Stimme beginnt, während sie entsteht | Claude | `main` | fertig, noch nicht angehört, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
+| D-1 | Stolpersteine im Dorf: pleite, volles Lager, Karte am Boden | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
 ### R-1 · Gegenprüfung Wolfsrudel
@@ -91,7 +92,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 - **Regeln:** [e1-winter.md](berichte/e1-winter.md), vom Entwickler am 24.12.2026 freigegeben.
 - **W-1:** eigene Regeldatei und Daten, Winteruhr, Bedarf, Nächte, beide Ausgänge, Speichern. Netzprotokoll 8. Bots spielen den Winter mit Startmünzen für 1, 2, 4 und 8 Personen durch. Schaffen fleißige Bots ihn nicht, sinkt der Bedarf.
-- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen. Zu klären: Fleißige Bots haben den Vorrat nach 4 bis 18 von 72 Minuten voll, danach gibt es nichts mehr zu tun. Die Vorbereitung bleibt laut W-1-Sitzung bei sechs Spieltagen, im Spieltest auf Wartezeit achten. Wer keine Münzen mehr hat, braucht einen Hinweis.
+- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite. Die Bewohner nennen das Wetter seit K-2 aus `data/world/daybook.json` (immer klar und trocken). Der Winter muss dort eigene Sätze bekommen. Zu klären: Fleißige Bots haben den Vorrat nach 4 bis 18 von 72 Minuten voll, danach gibt es nichts mehr zu tun. Die Vorbereitung bleibt laut W-1-Sitzung bei sechs Spieltagen, im Spieltest auf Wartezeit achten. Einen Hinweis für Pleite gibt es seit D-1 beim Handel.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

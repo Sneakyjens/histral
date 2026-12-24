@@ -239,6 +239,7 @@ func _show_fallen(list: Array) -> void:
 		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 		if box != null and box.is_open:
 			box.close()  # sonst nähme das Gespräch die Taste zum Aufgeben weg
+		get_tree().call_group("journal_book", "put_away")  # Beutel und Karte ebenso
 	var people := {me: true}
 	for info: Dictionary in Net.players.values():
 		people[info["id"]] = true

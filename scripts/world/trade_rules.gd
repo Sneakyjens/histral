@@ -219,6 +219,23 @@ static func shop_text(content: WorldContent, npc: String, state: WorldState = nu
 	return "You trade goods. You sell: %s. You buy: %s. Prices and stock are fixed and the village rules handle every sale, so never invent other prices or goods." % [", ".join(sells), ", ".join(buys)] + note + stock_note
 
 
+## Wie jemand ohne Geld jetzt gerade zu Münzen kommt: [Satz für den Bewohner, kurz für die Anzeige]
+static func earn_tip(state: WorldState, content: WorldContent, npc: String) -> Array:
+	var fuel := sell_price(content, "wood")
+	if not Economy.is_ill(state, "elda") and Economy.room_for(state, content, "elda", "wood") > 0 and Economy.purse(state, content, "elda") >= fuel:
+		return ["Fallen branches in the forest are free to gather, and %s firewood." % ("you buy" if npc == "elda" else "Elda buys"), "Elda buys firewood"]
+	return ["Every wolf killed outside the village earns a few coins, but it is dangerous to go alone.", "Wolves outside the village bring coins"]
+
+
+## Wer nimmt eine Ware noch, die hier nicht mehr passt? "" = im Moment niemand
+static func other_buyer(state: WorldState, content: WorldContent, npc: String, item: String) -> String:
+	for other: String in content.items["shops"]:
+		if other != npc and item in content.items["shops"][other]["buys"] and not Economy.is_ill(state, other) \
+				and Economy.room_for(state, content, other, item) > 0 and Economy.purse(state, content, other) >= sell_price(content, item):
+			return other
+	return ""
+
+
 ## Rabatt durch Feilschen: nur wer dem NPC wohlgesinnt ist (regard >= warm_regard) bekommt 10 %, ab 60 sogar 20 %.
 static func haggle_discount(state: WorldState, content: WorldContent, npc: String, player_id: String) -> int:
 	var regard := state.relation(npc, player_id, "regard")

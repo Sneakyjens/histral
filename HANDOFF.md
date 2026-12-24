@@ -573,3 +573,12 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung:** `tts_test` neu mit zerstückelten Aufnahmen, Abspielen bis zum Ende, Abbruch und einem nachgestellten Stimmdienst (langsam, Fehlerseite, abgerissen, stumm). Gesamtlauf 51 von 51, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler. `dialogue_flow` scheiterte einmal, als alles zugleich lief und der PC überlastet war, danach siebenmal sauber.
 - **Tests geändert:** `winter_test` verlangt jetzt mindestens Protokoll 8 statt genau 8. Die Sprachmessung der Bots zählt „hörbar“ ab 0,2 s Ton, weil jetzt Stücke statt Sätze ankommen.
 - **Offen:** Nicht angehört. Nicht mit Sprachmodell, vier Sprechern und über eine echte Leitung gemessen. Paket nicht neu gebaut.
+
+## 24.12.2026 · D-1: Zwei Stolpersteine im Dorf
+
+- **Pleite:** Wer etwas nicht bezahlen kann, erfährt jetzt, wie er gerade zu Münzen kommt: Äste sammeln und an Elda verkaufen, solange sie Platz und Geld hat, sonst Wölfe. Die Regeln wählen den Rat aus dem Weltzustand, der Bewohner sagt ihn in eigenen Worten (`TradeRules.earn_tip`).
+- **Volles Lager oder leere Kasse:** Nimmt ein anderer Bewohner die Ware noch, wird er genannt (`other_buyer`).
+- **Anzeige:** Statt „No trade · npc full“ steht da jetzt ein lesbarer Grund, etwa „Elda has no room for more. Try Bram“.
+- **Am Boden:** Offene Karte, Beutel oder Chronik schließen sich beim Sturz, sonst wirkte E zum Aufgeben nicht. Beim Gespräch war das schon behoben, die Notiz im Bericht zu M6 ist überholt.
+- **Prüfung:** neue Fälle in `trade_test` und `revive_test`. Gesamtlauf 51 von 51, Servertest mit 16 Bots ohne Fehler. Von den neun Koop-Paaren scheiterten `coop_bakery_test` und `coop_road_test` je einmal, danach drei- und zweimal sauber. Dort läuft der Gastgeber schneller als in Echtzeit, unter Last verpasst der Gast eine Stufe. Nicht behoben.
+- **Offen:** Ob das Modell den Rat gut formuliert, ist nicht mit dem echten Modell geprüft. Paket nicht neu gebaut.

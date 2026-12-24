@@ -317,10 +317,19 @@ func _handle_trade(player_text: String) -> String:
 		_receipt = "%s %d × %s · %s%d coins" % ["Bought" if wish["deal"] == "buy" else "Sold", quantity, item_name, "−" if wish["deal"] == "buy" else "+", result["cost"]]
 		var verb := "sold the player" if wish["deal"] == "buy" else "bought from the player"
 		return "You just %s %d x %s for %d coins. The deal is done." % [verb, wish["quantity"], item_name, result["cost"]] + _haggle_note(wish, discount)
-	_receipt = "No trade · " + str(result["reason"]).replace("_", " ")
-	match str(result["reason"]):
+	var reason := str(result["reason"])
+	var other := TradeRules.other_buyer(World.state, World.content, profile.id, str(wish["item"])) if reason in ["npc_full", "npc_poor"] else ""
+	var other_name := World.content.npc_name(other) if not other.is_empty() else ""
+	var tip := TradeRules.earn_tip(World.state, World.content, profile.id)
+	_receipt = "No trade · " + str({"no_coins": "Not enough coins. " + tip[1], "no_items": "Not in your bag", "hostile": "%s is angry with you" % profile.display_name,
+		"sold_out": "Sold out for now", "npc_poor": "%s is short of coins" % profile.display_name, "npc_full": "%s has no room for more" % profile.display_name,
+		"ill": "%s is ill" % profile.display_name, "not_traded": "%s does not trade this" % profile.display_name}.get(reason, reason.replace("_", " ")))
+	if not other.is_empty():
+		_receipt += ". Try %s" % other_name
+	var elsewhere := "" if other.is_empty() else " %s still buys it, tell the player so." % other_name
+	match reason:
 		"no_coins":
-			return "The player wanted to buy %s but cannot afford it. Refuse politely; nothing was sold." % item_name
+			return "The player wanted to buy %s but cannot afford it. Refuse politely; nothing was sold. Give this advice in your own words: %s" % [item_name, tip[0]]
 		"no_items":
 			return "The player wanted to sell %s but does not have it. Nothing was bought." % item_name
 		"hostile":
@@ -328,9 +337,9 @@ func _handle_trade(player_text: String) -> String:
 		"sold_out":
 			return "You are sold out of %s right now. Nothing was sold; say so and suggest coming back later." % item_name
 		"npc_poor":
-			return "You cannot afford to buy %s because your cash box is nearly empty. Nothing was bought." % item_name
+			return "You cannot afford to buy %s because your cash box is nearly empty. Nothing was bought.%s" % [item_name, elsewhere]
 		"npc_full":
-			return "You have all the %s you can store. Nothing was bought." % item_name
+			return "You have all the %s you can store. Nothing was bought.%s" % [item_name, elsewhere]
 		"ill":
 			return "You are ill and not trading today. Nothing was exchanged."
 		"not_traded":
