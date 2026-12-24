@@ -1,6 +1,6 @@
 # E-1 · Regeln für den Winter-Prototyp
 
-Stand 24.12.2026. Entwurf zur Freigabe, noch kein Code. Grundlage: [Endgame-Vorlage](e1-endgame.md), Richtung A „Jahre des Tals“. Alle Mengen sind aus den heutigen Preisen und Takten gerechnet und noch nicht gespielt.
+Stand 24.12.2026. **Vom Entwickler am 24.12.2026 freigegeben**, noch kein Code. Grundlage: [Endgame-Vorlage](e1-endgame.md), Richtung A „Jahre des Tals“. Alle Mengen sind aus den heutigen Preisen und Takten gerechnet und noch nicht gespielt.
 
 ## Was gebaut wird und warum
 

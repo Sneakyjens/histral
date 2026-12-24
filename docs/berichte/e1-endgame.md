@@ -1,6 +1,6 @@
 # E-1 · Endgame: Vorbilder und Vorschlag
 
-Stand 24.12.2026. **Entschieden am 24.12.2026: Der Entwickler wählt Richtung A, „Jahre des Tals“.** Wann der Prototyp beginnt und woran das Jahr hängt (echte Wochen oder gespielte Zeit), ist noch offen.
+Stand 24.12.2026. **Entschieden am 24.12.2026: Der Entwickler wählt Richtung A, „Jahre des Tals“.** Die [Regeln für den Winter-Prototyp](e1-winter.md) sind freigegeben, das Jahr hängt dort an gespielter Zeit. Wann der Bau beginnt, ist noch offen.
 
 **Quellenlage:** GameGene wurde nicht genutzt, der Entwickler wollte sich dort nicht registrieren. Grundlage ist eine kurze, allgemein gehaltene Websuche. Zu Welten mit 16 bis 32 Spielern gibt es wenig Belastbares, das meiste sind Interviews und Spielerstimmen.
 
