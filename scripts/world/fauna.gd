@@ -29,6 +29,7 @@ const FARM_RADIUS_DM := 450
 const HUNGRY := 60
 const QUIET := "wild:last_pack"  # letzter Tag mit einem Rudel aus drei Erwachsenen
 const QUIET_DAYS := 4
+const FIRST_PACK := 4  # so viele, dass einer allein kaum gewinnt (pack_test)
 const BROKEN := "wild:broken"  # Nummer des letzten Ereignisses "Rudel vertrieben"
 const BROKEN_DAYS := 3
 
@@ -47,17 +48,19 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 	for i in 5:
 		var at := _ring_point(state, 0, S_DEER, i, 300, 850)
 		_add_herd(state, 3 + Dice.below(4, state.seed, 0, S_DEER + 1, i), at)
-	for i in 4:
+	for i in FIRST_PACK + 1:
 		var at := _ring_point(state, 0, S_WOLF, i, 400, 850)
 		var wolf := _add_wolf(state, i % 2, 30 + Dice.below(50, state.seed, 0, S_WOLF + 1, i), at, Dice.below(100, state.seed, 0, S_WOLF + 2, i))
 		wolf["hunger"] = 20
-	# Drei von ihnen sind schon ein Rudel
-	_settle_pack(state, state.wolves.slice(0, 3))
+	# Alle bis auf einen sind schon ein Rudel
+	_settle_pack(state, state.wolves.slice(0, FIRST_PACK))
 
 
 ## Ein Spieltag Tierleben
 static func daily(state: WorldState, day_ticks: int) -> void:
 	var day := state.tick / day_ticks
+	for pack: Dictionary in state.packs:
+		pack.erase("flee")  # spätestens am nächsten Tag haben sie sich gefangen
 	_hares(state)
 	_deer(state, day)
 	_wolves(state, day)
@@ -381,7 +384,7 @@ static func pack_broken(state: WorldState, content: WorldContent, pack_id: int, 
 		names.append(SituationRules._player_label(state, who))
 		for thanks: Array in [["bram", 8], ["mira", 4], ["hazel", 6]]:
 			state.set_relation(thanks[0], who, "regard", state.relation(thanks[0], who, "regard") + int(thanks[1]))
-	var text := "%s broke the wolf pack led by %s. The rest fled into the hills." % [" and ".join(names), leader]
+	var text := "%s broke the wolf pack led by %s. %s" % [" and ".join(names), leader, "The rest fled into the hills." if not pack.is_empty() else "That pack is no more."]
 	state.facts[BROKEN] = state.add_event("pack_broken", helpers[0], "", "", -1, {"text": text, "leader": leader, "helpers": helpers})
 
 

@@ -556,6 +556,7 @@ func _on_howl(enemy_id: int, fx: String, text: String) -> void:
 
 
 func _on_pack_broken(pack: int, leader_id: int, helpers: Array) -> void:
+	bridge.on_pack_broken(pack)
 	World.pack_broken(pack, str(sim.enemies[leader_id].get("name", "")), helpers)
 	for id: String in helpers:
 		_notify(id, "The leader is down. The pack scatters into the hills.")

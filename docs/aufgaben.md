@@ -38,8 +38,10 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `main` | fertig, [Bericht](berichte/m6-aufhelfen.md) |
 | UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | `main` | fertig, wartet auf den Eindruck des Entwicklers |
 | R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
-| K-1 | Befunde aus R-1 beheben | Claude | `main` | frei, als Nächstes |
-| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | begonnen |
+| K-1 | Befunde aus R-1 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
+| R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, nach M7 |
+| E-1 | Endgame: Vorbilder und Vorschlag | Claude | `main` | frei, wartet auf eine Sitzung mit GameGene |
+| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig gemeldet, Claude prüft und führt zusammen |
 
 ### R-1 · Gegenprüfung Wolfsrudel
 
@@ -55,6 +57,18 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 - **Fremdes Rudel:** Ein Treffer bindet nur das getroffene Rudel.
 - **Gleichzeitige Bisse:** Die Ausnahme nahe am Leitwolf entweder abschaffen oder ausdrücklich testen.
 - **Fertig:** zu jedem Punkt ein Test, der vorher scheitert. Astra prüft gegen.
+
+### R-2 · Gegenprüfung K-1
+
+- **Umfang:** der Commit „K-1“ auf `main`. Sind die fünf Befunde wirklich behoben, und ist dabei Neues kaputtgegangen? Schwerpunkt: Beiträge je Kampf (`packs[id]["helpers"]`, `_forget_blows`), gespeicherte Flucht (`WolfBridge._keep_flight`), Obergrenze der Bisse (`_may_bite`).
+- **Stärke:** `pack_test -- runs=120` misst auf mehr Welten. Ist der nachgespielte Kämpfer ein fairer Maßstab für Menschen?
+- **Fertig:** Bericht `docs/berichte/r2-rudel.md`. Nichts reparieren, nur melden.
+
+### E-1 · Endgame
+
+- **Frage:** Was hält Spieler in einem dauerhaften Tal für 16 bis 32 Leute, wenn alles Bekannte erledigt ist? Der Entwickler hat am 24.12.2026 zugestimmt, dafür zuerst GameGene zu nutzen.
+- **Datenschutz:** Der Dienst speichert Anfragen. Nur allgemein fragen, ohne Namen, Texte oder Pläne von Histral.
+- **Fertig:** kurze Vorlage mit belegten Vorbildern und einer Empfehlung. Der Entwickler entscheidet.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

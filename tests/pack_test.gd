@@ -6,6 +6,7 @@ const STEP := 1.0 / 30.0
 const RUNS := 30
 var _failures := 0
 var _config: Dictionary
+var _starts := {}  # Welt -> Wölfe ihres ersten Rudels
 
 
 func _check(label: String, ok: bool) -> void:
@@ -21,6 +22,28 @@ func _sim(wolves := 4) -> CombatSim:
 	var sim := CombatSim.new(config)
 	for i in wolves:
 		sim.add_enemy("leader" if i == 0 else "wolf", Vector3(40.0 + (i % 2) * 2.5, 0, 40.0 + i * 1.8), {"permanent": true, "pack": 7})
+	return sim
+
+
+## Das Rudel, mit dem eine neue Welt wirklich beginnt: Fauna stellt es auf, WolfBridge holt es in den Kampf.
+## Nur der Ort ist verschoben, damit alle auf derselben freien Fläche kämpfen.
+func _start_pack(world: int) -> CombatSim:
+	if not _starts.has(world):
+		var s := WorldState.new()
+		s.seed = world
+		Ecology.ensure(s, 36)
+		var from := _sim(0)
+		var den := Vector3(int(s.packs[0]["dx"]) / 10.0, 0, int(s.packs[0]["dz"]) / 10.0)
+		from.set_player("probe", den, 0.0)
+		WolfBridge.new(from, s).update()
+		var wolves := []
+		for e in from.enemies:
+			if int(e["pack"]) == int(s.packs[0]["id"]):
+				wolves.append([e["kind"], e["pos"] - den + Vector3(41, 0, 43), {"permanent": true, "pack": 7, "aggro": e["aggro"]}])
+		_starts[world] = wolves
+	var sim := _sim(0)
+	for wolf: Array in _starts[world]:
+		sim.add_enemy(wolf[0], wolf[1], wolf[2])
 	return sim
 
 
@@ -116,13 +139,20 @@ func _move(sim: CombatSim, bot: Dictionary) -> void:
 
 func _ready() -> void:
 	_config = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/combat.json"))
-	for arg in OS.get_cmdline_user_args():  # Abstimmung: -- set=pack.bite=1.8
+	for arg in OS.get_cmdline_user_args():  # Abstimmung: -- set=pack.howl_heal=14
 		if arg.begins_with("set="):
 			var part := arg.trim_prefix("set=").split("=")
 			var spot := part[0].split(".")
 			var group: Dictionary = _config["pack"] if spot[0] == "pack" else _config["enemies"][spot[0]]
 			group[spot[1]] = float(part[1])
+	for arg in OS.get_cmdline_user_args():  # Messen auf mehr Welten: -- runs=120
+		if arg.begins_with("runs="):
+			_measure(int(arg.trim_prefix("runs=")))
+			get_tree().quit()
+			return
 	_behaviour()
+	_encounters()
+	_flight()
 	_world_side()
 	_balance()
 	print("RESULT: %d failure(s)" % _failures)
@@ -159,7 +189,7 @@ func _behaviour() -> void:
 	for i in 180:
 		sim.players["a"]["hp"] = 50
 		sim.step(STEP)
-	_check("an undisturbed howl heals the pack", began[0] == 1 and done[0] == 1 and int(sim.enemies[1]["hp"]) == 18)
+	_check("an undisturbed howl heals the pack", began[0] == 1 and done[0] == 1 and int(sim.enemies[1]["hp"]) == 10 + int(_config["pack"]["howl_heal"]))
 	sim = _sim()
 	sim.leader_howls.connect(func(_id: int) -> void: began[0] += 1)
 	sim.leader_howled.connect(func(_id: int) -> void: done[0] += 1)
@@ -180,7 +210,7 @@ func _behaviour() -> void:
 	sim.set_player("b", Vector3(36, 0, 44.5), 0.0)
 	sim.step(STEP)
 	var before := sim.enemies.filter(func(e: Dictionary) -> bool: return e["prey"] == "a").size()
-	sim.players["a"]["struck"] = 4.0
+	_strike(sim, "a", 3)
 	sim.step(STEP)
 	var after := sim.enemies.filter(func(e: Dictionary) -> bool: return e["prey"] == "a").size()
 	_check("a fighter can draw the pack away from a friend (%d to %d)" % [before, after], after > before)
@@ -191,7 +221,7 @@ func _behaviour() -> void:
 	sim.set_player("a", Vector3(38.5, 0, 40), -PI / 2.0)
 	sim.set_player("b", Vector3(40.9, 0, 46), 0.0)
 	sim.step(STEP)
-	sim.enemies[3]["struck_by"] = {"b": true}
+	_strike(sim, "b", 3)
 	sim.enemies[0]["hp"] = 5
 	sim.enemies[0]["pos"] = Vector3(40, 0, 40)
 	sim.player_attack("a")
@@ -209,6 +239,134 @@ func _behaviour() -> void:
 	_check("a lone wolf still minds his own business", sim.packs.is_empty() and str(sim.enemies[0].get("prey", "")).is_empty())
 
 
+## Ein echter Schlag aus nächster Nähe, danach steht der Spieler wieder am alten Ort
+func _strike(sim: CombatSim, who: String, enemy: int) -> void:
+	var me: Dictionary = sim.players[who]
+	var before := [me["pos"], me["facing"]]
+	var wolf: Dictionary = sim.enemies[enemy]
+	var stands: Vector3 = wolf["pos"]
+	wolf["pos"] = Vector3(-60, 0, -60)  # abseits, damit kein anderer Wolf den Schlag abbekommt
+	me["cooldown"] = 0.0
+	sim.set_player(who, wolf["pos"] + Vector3(0, 0, 1.2), 0.0)
+	if sim.player_attack(who) != enemy:
+		_check("the blow lands", false)
+	wolf["pos"] = stands
+	sim.set_player(who, before[0], before[1])
+
+
+## Wer mitgeholfen hat, gilt für diesen Kampf und nicht für immer
+func _encounters() -> void:
+	var thanked := []
+	var note := func(_p: int, _l: int, who: Array) -> void: thanked.append(who)
+	var fell := func(sim: CombatSim) -> void:
+		var leader := sim.enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "leader" and sim._alive(e))
+		leader[0]["hp"] = 1
+		_strike(sim, "b", leader[0]["id"])
+	# Eine Minute Ruhe dazwischen
+	var sim := _sim()
+	sim.pack_broken.connect(note)
+	sim.set_player("a", Vector3(38, 0, 40), 0.0)
+	sim.set_player("b", Vector3(0, 0, 0), 0.0)
+	_strike(sim, "a", 1)
+	sim.set_player("a", Vector3.ZERO, 0.0)
+	for i in 1800:
+		sim.step(STEP)
+	fell.call(sim)
+	_check("a blow from an old fight earns no thanks", thanked == [["b"]])
+	_check("nor a share of a later kill", not sim.enemies[1].get("struck_by", {}).has("a"))
+	# Der Nachfolger ist ein neuer Kampf
+	for i in 330:
+		sim.step(STEP)
+	sim.enemies[2]["kind"] = "leader"
+	thanked.clear()
+	_strike(sim, "a", 2)
+	sim.step(STEP)
+	fell.call(sim)
+	_check("the next leader counts anew", thanked == [["a", "b"]])
+	# Beitrag bleibt, wenn der getroffene Wolf tot und weggeräumt ist
+	sim = _sim()
+	thanked.clear()
+	sim.pack_broken.connect(note)
+	sim.set_player("a", Vector3(38, 0, 40), 0.0)
+	sim.set_player("b", Vector3(38, 0, 42), 0.0)
+	sim.step(STEP)
+	sim.enemies[1]["hp"] = 1
+	_strike(sim, "a", 1)
+	sim.step(STEP)
+	sim.enemies[1]["gone"] = true
+	fell.call(sim)
+	_check("a fallen wolf's body may vanish, the help is remembered", thanked == [["a", "b"]])
+	# Zwei Rudel: Der Schlag gilt nur dem getroffenen
+	sim = _sim(0)
+	sim.add_enemy("wolf", Vector3(40, 0, 39), {"permanent": true, "pack": 7})
+	sim.add_enemy("wolf", Vector3(48, 0, 40), {"permanent": true, "pack": 8})
+	sim.set_player("a", Vector3(40, 0, 40.5), 0.0)
+	sim.set_player("b", Vector3(48, 0, 46), 0.0)
+	sim.step(STEP)
+	var first: String = sim.enemies[1]["prey"]
+	sim.player_attack("a")
+	sim.step(STEP)
+	_check("a blow does not call another pack (%s, %s)" % [first, sim.enemies[1]["prey"]], first == "b" and sim.enemies[1]["prey"] == "b")
+	# Obergrenze, auch direkt am Leitwolf und bei zwei Rudeln
+	for packs: int in [1, 2]:
+		sim = _sim(0)
+		for i in 4 * packs:
+			var at := Vector2.from_angle(TAU * i / (4.0 * packs))
+			sim.add_enemy("leader" if i % 4 == 0 else "wolf", Vector3(40 + at.x, 0, 40 + at.y), {"permanent": true, "pack": 7 + i / 4})
+		sim.set_player("a", Vector3(40, 0, 40), 0.0)
+		var most := 0
+		for i in 240:
+			sim.players["a"]["hp"] = 50
+			sim.step(STEP)
+			most = maxi(most, sim.enemies.filter(func(e: Dictionary) -> bool: return float(e["windup"]) > 0.0).size())
+		_check("three jaws at most, right beside the leader, %d pack(s) (%d)" % [packs, most], most <= 3 and most >= 2)
+
+
+## Die Flucht nach dem Tod des Leitwolfs übersteht Laden und leere Umgebung
+func _flight() -> void:
+	for way: String in ["loading at once", "loading a second later", "everybody leaving"]:
+		var s := WorldState.new()
+		s.seed = 3
+		Ecology.ensure(s, 36)
+		var sim := _sim(0)
+		var bridge := WolfBridge.new(sim, s)
+		sim.enemy_died.connect(bridge.on_enemy_died.unbind(2))
+		sim.pack_broken.connect(bridge.on_pack_broken.unbind(2))
+		var pack := int(s.packs[0]["id"])
+		sim.set_player("a", Vector3(int(s.packs[0]["dx"]) / 10.0, 0, int(s.packs[0]["dz"]) / 10.0), 0.0)
+		bridge.update()
+		var leader: Dictionary = sim.enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "leader")[0]
+		leader["hp"] = 1
+		_strike(sim, "a", leader["id"])
+		if way == "everybody leaving":
+			var here: Vector3 = sim.players["a"]["pos"]
+			sim.remove_player("a")
+			bridge.update()
+			sim.step(STEP)
+			sim.set_player("a", here, 0.0)
+		else:
+			if way == "loading a second later":
+				for i in 30:
+					sim.step(STEP)
+				bridge.update()
+			s = WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+			var here: Vector3 = sim.players["a"]["pos"]
+			sim = _sim(0)
+			sim.set_player("a", here, 0.0)
+			bridge = WolfBridge.new(sim, s)
+		bridge.update()
+		var rest := func() -> Array: return sim.enemies.filter(func(e: Dictionary) -> bool: return sim._alive(e) and int(e["pack"]) == pack)
+		sim.step(STEP)
+		_check("after %s they still run, nobody leads yet" % way, rest.call().size() >= 2 and float(sim.packs.get(pack, {}).get("flee", 0.0)) > 5.0 and rest.call().all(func(e: Dictionary) -> bool: return e["kind"] == "wolf"))
+		for i in 300:
+			sim.step(STEP)
+			if i % 30 == 0:
+				bridge.update()
+		bridge.update()
+		_check("and then the heir takes over", rest.call().filter(func(e: Dictionary) -> bool: return e["kind"] == "leader" and e["hp"] == 100).size() == 1)
+		bridge = null
+
+
 ## Von der Natur in den Kampf und zurück ins Dorf
 func _world_side() -> void:
 	var c := WorldContent.load_default()
@@ -216,7 +374,7 @@ func _world_side() -> void:
 	s.seed = 3
 	s.set_initial_relations(c.rules.get("relations", {}))
 	Ecology.ensure(s, 36)
-	_check("a new valley has a pack of three", s.packs.size() == 1 and Fauna._members(s, int(s.packs[0]["id"])).size() == 3 and s.wolves.size() == 4)
+	_check("a new valley has a pack of four", s.packs.size() == 1 and Fauna._members(s, int(s.packs[0]["id"])).size() == 4 and s.wolves.size() == 5)
 	var pack: Dictionary = s.packs[0]
 	var leader := Fauna.wolf_name(int(pack["leader"]))
 	var config := _config.duplicate(true)
@@ -236,7 +394,7 @@ func _world_side() -> void:
 	sim.set_player("p1", leaders[0]["pos"] + Vector3(0, 0, 1.5), 0.0)
 	leaders[0]["hp"] = 5
 	sim.player_attack("p1")
-	_check("the pack has a new leader and a den elsewhere", s.wolves.size() == 3 and s.packs.size() == 1 and Fauna.wolf_name(int(s.packs[0]["leader"])) != leader and Vector2i(int(s.packs[0]["dx"]), int(s.packs[0]["dz"])) != den)
+	_check("the pack has a new leader and a den elsewhere", s.wolves.size() == 4 and s.packs.size() == 1 and Fauna.wolf_name(int(s.packs[0]["leader"])) != leader and Vector2i(int(s.packs[0]["dx"]), int(s.packs[0]["dz"])) != den)
 	bridge.update()
 	_check("nobody takes over while they run", sim.enemies.all(func(e: Dictionary) -> bool: return e["kind"] == "wolf" or float(e["dead_for"]) >= 0.0))
 	for i in 330:
@@ -256,6 +414,10 @@ func _world_side() -> void:
 	_check("and still after loading", Fauna.facts_text(copy, "bram", "p1").contains("grateful"))
 	copy.tick += 36 * 3
 	_check("until it is old news", not Fauna.facts_text(copy, "bram", "p1").contains("grateful"))
+	# Wer erst alle anderen erlegt, dem erzählt die Chronik nichts von Flüchtenden
+	s.packs = []
+	Fauna.pack_broken(s, c, 99, "Grim", ["p1"])
+	_check("nobody is said to flee when nobody is left", not SituationRules.news_lines(s, c)[0].contains("fled") and SituationRules.news_lines(s, c)[0].contains("led by Grim"))
 	# Ein Tal ohne Rudel bleibt nicht für immer leer
 	s.packs = []
 	s.wolves = []
@@ -265,19 +427,31 @@ func _world_side() -> void:
 	_check("a pack comes over the mountains", s.packs.any(func(p: Dictionary) -> bool: return Fauna._members(s, int(p["id"])).size() >= 3))
 
 
-func _balance() -> void:
-	var table := [
+## Nur messen, nicht prüfen: wie oft gewinnt wer, über viele Welten
+func _measure(runs: int) -> void:
+	for row: Array in _table():
+		var won := 0
+		for run in runs:
+			won += int(_fight(_start_pack(run + 1), row[1], row[2], 90.0, run)["won"])
+		print("MEASURED %-28s %3d of %d (%.1f of 30)" % [row[0], won, runs, won * 30.0 / runs])
+
+
+func _table() -> Array:
+	return [
 		["one, fresh, at the leader", ["hunter"], [0, 0]], ["one, fresh, at the pack", ["guard"], [0, 0]],
 		["one, best gear and skill", ["hunter"], [8, 23]],
 		["two, fresh", ["hunter", "guard"], [0, 0]], ["two, some gear", ["hunter", "guard"], [6, 3]], ["three, fresh", ["hunter", "guard", "guard"], [0, 0]]]
+
+
+func _balance() -> void:
 	var wins := []
-	for row: Array in table:
+	for row: Array in _table():
 		var won := 0
 		var fallen := 0
 		var left := 0
 		var seconds := 0.0
 		for run in RUNS:
-			var result := _fight(_sim(), row[1], row[2], 90.0, run)
+			var result := _fight(_start_pack(run + 1), row[1], row[2], 90.0, run)
 			won += 1 if result["won"] else 0
 			fallen += int(result["fallen"])
 			left += int(result["left"])
@@ -291,7 +465,7 @@ func _balance() -> void:
 			var sum := {"won": 0, "fallen": 0, "raised": 0, "broken": 0, "left": 0}
 			var whole := 0
 			for run in RUNS:
-				var result := _fight(_sim(row[2]), row[1], [0, 0], 90.0, run, helps)
+				var result := _fight(_start_pack(run + 1) if row[2] == 4 else _sim(row[2]), row[1], [0, 0], 90.0, run, helps)
 				for key: String in sum:
 					sum[key] += int(result[key])
 				whole += int(result["won"] and result["fallen"] == 0)

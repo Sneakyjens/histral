@@ -4,9 +4,9 @@
 	"safe_radius": 6.5,
 	"enemies": {
 		"wolf": {"name": "Wolf", "max_hp": 30, "damage": 6, "speed": 3.4, "aggro": 8.0, "leash": 16.0, "range": 1.7, "cooldown": 1.2, "windup": 0.38, "reach_factor": 1.35, "loot_coins": 3, "respawn_seconds": 25.0},
-		"leader": {"name": "Pack leader", "max_hp": 100, "damage": 9, "speed": 3.6, "aggro": 9.0, "leash": 16.0, "range": 1.8, "cooldown": 1.1, "windup": 0.42, "reach_factor": 1.35, "stagger_factor": 0.35, "loot_coins": 6, "respawn_seconds": 25.0}
+		"leader": {"name": "Pack leader", "max_hp": 100, "damage": 12, "speed": 3.6, "aggro": 9.0, "leash": 16.0, "range": 1.8, "cooldown": 1.1, "windup": 0.42, "reach_factor": 1.35, "stagger_factor": 0.35, "loot_coins": 6, "respawn_seconds": 25.0}
 	},
-	"pack": {"call": 22.0, "leash": 30.0, "alarm_seconds": 5.0, "biters": 3, "ring": 3.8, "spin": 0.7, "hold_seconds": 4.0, "hold_factor": 0.6, "leader_keeps": 7.5, "leader_fights": 4.0, "howl_seconds": 1.6, "howl_every": 11.0, "howl_heal": 8, "rage_seconds": 5.0, "rage_speed": 1.3, "bite": 1.8, "wounded_below": 0.5, "grit": 0.5, "flee_seconds": 9.0, "flee_speed": 5.2},
+	"pack": {"call": 22.0, "leash": 30.0, "alarm_seconds": 5.0, "forget_seconds": 30.0, "biters": 3, "ring": 3.8, "spin": 0.7, "hold_seconds": 4.0, "hold_factor": 0.6, "leader_keeps": 7.5, "leader_fights": 4.0, "howl_seconds": 1.6, "howl_every": 11.0, "howl_heal": 12, "rage_seconds": 5.0, "rage_speed": 1.3, "bite": 1.8, "wounded_below": 0.5, "grit": 0.35, "flee_seconds": 9.0, "flee_speed": 5.2},
 	"spawns": [
 		{"kind": "wolf", "pos": [11.0, 0.0, 9.0]},
 		{"kind": "wolf", "pos": [-11.0, 0.0, 8.0]},

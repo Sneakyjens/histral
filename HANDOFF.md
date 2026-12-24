@@ -472,3 +472,17 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Durchgesehen:** Der Host entscheidet, wer liegt, hilft und aufsteht. Befehle, Gespräche und Ortsmeldungen von Liegenden weist er ab.
 - **Prüfung:** Gesamtlauf 48 von 48 in der Hauptkopie (auch `model_paths`), alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler. Danach änderten sich nur zwei Texte und eine neue Prüfung in `revive_test`, dafür `revive_test`, `ui_line_test` und `coop_revive_test` wiederholt. Der Server braucht je Schritt so lange wie vor der Änderung (1,5 bis 3,7 ms, Aussetzer nach dem Beitreten höchstens 33 ms). Bilder angesehen.
 - **Offen:** Nicht von Menschen gespielt. Kein eigener Ton. Windows-Version nicht neu gebaut. Als Nächstes K-1 (Befunde aus R-1), vor allem das zu schwache Startrudel.
+
+## 24.12.2026 · K-1: Befunde aus Astras Gegenprüfung des Wolfsrudels behoben (vom Entwickler freigegeben)
+
+- **Stärke:** `pack_test` kämpft jetzt gegen die Rudel aus 30 echten Startwelten (`Fauna` stellt auf, `WolfBridge` holt sie in den Kampf). Neue Täler beginnen mit vier statt drei Rudelwölfen und einem Einzelgänger, wie jedes später zuwandernde Rudel. In `combat.json`: Der Leitwolf beißt mit 12 statt 9, sein Heulen heilt 12 statt 8, Treffer halten Rudelwölfe kürzer auf (`grit` 0,35 statt 0,5). Einzelne Wölfe sind unverändert. Bestehende Spielstände behalten ihr Rudel, wie groß es auch ist.
+- **Messwerte (nachgespielte Kämpfe, keine Menschen):** Siege von 30, in Klammern auf 120 Welten umgerechnet auf 30. Allein ohne Ausrüstung: zum Leitwolf 0 (0), zuerst die anderen 1 (2,3), vorher 7 und 25. Allein mit bester Ausrüstung 11 (10). Zwei ohne Ausrüstung 26 (28). Zwei mit etwas Ausrüstung 29 (29,8). Drei ohne Ausrüstung 30 (30). Schwellen unverändert.
+- **Anerkennung:** Wer hilft, zählt je Kampf (`packs[id]["helpers"]`). Das endet 30 s nach dem letzten Alarm (`forget_seconds`) oder mit dem Tod des Leitwolfs. Beiträge an schon weggeräumten Wölfen bleiben. Wer die Verbindung verliert und vor dem Ende zurück ist, zählt wieder mit, wer beim Ende fehlt, nicht.
+- **Flucht:** Die Restzeit steht im Rudel des Weltzustands (`flee`, ganze Sekunden) und übersteht Laden und Weggehen. Der Nachfolger übernimmt erst danach.
+- **Fremdes Rudel:** Ein Treffer lockt nur das getroffene Rudel. **Bisse:** Höchstens drei Wölfe holen gleichzeitig gegen denselben Spieler aus, auch neben dem Leitwolf und bei zwei Rudeln.
+- **Nebenbei:** Bleibt beim Tod des Leitwolfs kein Rudel übrig, erzählt die Chronik nicht mehr von Flüchtenden.
+- **Angepasste Tests:** Startzahlen in `pack_test` und `fauna_test` (vier im Rudel, fünf Wölfe). Die Prüfung des Heulens liest den Wert aus den Daten. Zwei Prüfungen in `pack_test` schlagen jetzt wirklich zu, statt Treffer einzutragen. Neun der neuen Prüfungen scheiterten vor der Korrektur, ebenso die Schwelle „allein“ am echten Startrudel.
+- **Prüfung:** Gesamtlauf 48 von 48, alle neun Koop-Paare und Servertest mit 16 Bots ohne Fehler.
+- **Messen:** `pack_test -- runs=120` auf mehr Welten, `-- set=pack.howl_heal=14` probiert Werte aus.
+- **Offen:** Nicht von Menschen gespielt. Ein Biss des Leitwolfs kostet jetzt 22 von 50 Leben, ob sich das fair anfühlt, muss ein Spieltest zeigen. Windows-Version nicht neu gebaut. Astra prüft als R-2 gegen. M7 ist fertig gemeldet und wartet auf das Zusammenführen.
+- **GameGene:** Der Entwickler hat zugestimmt, den Dienst zuerst für die Endgame-Frage zu nutzen (E-1 auf der Tafel).

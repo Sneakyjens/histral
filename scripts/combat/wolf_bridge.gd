@@ -25,6 +25,7 @@ func rebind(p_state: WorldState) -> void:
 	for slot: int in _slots.values():
 		sim.enemies[slot]["gone"] = true
 	_slots.clear()
+	sim.packs.clear()
 	state = p_state
 	for wolf: Dictionary in state.wolves:
 		wolf["live"] = 0
@@ -32,6 +33,9 @@ func rebind(p_state: WorldState) -> void:
 
 ## Etwa einmal pro Sekunde aufrufen
 func update() -> void:
+	for pack: Dictionary in state.packs:
+		if sim.packs.has(int(pack["id"])):
+			_keep_flight(pack)
 	var points: Array[Vector3] = []
 	for id: String in sim.players:
 		points.append(sim.players[id]["pos"])
@@ -58,7 +62,8 @@ func update() -> void:
 				_slots.erase(id)
 			else:
 				_write_back(wolf, enemy)
-				enemy["pack"] = int(wolf["pack"])  # Rudel ändern sich auch, während man zusieht
+				if _flees(int(enemy["pack"])) <= 0.0:  # auch der Letzte eines zerfallenen Rudels läuft erst davon
+					enemy["pack"] = int(wolf["pack"])  # Rudel ändern sich auch, während man zusieht
 				_take_rank(wolf, enemy)
 		elif _nearest(points, pos) <= NEAR:
 			_materialize(wolf, pos)
@@ -72,6 +77,26 @@ func on_enemy_died(enemy_id: int) -> void:
 			return
 
 
+## Der Leitwolf ist gefallen: Die Flucht gehört ab jetzt zum Bestand
+func on_pack_broken(pack_id: int) -> void:
+	var pack := Fauna._pack_of(state, pack_id)
+	if not pack.is_empty():
+		_keep_flight(pack)
+
+
+func _flees(pack_id: int) -> float:
+	return float(sim.packs.get(pack_id, {}).get("flee", 0.0))
+
+
+## Restzeit der Flucht merken, damit Laden oder Weggehen sie nicht beendet
+func _keep_flight(pack: Dictionary) -> void:
+	var left := ceili(_flees(int(pack["id"])))
+	if left > 0:
+		pack["flee"] = left
+	else:
+		pack.erase("flee")
+
+
 func live_count() -> int:
 	return _slots.size()
 
@@ -82,7 +107,10 @@ func _materialize(wolf: Dictionary, pos: Vector3) -> void:
 	if off.length() < 24.0:
 		off = (off.normalized() if off.length() > 0.1 else Vector2.LEFT) * 24.0 + Hamlet.CENTER
 		pos = Vector3(off.x, 0.0, off.y)
-	var kind_id := _rank_of(wolf)
+	var home := Fauna._pack_of(state, int(wolf["pack"]))
+	if int(home.get("flee", 0)) > 0 and _flees(int(wolf["pack"])) <= 0.0:
+		sim._pack(int(wolf["pack"]))["flee"] = float(home["flee"])
+	var kind_id := _rank_of(wolf) if _flees(int(wolf["pack"])) <= 0.0 else "wolf"
 	var kind: Dictionary = sim.config["enemies"][kind_id]
 	var hunger := int(wolf["hunger"])
 	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))
@@ -116,7 +144,7 @@ func _hp_as(wolf: Dictionary, kind_id: String) -> int:
 ## Ein Nachfolger übernimmt erst, wenn die Flucht vorbei ist
 func _take_rank(wolf: Dictionary, enemy: Dictionary) -> void:
 	var kind_id := _rank_of(wolf)
-	if enemy["kind"] == kind_id or float(enemy["dead_for"]) >= 0.0 or float(sim.packs.get(int(wolf["pack"]), {}).get("flee", 0.0)) > 0.0:
+	if enemy["kind"] == kind_id or float(enemy["dead_for"]) >= 0.0 or _flees(int(wolf["pack"])) > 0.0:
 		return
 	enemy["hp"] = _hp_as(wolf, kind_id)
 	enemy["kind"] = kind_id

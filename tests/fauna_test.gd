@@ -42,7 +42,7 @@ func _sig(s: WorldState) -> String:
 
 func _ready() -> void:
 	var a := _world(1)
-	_check("start: %d wolves, %d herds, %d hare tiles" % [a.wolves.size(), a.deer.size(), a.hares.size()], a.wolves.size() == 4 and a.deer.size() == 5 and a.hares.size() == 576)
+	_check("start: %d wolves, %d herds, %d hare tiles" % [a.wolves.size(), a.deer.size(), a.hares.size()], a.wolves.size() == Fauna.FIRST_PACK + 1 and a.deer.size() == 5 and a.hares.size() == 576)
 	_check("same seed, same fauna", _sig(a) == _sig(_world(1)))
 	_check("other seed, other fauna", _sig(a) != _sig(_world(2)))
 
