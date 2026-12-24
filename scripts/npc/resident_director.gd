@@ -281,6 +281,7 @@ func _plan(delta: float) -> void:
 		s["departure_seq"] = _world.events.size()
 		World.save()
 		World.changed.emit()
+	_plan_road()
 	var hour := int(World.hour())
 	if hour == _hour:
 		return
@@ -302,6 +303,30 @@ func _plan(delta: float) -> void:
 				_routine(ROUTINES[16])
 			else:
 				_routine(ROUTINES[11])
+
+
+## Tess' täglicher Weg ins Dorf. Nach dem Laden geht es dort weiter, wo sie war.
+func _plan_road() -> void:
+	var who: String = World.content.road["traveller"]
+	if not people.has(who) or not _available(who):
+		return
+	var trip := Road.trip(_world)
+	if trip.is_empty():
+		if not Road.may_leave(_world,World.content,World.hour()) or _in_conversation(who):
+			return
+		World.road_step(true)
+		trip = Road.trip(_world)
+	var points := Hamlet.route(homes[who])
+	var step := clampi(int(trip.step),0,points.size()-1)
+	if trip.phase==Road.THERE:
+		step = points.size()-1
+	var run := _start(who,points.slice(step+1),"Off to the village",Road.TRIP)
+	run.steps = points.slice(0,step+1)
+	if step>0:
+		people[who].global_position = points[step]
+	if trip.phase==Road.BACK:
+		run.steps.pop_back()
+		_go_home(run)
 
 
 func _routine(visit: Array) -> void:
@@ -391,6 +416,8 @@ func _go_home(run: Trip,reason := "") -> void:
 	if run.task in Plans.CASES:
 		_world.facts[_aid_key(run.task)]["return_title"] = run.title
 		World.save()
+	if run.task == Road.TRIP and Economy.stock(_world,World.content,run.actor,"grain")>0:
+		run.title = "Carrying grain"
 	if run.task == MILL_RUN and _world.facts[MILL_RUN].phase == "carrying":
 		run.title = "Carrying grain"
 	run.route = run.steps.duplicate()
@@ -420,7 +447,13 @@ func _follow(run: Trip,delta: float) -> void:
 	if _in_conversation(run.actor):
 		npc.set_errand(run.label(),false,npc._figure.rotation.y)
 		return
-	if not run.returning and run.linger <= 0.0:
+	if run.task == Road.TRIP:
+		if Road.trip(_world).is_empty():
+			_runs.erase(run.actor)
+			return
+		if not run.returning and Road.trip(_world).phase==Road.BACK:
+			_go_home(run)
+	elif not run.returning and run.linger <= 0.0:
 		if run.task == MILL_RUN:
 			if not Oven.can_buy(_world,World.content):
 				World.bakery_arrived("cancel")
@@ -439,6 +472,8 @@ func _follow(run: Trip,delta: float) -> void:
 			if run.task in Plans.CASES:
 				_world.facts.erase(_aid_key(run.task))
 				World.save()
+			if run.task == Road.TRIP:
+				World.road_step(false)
 			if run.task == MILL_RUN:
 				World.bakery_arrived("inn")
 				npc._figure.play_once("Interact")
@@ -456,7 +491,13 @@ func _follow(run: Trip,delta: float) -> void:
 					return
 			run.waiting = ""
 			run.linger = 4.0
-			if run.task == MILL_RUN:
+			if run.task == Road.TRIP:
+				if Road.trip(_world).phase==Road.OUT:
+					World.road_step(false)
+				run.title = "At the market"
+				run.linger = INF  # bis Road.tick sie heimschickt
+				npc.face(0.0)
+			elif run.task == MILL_RUN:
 				World.bakery_arrived("mill")
 				run.title = "Collecting grain" if _world.facts[MILL_RUN].phase=="carrying" else "No purchase"
 				run.linger = 2.0
@@ -550,6 +591,6 @@ func _reached(run: Trip,goal: Vector3) -> void:
 	if not run.returning:
 		run.steps.append(goal)
 	if not run.task.is_empty():
-		var key := MILL_RUN if run.task==MILL_RUN else _aid_key(run.task)
+		var key := run.task if run.task in [MILL_RUN,Road.TRIP] else _aid_key(run.task)
 		_world.facts[key].step = maxi(0,run.route.size()-1) if run.returning else run.steps.size()-1
 		World.save()

@@ -36,6 +36,9 @@ func _ready() -> void:
 	_fence(Vector3(-9, 0, 7), Vector3(-3, 0, 9))
 	_fence(Vector3(5, 0, 8.5), Vector3(11, 0, 7))
 	_fence(Vector3(4, 0, 2.5), Vector3(4, 0, 6.5))
+	var hamlet := preload("res://scripts/art3d/hamlet_view.gd").new()
+	add_child(hamlet)
+	hamlet.build(self)
 	_build_borders()
 
 
@@ -460,8 +463,13 @@ func _build_forest() -> void:
 		var kind: String = NATURE_SMALL[rng.randi() % NATURE_SMALL.size()]
 		var scale := rng.randf_range(0.9, 1.6) * (1.8 if kind == "boulder_01" else 1.0)
 		var yaw := rng.randf() * TAU
-		if not Terrain3D.Land.SITES.values().any(func(p: Vector2) -> bool: return p.distance_to(Vector2(x,z)) < 11):
-			_place_small(kind, Vector3(x, Terrain3D.height(x, z), z), scale, yaw)
+		if not Hamlet.settled(x, z) and not Terrain3D.Land.SITES.values().any(func(p: Vector2) -> bool: return p.distance_to(Vector2(x,z)) < 11):
+			# Am Hang tief genug, dass keine Kante in der Luft steht
+			var low := Terrain3D.height(x, z)
+			for side in 4:
+				var foot := Vector2(x, z) + Vector2.from_angle(side * PI / 2.0) * 0.6 * scale
+				low = minf(low, Terrain3D.height(foot.x, foot.y))
+			_place_small(kind, Vector3(x, low, z), scale, yaw)
 
 
 ## Kleine Baumgruppen bilden einen Rahmen um die Sicht aus dem Dorf.

@@ -13,8 +13,8 @@ var pin_name := ""
 var _follow: Node3D
 var journey_button := Button.new()
 const ROUTE := Color("244f67")
-const ROUTES := {"bram":Color("7c3d21"),"elda":Color("6d3e74"),"mira":ROUTE}
-var journey_buttons: Array[Button] = [journey_button,Button.new(),Button.new()]
+const ROUTES := {"bram":Color("7c3d21"),"elda":Color("6d3e74"),"mira":ROUTE,"tess":Color("8a5a16")}
+var journey_buttons: Array[Button] = [journey_button,Button.new(),Button.new(),Button.new()]
 signal route_layout(compact: bool)
 var _compact := false
 var player: Node3D
@@ -31,7 +31,7 @@ func setup(layer: CanvasLayer) -> void:
 	player = get_tree().get_first_node_in_group("player")
 	layer.add_child(_bearing)
 	_bearing.place(PRESET_CENTER_TOP,Vector2(0,22))
-	for room in get_tree().get_nodes_in_group("village_rooms"):
+	for room in _rooms():
 		places[NAMES[room.shop]] = flat(room.to_global(Vector3(room.door_x,0,2.4)))
 	places["Well"] = flat(Terrain3D.WELL)
 	places["Scales"] = flat(preload("res://scripts/art3d/mill_scales.gd").PLACE)
@@ -48,6 +48,11 @@ func setup(layer: CanvasLayer) -> void:
 		button.tooltip_text = "Follow this traveller"
 		button.pressed.connect(_follow_journey.bind(button))
 		button.hide()
+
+
+## Häuser auf der Dorfkarte; Stonefold liegt außerhalb
+func _rooms() -> Array:
+	return get_tree().get_nodes_in_group("village_rooms").filter(func(room) -> bool: return NAMES.has(room.shop))
 
 
 func _journeys() -> Array:
@@ -137,7 +142,7 @@ func _gui_input(event: InputEvent) -> void:
 					follow_merchant(trip.npc)
 					accept_event()
 					return
-			for room in get_tree().get_nodes_in_group("village_rooms"):
+			for room in _rooms():
 				if room.contains(Vector3(point.x,0,point.y)):
 					focus(places[NAMES[room.shop]],NAMES[room.shop])
 					accept_event()
@@ -148,6 +153,9 @@ func _gui_input(event: InputEvent) -> void:
 				if works[key].distance_to(point) < 1.2:
 					title = key
 					point = works[key]
+		elif Hamlet.CENTER.distance_to(point) < 12.0:
+			title = Hamlet.NAME
+			point = Hamlet.CENTER
 		focus(point,title)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		clear_pin()
@@ -262,6 +270,12 @@ func _draw() -> void:
 		_background()
 		draw_texture_rect(_relief,Rect2(size*0.5-Vector2.ONE*size.y/2,Vector2.ONE*size.y),false)
 		draw_rect(Rect2(project(-Vector2.ONE*EDGE),Vector2.ONE*EDGE*2*scale_factor()),Color("80613d"),false,1)
+		var road := PackedVector2Array([project(Vector2.ZERO)])
+		for point in Hamlet.road():
+			road.append(project(point))
+		road.append(project(Hamlet.CENTER))
+		draw_polyline(road,Color("8f6d45"),5,true)
+		draw_polyline(road,Color("f7eccd"),3,true)
 		for tree in World.state.flora:
 			if tree.has("dead"):
 				continue
@@ -275,6 +289,11 @@ func _draw() -> void:
 			draw_circle(p,r,Color("a34d2855"))
 			draw_circle(p,r,RED,false,2,true)
 			_caption(p+Vector2(0,r+19),feature(plan),RED)
+		for house: Rect2 in Hamlet.HOUSES:
+			var roof := Rect2(project(house.position),house.size*scale_factor()).grow(2)
+			draw_rect(roof.grow(1),INK)
+			draw_rect(roof,Color("b97d4a"))
+		_caption(project(Hamlet.CENTER)+Vector2(0,34),Hamlet.NAME)
 		_caption(project(Vector2.ZERO)+Vector2(0,32),"Village")
 	else:
 		for node in get_tree().get_nodes_in_group("mapped_tree"):
@@ -294,7 +313,7 @@ func _draw() -> void:
 				path.append(project(end*t+end.normalized().orthogonal()*sin(t*TAU)*end.length()*0.045))
 			draw_polyline(path,Color("c4a676"),22,true)
 			draw_polyline(path,Color("f7eccd"),18,true)
-		for room in get_tree().get_nodes_in_group("village_rooms"):
+		for room in _rooms():
 			var center := project(flat(room.global_position))
 			var half := Vector2(room.half,2)*scale_factor()
 			var rect := Rect2(center-half,half*2)

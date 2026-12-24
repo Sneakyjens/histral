@@ -67,6 +67,7 @@ static func base_height(x: float, z: float) -> float:
 	h += _noise_a.get_noise_2d(x, z) * 5.0 * smoothstep(CORE, 36.0, d)
 	h += _noise_b.get_noise_2d(x, z) * 1.2 * smoothstep(CORE + 4.0, 44.0, d)
 	var ridges := clampf(0.55 + _noise_a.get_noise_2d(x*0.52+40.0,z*0.52)*0.84,0.0,1.0)
+	h = Hamlet.shape(x, z, h)
 	h += smoothstep(79.0, 157.0, d) * (9.0 + 44.0 * ridges + _noise_b.get_noise_2d(x*0.48,z*0.48)*4.0)
 	return h
 
@@ -185,7 +186,7 @@ static func trail_edge(point: Vector2) -> float:
 		var t := clampf(point.dot(end) / end.length_squared(), 0.0, 1.0)
 		var bend := end.normalized().orthogonal() * sin(t * TAU) * end.length() * 0.045
 		edge = minf(edge, point.distance_to(end * t + bend) - 0.64)
-	return edge
+	return minf(edge, Hamlet.edge(point))
 
 
 static func _material() -> ShaderMaterial:
@@ -195,5 +196,6 @@ static func _material() -> ShaderMaterial:
 	for key: String in layers:
 		var file := "res://assets/polyhaven/textures/%s/%s_%s_1k.jpg" % [layers[key],layers[key],"nor" if key.ends_with("bump") else "diff"]
 		mat.set_shader_parameter(key,load(file))
+	Hamlet.paint(mat)
 	mat.set_shader_parameter("rock",preload("res://assets/polyhaven/models/boulder_01/textures/boulder_01_diff_1k.jpg"))
 	return mat

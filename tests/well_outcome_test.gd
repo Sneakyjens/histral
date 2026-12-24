@@ -143,6 +143,7 @@ func _ready() -> void:
 	add_child(main)
 	await get_tree().physics_frame
 	director = get_tree().get_first_node_in_group("resident_director")
+	director.people.erase("tess")  # bleibt hier daheim: Ihr Weg hat einen eigenen Test (road_test)
 	director.set_physics_process(false)
 	World._clock.paused = true
 	main.get_node("Player").global_position = Vector3(0,0,12)

@@ -31,6 +31,12 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO,15,Color("b3c9b8"))
 			draw_circle(Vector2(9,-3),2,DARK)
 			draw_arc(Vector2(12,0),10,2,4.2,12,DARK,2,true)
+		"cheese":
+			draw_circle(c,16,RUST)
+			draw_circle(c,14,GOLD)
+			draw_colored_polygon([c,c+Vector2(15,-7),c+Vector2(15,7)],Color("3c3225"))
+			for p in [Vector2(19,20),Vector2(22,32),Vector2(29,18)]:
+				draw_circle(p,2.2,RUST)
 		"wool":
 			draw_circle(c,15,LIGHT)
 			for i in range(-9,10,5):

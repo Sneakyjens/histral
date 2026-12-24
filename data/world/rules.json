@@ -11,11 +11,13 @@
 	"promise_ticks": 12,
 	"day_ticks": 36,
 	"illness_ticks": 12,
-	"truths": {"elda:steals": false, "mira:steals": false, "bram:steals": false, "elda:lies": false, "mira:lies": false, "bram:lies": false, "elda:is_ill": false, "bram:is_ill": false},
+	"truths": {"elda:steals": false, "mira:steals": false, "bram:steals": false, "elda:lies": false, "mira:lies": false, "bram:lies": false, "hazel:steals": false, "hazel:lies": false, "tess:steals": false, "tess:lies": false, "elda:is_ill": false, "bram:is_ill": false},
 	"bark_cooldown_seconds": 45,
 	"relations": {
-		"mira": { "p1": { "trust": 70, "regard": 20 } },
+		"mira": { "p1": { "trust": 70, "regard": 20 }, "tess": { "trust": 50, "regard": 10 } },
 		"elda": { "mira": { "trust": 50, "regard": 10 } },
-		"bram": { "mira": { "trust": 20, "regard": 10 } }
+		"bram": { "mira": { "trust": 20, "regard": 10 }, "tess": { "trust": 20, "regard": 10 } },
+		"tess": { "mira": { "trust": 60, "regard": 20 }, "bram": { "trust": 30, "regard": 10 }, "hazel": { "trust": 80, "regard": 40 } },
+		"hazel": { "tess": { "trust": 80, "regard": 40 } }
 	}
 }

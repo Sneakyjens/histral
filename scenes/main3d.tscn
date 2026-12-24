@@ -32,6 +32,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.18, 0, -5)
 script = ExtResource("3")
 data_path = "res://data/npcs/bram.json"
 
+[node name="Hazel" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51.9, 9, 43.9)
+script = ExtResource("3")
+data_path = "res://data/npcs/hazel.json"
+
+[node name="Tess" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.6, 9, 43.6)
+script = ExtResource("3")
+data_path = "res://data/npcs/tess.json"
+
 [node name="Player" type="CharacterBody3D" parent="."]
 script = ExtResource("4")
 

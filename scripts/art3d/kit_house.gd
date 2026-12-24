@@ -33,6 +33,12 @@ func _construct(house: Node3D, half: int, shop: String) -> void:
 		_rise = 2.82
 		_lime = Color("ebd5b9")
 		_slate = Color("795445")
+	elif shop == "Dairy":
+		_eaves = 3.02
+		_rise = 2.5
+		_lime = Color("efe3c6")
+		_slate = Color("7d7463")
+		_shutter = Color("3f6276")
 	else:
 		_eaves = 2.94
 		_rise = 2.23

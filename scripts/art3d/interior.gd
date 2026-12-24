@@ -7,7 +7,7 @@ const RED := Color("953a29")
 
 func furnish(room, bundle: Node3D) -> void:
 	var w: float = room.half
-	var tint: Color = {"Inn":RED, "Mill":Color("355064"), "Herbs":GREEN}[room.shop]
+	var tint: Color = {"Inn":RED, "Mill":Color("355064"), "Herbs":GREEN, "Dairy":Color("3f6276")}[room.shop]
 	rng.seed = hash(room.shop)
 	for i in 20:
 		box(Vector3(0,-0.01,-1.9+i*0.2),Vector3(w*2,0.07,0.197),OAK.darkened(rng.randf()*0.22))
@@ -67,6 +67,10 @@ func furnish(room, bundle: Node3D) -> void:
 			for i in int((w-1.0)*4):
 				if room.shop != "Herbs" and rng.randf() < 0.36:
 					continue
+				if room.shop == "Dairy":
+					if i%2 == 0:
+						piece("round",Vector3(x-(w-1.25)*0.5+i*0.25,level+0.1,-1.6),Vector3(0.33,0.13,0.33),Color("d9a850").darkened(rng.randf()*0.2),LIME)
+					continue
 				var p := Vector3(x-(w-1.25)*0.5+i*0.25,level+0.04,-1.61)
 				if absf(p.x) < 0.89 and room.shop == "Inn":
 					continue
@@ -93,6 +97,8 @@ func furnish(room, bundle: Node3D) -> void:
 				box(Vector3(x,2.01+h/2,-1.61),Vector3(0.14,h,0.26),[DARK,RED,GREEN][i%3],LIME)
 				for y in [2.08,1.97+h]:
 					box(Vector3(x,y,-1.472),Vector3(0.14,0.018,0.02),GOLD,"paint")
+	elif room.shop == "Dairy":
+		_tally()
 	else:
 		_rack(room,bundle)
 	if w > 2:
@@ -124,6 +130,21 @@ func _ledger() -> void:
 		var a := TAU*i/24
 		box(Vector3(0.595*cos(a),1.89+0.595*sin(a),-1.67),Vector3(0.11,0.071,0.155),OAK,WOOD,a)
 	disc(Vector3(0,1.89,-1.45),0.13,0.14,IRON,"metal")
+
+
+## Kerbtafel über dem Tisch und eine kleine Käsepresse
+func _tally() -> void:
+	box(Vector3(0,1.42,-1.66),Vector3(1.0,0.86,0.07),DARK)
+	box(Vector3(0,1.42,-1.615),Vector3(0.88,0.74,0.03),Color("2f3a38"),"paint")
+	for row in 4:
+		for i in 3+(row*5)%7:
+			box(Vector3(-0.34+i*0.055,1.65-row*0.16,-1.595),Vector3(0.012,0.1,0.006),LINEN,"paint",0.12 if i%5!=4 else 0.8)
+	for side in [-1,1]:
+		box(Vector3(1.75+side*0.27,1.28,-1.3),Vector3(0.09,0.66,0.12),OAK)
+	box(Vector3(1.75,1.58,-1.3),Vector3(0.7,0.11,0.16),OAK)
+	piece("round",Vector3(1.75,1.44,-1.3),Vector3(0.06,0.3,0.06),IRON,"metal")
+	piece("round",Vector3(1.75,1.07,-1.3),Vector3(0.4,0.2,0.4),LINEN,LIME)
+	piece("round",Vector3(1.75,1.21,-1.3),Vector3(0.43,0.07,0.43),DARK,WOOD)
 
 
 func _oven(room: Node3D) -> void:

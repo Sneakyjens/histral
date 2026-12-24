@@ -27,7 +27,7 @@ func _ready() -> void:
 	var player = main.get_node("Player")
 	var box: DialogueBox = main.get_node("DialogueBox")
 	var rooms := get_tree().get_nodes_in_group("village_rooms")
-	check("three rooms", rooms.size() == 3)
+	check("three rooms in the village, one in Stonefold", rooms.size() == 4)
 	check("no grain", not World.apply("p1", {"cmd":"work","station":"Inn"}).ok)
 	World.state.inventory["p1"] = {"coins":14,"items":{"grain":1}}
 	for room in rooms:

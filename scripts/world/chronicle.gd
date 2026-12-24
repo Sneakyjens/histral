@@ -49,6 +49,10 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 		for text in Projects.journal_lines(state, content, player_id):
 			lines.append("   · " + text)
 		lines.append("")
+	if not nothing_new:
+		lines.append("The road")
+		lines.append("   · " + Road.journal_line(state))
+		lines.append("")
 	if not nature.is_empty():
 		lines.append("The wild")
 		for entry: Dictionary in nature:

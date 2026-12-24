@@ -52,7 +52,7 @@ func _ready() -> void:
 	_check("tracker: task is on screen", quests_label.is_visible_in_tree() and screen.encloses(quests_label.get_global_rect()))
 	_check("tracker: active task is listed", quests_label.text.contains("Meet Mira and Bram"))
 	var npcs := get_tree().get_nodes_in_group("npcs")
-	_check("npcs: three villagers are in the group", npcs.size() == 3)
+	_check("npcs: three villagers and two from Stonefold are in the group", npcs.size() == 5)
 	World.reset()
 	scene.queue_free()
 	await get_tree().create_timer(0.25).timeout

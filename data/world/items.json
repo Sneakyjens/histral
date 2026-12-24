@@ -9,6 +9,7 @@
 		"wood": {"name": "bundle of firewood", "words": ["wood", "firewood", "logs"], "price": 2},
 		"grain": {"name": "sack of grain", "words": ["grain", "flour", "sack"], "price": 2},
 		"herbs": {"name": "bundle of herbs", "words": ["herbs", "herb"], "price": 4},
+		"cheese": {"name": "wheel of cheese", "words": ["cheese", "cheeses"], "price": 5, "heal": 20},
 		"iron_sword": {"name": "iron sword", "words": ["sword", "blade"], "price": 30, "slot": "weapon", "bonus": {"damage": 5}},
 		"wool_wrap": {"name": "woollen shawl", "words": ["shawl", "wrap"], "price": 8, "slot": "shoulders", "bonus": {"max_hp": 6}},
 		"blanket": {"name": "woven blanket", "words": ["blanket", "blankets"], "price": 28},
@@ -41,12 +42,33 @@
 			}
 		},
 		"mira": {
-			"sells": ["wool", "herbs"], "buys": ["fish"],
+			"sells": ["wool", "herbs", "cheese"], "buys": ["fish"],
 			"purse": {"start": 40, "max": 60, "every": 3},
 			"stock": {
 				"wool": {"start": 5, "max": 8, "every": 3},
 				"herbs": {"start": 2, "max": 3, "every": 5},
-				"fish": {"start": 0, "max": 6}
+				"fish": {"start": 0, "max": 6},
+				"cheese": {"start": 1, "max": 4, "used_every": 14}
+			}
+		},
+		"hazel": {
+			"sells": ["cheese", "wool"], "buys": ["grain", "blanket", "fish"],
+			"purse": {"start": 24, "max": 40, "every": 4},
+			"stock": {
+				"cheese": {"start": 3, "max": 6, "every": 9, "needs": {"grain": 1}},
+				"grain": {"start": 2, "max": 8},
+				"wool": {"start": 4, "max": 6, "every": 6},
+				"blanket": {"start": 0, "max": 2, "used_every": 24},
+				"fish": {"start": 0, "max": 4, "used_every": 12}
+			}
+		},
+		"tess": {
+			"sells": ["cheese"], "buys": ["bread"],
+			"purse": {"start": 20, "max": 30, "every": 5},
+			"stock": {
+				"cheese": {"start": 0, "max": 4},
+				"grain": {"start": 0, "max": 4},
+				"bread": {"start": 0, "max": 3, "used_every": 12}
 			}
 		}
 	}

@@ -26,6 +26,7 @@ func _ready() -> void:
 	_material.set_shader_parameter("reach",REACH)
 	_material.set_shader_parameter("height_span",HEIGHT_CELLS*2.0)
 	_material.set_shader_parameter("clearing_span",CLEAR_CELLS*0.2)
+	Hamlet.paint(_material)
 	_bake_clearing()
 	_bake_heights()
 	World.changed.connect(_bake_heights)

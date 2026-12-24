@@ -13,6 +13,7 @@ var items: Dictionary = {}
 var situations: Dictionary = {}
 var skills: Dictionary = {}
 var projects: Dictionary = {}
+var road: Dictionary = {}
 
 
 static func load_default() -> WorldContent:
@@ -25,11 +26,23 @@ static func load_default() -> WorldContent:
 	content.situations = _read("res://data/world/situations.json")
 	content.skills = _read("res://data/world/skills.json")
 	content.projects = _read("res://data/world/projects.json")
+	content.road = _read("res://data/world/road.json")
 	for file_name in DirAccess.get_files_at(NPC_DIR):
 		if file_name.ends_with(".json"):
 			var profile := _read("%s/%s" % [NPC_DIR, file_name])
 			content.npcs[str(profile.get("id", file_name.get_basename()))] = profile
 	return content
+
+
+const HOME := "village"
+
+
+func village_of(id: String) -> String:
+	return str(npcs.get(id, {}).get("village", HOME))
+
+
+func people_of(village: String) -> Array:
+	return npcs.keys().filter(func(id: String) -> bool: return village_of(id) == village)
 
 
 func npc_name(id: String) -> String:

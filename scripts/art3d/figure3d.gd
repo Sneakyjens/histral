@@ -20,6 +20,8 @@ const LOOKS := {
 	"elda": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Long", "Eyebrows_Female"], "hair_tint": Color(0.65, 0.54, 0.40), "cloth": Color(0.53, 0.89, 0.74)},
 	"mira": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Buns", "Eyebrows_Female"], "hair_tint": Color(0.26, 0.14, 0.11), "cloth": Color(1.05, 0.59, 0.59)},
 	"bram": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_Buzzed", "Hair_Beard", "Eyebrows_Regular"], "hair_tint": Color(0.3, 0.2, 0.12), "cloth": Color(1.1, 0.9, 0.7)},
+	"hazel": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Buns", "Eyebrows_Female"], "hair_tint": Color(0.62, 0.36, 0.2), "cloth": Color(0.72, 0.84, 0.5)},
+	"tess": {"sex": "Female", "outfit": "Peasant", "hair": ["Hair_Long", "Eyebrows_Female"], "hair_tint": Color(0.2, 0.13, 0.1), "cloth": Color(0.98, 0.72, 0.42)},
 	"player": {"sex": "Male", "outfit": "Peasant", "hair": ["Hair_SimpleParted", "Eyebrows_Regular"], "hair_tint": Color(0.18, 0.12, 0.08), "cloth": Color(0.46, 0.83, 0.95)},
 }
 ## Gangarten: Anteil der Laufanimation, Meter je Zyklus (am Skelett gemessen, siehe tests/gait_test), ab welchem Tempo

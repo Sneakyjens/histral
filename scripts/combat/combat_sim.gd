@@ -152,6 +152,11 @@ func _step_enemy(enemy: Dictionary, delta: float) -> void:
 		enemy_windup.emit(enemy["id"])
 
 
+## Dorfplatz und Stonefold
+func _is_safe(pos: Vector3) -> bool:
+	return Vector2(pos.x, pos.z).length() < float(config["safe_radius"]) or Hamlet.is_safe(pos.x, pos.z)
+
+
 ## Nächster Spieler im Aggro-Radius, aber nie in der sicheren Zone und nie zu weit vom Heimatplatz.
 func _nearest_target(enemy: Dictionary, aggro: float) -> String:
 	var kind: Dictionary = config["enemies"][enemy["kind"]]
@@ -159,7 +164,7 @@ func _nearest_target(enemy: Dictionary, aggro: float) -> String:
 	var best_distance := aggro
 	for id: String in players:
 		var pos: Vector3 = players[id]["pos"]
-		if Vector2(pos.x, pos.z).length() < float(config["safe_radius"]):
+		if _is_safe(pos):
 			continue
 		if _ground_distance(pos, enemy["home"]) > float(kind["leash"]):
 			continue
@@ -229,7 +234,7 @@ func _resolve_bite(enemy: Dictionary, kind: Dictionary) -> void:
 func _regenerate(me: Dictionary, delta: float) -> void:
 	var max_hp := int(me["max_hp"])
 	var pos: Vector3 = me["pos"]
-	if int(me["hp"]) >= max_hp or Vector2(pos.x, pos.z).length() >= float(config["safe_radius"]):
+	if int(me["hp"]) >= max_hp or not _is_safe(pos):
 		me["regen"] = 0.0
 		return
 	me["regen"] = float(me.get("regen", 0.0)) + float(config["player"].get("regen_safe_per_second", 0.0)) * delta

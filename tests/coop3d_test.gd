@@ -113,7 +113,7 @@ func _ready() -> void:
 		_check("guest sees their own bag",journal._travel.selected == "wool" and journal._travel.rows.wool.get_node("Count").text == "× 3")
 		journal._switch(KEY_M)
 		journal._travel.zoom.pressed.emit()
-		_check("guest can mark the new ridge",journal._travel.targets.get_child_count()==2)
+		_check("guest can mark the new ridge",journal._travel.targets.get_child_count()==3)
 		journal._switch(0)
 		var who := Net.local_player_id()
 		var tree := World.Firewood.nearest(World.state,int(World.content.rules.day_ticks),Vector3.ZERO)

@@ -48,7 +48,8 @@ static func roll(state: WorldState, content: WorldContent) -> void:
 	rng.seed = hash([state.seed, state.tick, "event"])
 	if rng.randi_range(0, 99) >= chance:
 		return
-	var candidates: Array = content.npcs.keys()
+	# Krankenpflege und Botengänge gibt es bisher nur im Dorf
+	var candidates: Array = content.people_of(WorldContent.HOME)
 	candidates.sort()
 	var pick: String = candidates[rng.randi_range(0, candidates.size() - 1)]
 	_happen(state, content, pick, true)

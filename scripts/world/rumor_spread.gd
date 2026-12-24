@@ -23,6 +23,7 @@ static func tick(state: WorldState, content: WorldContent) -> void:
 	for plan: Dictionary in plans:
 		var entry: Dictionary = state.knowledge[plan["source"]][plan["claim"]]
 		WorldRules.tell(state, content, plan["target"], plan["source"], plan["claim"], entry["origin"], entry["event"])
+	Road.tick(state, content)
 
 
 static func _next_telling(state: WorldState, content: WorldContent, npc: String) -> Dictionary:
@@ -34,7 +35,7 @@ static func _next_telling(state: WorldState, content: WorldContent, npc: String)
 		var entry: Dictionary = known[claim]
 		if int(entry["belief"]) < WorldRules.BELIEVED:
 			continue
-		for target: String in profile.get("talks_to", []):
+		for target: String in Road.neighbours(state, content, npc):
 			if target in entry["told_to"] or state.knowledge.get(target, {}).has(claim):
 				continue
 			return {"source": npc, "target": target, "claim": claim}

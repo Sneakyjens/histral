@@ -5,6 +5,7 @@ const NOTES := {
 	"bread":"Bake more at the inn with one sack of grain.",
 	"fish":"Smoked at the mill. A filling meal for the road.",
 	"grain":"Bake a loaf at the inn or bring the grain to Elda.",
+	"cheese":"Made by Hazel in Stonefold. Tess brings it down to the inn.",
 	"herbs":"Give these to a sick neighbour to help them recover.",
 	"wool":"Use two balls to make a shawl at the herbalist’s rack. Open Character with C.",
 	"wool_wrap":"Made from two balls of wool. Worn automatically on your shoulders.",
@@ -189,7 +190,7 @@ func _map() -> void:
 		targets.remove_child(child)
 		child.queue_free()
 	zoom.text = "Valley    ·    Zoom in to village" if atlas.valley else "Village    ·    Zoom out to valley"
-	var spots := {"Village":Vector2.ZERO} if atlas.valley else atlas.places.duplicate()
+	var spots := {"Village":Vector2.ZERO,Hamlet.NAME:Hamlet.CENTER} if atlas.valley else atlas.places.duplicate()
 	if atlas.valley:
 		for site in World.state.landforms:
 			var suffix := "   ·   Visited" if World.Fieldwork.visited(World.state,Net.local_player_id(),site) else "   ·   Unvisited"
@@ -384,6 +385,10 @@ func _character() -> void:
 			gear.append(item_name(id)+(" +%d health"%info.bonus.max_hp if info.bonus.has("max_hp") else " +%d damage"%info.bonus.damage))
 	equipment.text = "No gear yet" if gear.is_empty() else "Worn: "+", ".join(gear)
 	standing.text = Skills.standing_name(World.content,Skills.standing(s,World.content,who))
+	var abroad := Skills.standing_name(World.content,Skills.standing(s,World.content,who,"","stonefold"))
+	if abroad!=standing.text:
+		standing.text += "   ·   %s in %s"%[abroad,Hamlet.NAME]
+	standing.add_theme_font_size_override("font_size",32 if abroad==standing.text else 21)
 	skill_list.refresh()
 	var next := ""
 	for site in s.landforms:

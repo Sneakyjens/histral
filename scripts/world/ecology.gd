@@ -49,6 +49,7 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 	ensure_forage(state)
 	Fauna.ensure(state, day_ticks)
 	if not state.flora.is_empty():
+		_clear_hamlet(state)
 		return
 	var tries := 0
 	while state.flora.size() < START_TREES and tries < 8000:
@@ -64,6 +65,15 @@ static func ensure(state: WorldState, day_ticks: int) -> void:
 		var species := _pick_species(Dice.below(100, state.seed, 0, STREAM_START + 2, tries))
 		var age := Dice.below(day_ticks * 45, state.seed, 0, STREAM_START + 3, tries)
 		_add(state, species, x_dm, z_dm, age)
+	_clear_hamlet(state)
+
+
+## Weg und Weiler bleiben frei, auch in Tälern von früher
+static func _clear_hamlet(state: WorldState) -> void:
+	var before := state.flora.size()
+	state.flora = state.flora.filter(func(tree: Dictionary) -> bool: return not Hamlet.settled(int(tree["x"]) / 10.0, int(tree["z"]) / 10.0))
+	if state.flora.size() < before:
+		state.flora_rev += 1
 
 
 ## Ein Takt: pro Tag wird jeder Baum einmal ausgewertet (verteilt nach Kennung): wachsen, sterben, Samen streuen.
@@ -99,7 +109,7 @@ static func tick(state: WorldState, day_ticks: int, content: WorldContent = null
 		var angle := Dice.below(3600, state.seed, state.tick, STREAM_SEED + 2, id) / 3600.0 * TAU
 		var x_dm := int(parent["x"]) + int(cos(angle) * distance)
 		var z_dm := int(parent["z"]) + int(sin(angle) * distance)
-		if _can_grow(state, x_dm, z_dm):
+		if not Hamlet.settled(x_dm / 10.0, z_dm / 10.0) and _can_grow(state, x_dm, z_dm):
 			_add(state, int(parent["sp"]), x_dm, z_dm, 0)
 	if slot == 0 and alive(state) < MIN_ALIVE:
 		_wind_seed(state)
@@ -217,7 +227,7 @@ static func _wind_seed(state: WorldState) -> void:
 	for attempt in 12:
 		var x_dm := Dice.below(int(FOREST_RADIUS * 20.0), state.seed, state.tick, STREAM_WIND, attempt * 3) - int(FOREST_RADIUS * 10.0)
 		var z_dm := Dice.below(int(FOREST_RADIUS * 20.0), state.seed, state.tick, STREAM_WIND, attempt * 3 + 1) - int(FOREST_RADIUS * 10.0)
-		if _can_grow(state, x_dm, z_dm):
+		if not Hamlet.settled(x_dm / 10.0, z_dm / 10.0) and _can_grow(state, x_dm, z_dm):
 			_add(state, _pick_species(Dice.below(100, state.seed, state.tick, STREAM_WIND, attempt * 3 + 2)), x_dm, z_dm, 0)
 			return
 

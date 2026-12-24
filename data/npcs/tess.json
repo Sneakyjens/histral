@@ -1,0 +1,18 @@
+{
+	"id": "tess",
+	"pronoun": "she",
+	"name": "Tess",
+	"village": "stonefold",
+	"local_line": "I’ve cheese going down and news coming back. Which are you after?",
+	"aliases": ["Tessa", "Tes"],
+	"color": "c27a4a",
+	"gossip": 75,
+	"skepticism": 30,
+	"talks_to": ["hazel"],
+	"visits": ["mira", "bram"],
+	"voice": "tess",
+	"persona": "The carter of Stonefold. Once a day she walks down to the village with Hazel's cheese and buys grain from Bram to take home. She hears everything at Mira's door and carries it over the hill. She only deals with people she thinks are honest.",
+	"speech_style": "Brisk and cheerful, always half on her way. Plain words, quick questions, likes a bargain and good news.",
+	"lines": ["Mind the wheels."],
+	"fallback_lines": ["Sorry, I was counting cheeses. What was that?", "Say that again? The road’s still in my ears."]
+}

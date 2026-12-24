@@ -210,7 +210,7 @@ static func _wander(state: WorldState, wolf: Dictionary) -> void:
 			angle = atan2(float(FARM.y - int(wolf["z"])), float(FARM.x - int(wolf["x"]))) + (Dice.below(100, state.seed, state.tick, S_MOVE + 30 + attempt, id) - 50) / 100.0
 		var nx := clampi(int(wolf["x"]) + int(cos(angle) * step), -EDGE_DM, EDGE_DM)
 		var nz := clampi(int(wolf["z"]) + int(sin(angle) * step), -EDGE_DM, EDGE_DM)
-		if Terrain3D.ring_distance(nx / 10.0, nz / 10.0) >= Ecology.VILLAGE_FREE + 5.0:
+		if Terrain3D.ring_distance(nx / 10.0, nz / 10.0) >= Ecology.VILLAGE_FREE + 5.0 and not Hamlet.settled(nx / 10.0, nz / 10.0):
 			wolf["x"] = nx
 			wolf["z"] = nz
 			return

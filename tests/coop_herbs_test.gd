@@ -175,6 +175,7 @@ func _ready() -> void:
 	var scene := preload("res://scenes/main3d.tscn").instantiate()
 	add_child(scene)
 	director = get_tree().get_first_node_in_group("resident_director")
+	director.people.erase("tess")  # bleibt hier daheim: Ihr Weg hat einen eigenen Test (coop_road_test)
 	scene.get_node("Player").global_position = Vector3(3,0,6)
 	if _role=="host":
 		director.set_physics_process(false)

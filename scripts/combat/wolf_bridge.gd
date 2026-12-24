@@ -75,6 +75,11 @@ func live_count() -> int:
 
 
 func _materialize(wolf: Dictionary, pos: Vector3) -> void:
+	# Zwischen den Häusern von Stonefold taucht keiner auf
+	var off := Vector2(pos.x, pos.z) - Hamlet.CENTER
+	if off.length() < 24.0:
+		off = (off.normalized() if off.length() > 0.1 else Vector2.LEFT) * 24.0 + Hamlet.CENTER
+		pos = Vector3(off.x, 0.0, off.y)
 	var kind: Dictionary = sim.config["enemies"]["wolf"]
 	var hunger := int(wolf["hunger"])
 	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))

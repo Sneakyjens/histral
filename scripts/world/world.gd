@@ -489,6 +489,8 @@ func _work(who: String, station: String) -> Dictionary:
 	var line := ""
 	var extra := 0
 	match station:
+		"Dairy":
+			return {"ok": true, "text": Road.board(state, content)}
 		"Mill":
 			var key := who + ":ledger"
 			if state.facts.has(key):
@@ -550,6 +552,21 @@ func well_outcome(talk: int,action: String) -> bool:
 		return false
 	_report(before)
 	return true
+
+
+## Tess bricht auf oder kommt an. Die Wege läuft der ResidentDirector.
+func road_step(leaving: bool) -> void:
+	if _follower or _in_menu:
+		return
+	var before := state.events.size()
+	if leaving:
+		Road.leave(state, content)
+	else:
+		Road.arrive(state, content)
+	_report(before)
+	if state.events.size() == before:
+		save()
+		changed.emit()
 
 
 func herb_return() -> void:

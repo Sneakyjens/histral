@@ -95,7 +95,7 @@ static func _finish(state: WorldState, content: WorldContent, id: String) -> voi
 	now["store"] = int(info(content, id)["store"]["first"])
 	for who: String in now["by"]:
 		if int(now["by"][who]) >= int(content.projects["thanks_from"]):
-			for npc: String in content.npcs:
+			for npc: String in content.people_of(WorldContent.HOME):
 				_please(state, npc, who, int(content.projects["thanks"]))
 	_news(state, id, str(info(content, id)["done_text"]).format({"who": helpers_text(state, id)}))
 

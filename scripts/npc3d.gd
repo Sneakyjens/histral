@@ -21,6 +21,7 @@ var _bark := _label("", 3.7, 36)
 
 func _ready() -> void:
 	add_to_group("npcs")
+	position.y = Terrain3D.base_height(position.x, position.z)
 	add_child(_actor)
 	_actor.load_profile(data_path)
 	_figure.color = _actor.color

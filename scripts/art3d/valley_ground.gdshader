@@ -6,6 +6,9 @@ uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D road_bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ground_bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roads : filter_linear, repeat_disable, hint_default_white;  // 0 = Weg nach Stonefold
+uniform vec2 roads_at;
+uniform float roads_span = 72.0;
 varying vec3 world;
 varying float incline;
 
@@ -21,7 +24,8 @@ void fragment(){
 	vec3 fine = texture(loam, alt * .31).rgb;
 	vec3 road = texture(stones,p * .325).rgb;
 	float grain = dot(fine,vec3(.30,.58,.12));
-	float path = smoothstep(.08,.88,UV.x + (grain-.088)*1.6);
+	float lane = 1.0 - texture(roads,(p-roads_at)/roads_span).r;
+	float path = smoothstep(.08,.88,max(UV.x,lane) + (grain-.088)*1.6);
 	float patches = smoothstep(.05,.24,texture(grass,alt * .048).g + grain*.4);
 	vec3 sod = mix(vec3(.045,.089,.024),vec3(.146,.198,.054),patches);
 	sod *= .62 + clamp(meadow.g*3.1 + grain*1.25,0.,1.38);

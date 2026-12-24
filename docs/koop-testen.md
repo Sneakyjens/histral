@@ -40,6 +40,7 @@ Für Koop müssen alle dieselbe Vorschau verwenden. Die Übertragung der Spieler
 
 ## Gemeinsam bauen
 
+- Im Süden beginnt am Wegweiser der Weg nach **Stonefold** (gut 60 m). Dort leben Hazel und Tess. Tess geht jeden Vormittag mit Käse ins Dorf, handelt dort und trägt Korn und Neuigkeiten heim. Die Tafel in der Käserei zeigt ihre letzte Reise.
 - Östlich hinter der Mühle entsteht ein **Kornspeicher** (10 Bündel Brennholz, 4 Säcke Korn), am Weg nach Süden ein **Wachfeuer** (8 Bündel). Geh mit dem Material hin und drücke **E**. Jedes Stück wird sofort verbaut und gehört dann dem Dorf.
 - Der fertige Speicher sammelt, was in Brams Lager nicht mehr passt, und hilft Elda aus, wenn ihr Korn und Brot ausgehen. Das Feuer hält Wölfe vom Hof fern. Ein Bündel reicht für vier Minuten, höchstens neun passen hinein.
 - Beides steht auf der Karte (**M**) und in der Chronik (**J**) unter „Shared work“. Frag Bram: „Can I help the village with something?“

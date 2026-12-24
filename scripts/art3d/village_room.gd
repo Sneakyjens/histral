@@ -1,7 +1,7 @@
 extends Node3D
 ## Dasselbe lokale Koordinatensystem für Tür, Kamera, Möbel und Interaktion.
-const ACTION := {"Inn":"Bake a loaf  ·  1 grain", "Mill":"Read Bram’s ledger", "Herbs":"Take Elda’s herb bundle"}
-const TITLE := {"Inn":"Bread oven", "Mill":"Bram’s ledger", "Herbs":"Drying rack"}
+const ACTION := {"Inn":"Bake a loaf  ·  1 grain", "Mill":"Read Bram’s ledger", "Herbs":"Take Elda’s herb bundle", "Dairy":"Read the tally board"}
+const TITLE := {"Inn":"Bread oven", "Mill":"Bram’s ledger", "Herbs":"Drying rack", "Dairy":"Tally board"}
 var shop: String
 var half: float
 var door_x: float
@@ -18,8 +18,11 @@ func _ready() -> void:
 	add_child(_bundle)
 	preload("res://scripts/art3d/interior.gd").new().furnish(self, _bundle)
 	Net.work_reply.connect(_reply)
-	if shop == "Herbs":
-		_bread_shelf()
+	if shop in ["Herbs", "Dairy"]:
+		if shop == "Herbs":
+			_bread_shelf()
+		else:
+			_cheese_shelf()
 		World.changed.connect(_show_stock)
 		_show_stock()
 
@@ -51,7 +54,24 @@ func _bread_shelf() -> void:
 		loaves.append(loaf)
 
 
+func _cheese_shelf() -> void:
+	var craft := preload("res://scripts/art3d/village_mesh.gd").new()
+	for i in int(World.content.items.shops.hazel.stock.cheese.max):
+		var wheel := Node3D.new()
+		wheel.position = Vector3(-1.95+(i%3)*0.42,0.96+0.15*floori(i/3.0),-1.3)
+		craft.piece("round",Vector3(0,0.07,0),Vector3(0.36,0.14,0.36),Color("dca84a").lightened(0.05*(i%3)),"rough_plaster_broken")
+		craft.piece("round",Vector3(0,0.07,0),Vector3(0.368,0.05,0.368),Color("b9793a"),"rough_plaster_broken")
+		craft.finish(wheel)
+		add_child(wheel)
+		loaves.append(wheel)
+
+
 func _show_stock() -> void:
+	if shop == "Dairy":
+		var ready := int(World.state.stocks.get("hazel",{}).get("cheese",World.content.items.shops.hazel.stock.cheese.start))
+		for i in loaves.size():
+			loaves[i].visible = i < ready
+		return
 	var stock: int = World.state.stocks.get("elda",{}).get("bread",World.content.items.shops.elda.stock.bread.start)
 	for i in loaves.size():
 		loaves[i].visible = i < stock
@@ -107,7 +127,7 @@ func can_use(player: Node3D) -> bool:
 
 
 func hint(player: Node3D) -> String:
-	var name_: String = {"Inn":"the oven", "Mill":"Bram’s ledger", "Herbs":"the drying rack"}[shop]
+	var name_: String = {"Inn":"the oven", "Mill":"Bram’s ledger", "Herbs":"the drying rack", "Dairy":"the tally board"}[shop]
 	if not _visible_to(player):
 		return "Hold right mouse to look at " + name_
 	if not in_reach(player.global_position):

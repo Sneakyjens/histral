@@ -1,0 +1,11 @@
+{
+	"traveller": "tess",
+	"home": "hazel",
+	"leave_hour": 10,
+	"latest_hour": 15,
+	"stay_ticks": 7,
+	"cheese": {"buyer": "mira", "max": 3},
+	"grain": {"seller": "bram", "max": 3},
+	"topic": "stonefold|hamlet|tess|hazel|carter|cheese|sheep|south road",
+	"about": "Stonefold is a hamlet up the road to the south-west. Hazel keeps sheep and makes cheese there. Tess, the carter, comes down to the village once a day with cheese and takes grain back."
+}

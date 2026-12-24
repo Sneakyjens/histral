@@ -4,6 +4,9 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 // Ein Büschel je Instanz. Höhe, Dichte, Farbe und Wind entstehen hier aus dem Ort.
 uniform sampler2D heights : filter_linear, repeat_disable;  // Bodenhöhe, 2-m-Raster
 uniform sampler2D clearing : filter_linear, repeat_disable;  // 0 = Weg oder Haus, 1 = Wiese
+uniform sampler2D roads : filter_linear, repeat_disable, hint_default_white;  // Weg nach Stonefold und Hof
+uniform vec2 roads_at;
+uniform float roads_span = 72.0;
 uniform sampler2D grass : source_color, filter_linear_mipmap, repeat_enable;  // wie im Boden
 uniform float height_span = 256.0;
 uniform float clearing_span = 40.0;
@@ -39,6 +42,7 @@ void vertex() {
 	vec2 rise = vec2(ground(root + vec2(1.0, 0.0)) - here, ground(root + vec2(0.0, 1.0)) - here);
 	float steep = 1.0 - 1.0 / sqrt(1.0 + dot(rise, rise));
 	float open = textureLod(clearing, root / clearing_span + 0.5, 0.0).r;
+	open = min(open, textureLod(roads, (root - roads_at) / roads_span, 0.0).r);
 	float patches_raw = textureLod(grass, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * root * 0.048, 3.0).g;
 	float lush = smoothstep(0.05, 0.24, patches_raw + 0.035);
 	float grow = clamp((share - INSTANCE_CUSTOM.x) * 9.0, 0.0, 1.0);

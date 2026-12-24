@@ -118,10 +118,10 @@ static func known_to(state: WorldState, content: WorldContent, npc: String, who:
 
 # --- Ruf im Dorf: was die Bewohner im Schnitt von jemandem halten, -100..100 ---
 
-static func standing(state: WorldState, content: WorldContent, who: String, without := "") -> int:
+static func standing(state: WorldState, content: WorldContent, who: String, without := "", village := WorldContent.HOME) -> int:
 	var sum := 0
 	var count := 0
-	for npc: String in content.npcs:
+	for npc: String in content.people_of(village):
 		if npc != without:
 			sum += (state.relation(npc, who, "trust") + state.relation(npc, who, "regard")) / 2
 			count += 1
@@ -138,7 +138,7 @@ static func standing_name(content: WorldContent, value: int) -> String:
 
 ## Halten die Nachbarn von "npc" viel von dieser Person?
 static func is_recommended(state: WorldState, content: WorldContent, npc: String, who: String) -> bool:
-	return standing(state, content, who, npc) >= int(content.skills["trusted_from"])
+	return standing(state, content, who, npc, content.village_of(npc)) >= int(content.skills["trusted_from"])
 
 
 ## Können und Ruf als Sätze für den Prompt, nie als Zahlen
@@ -151,6 +151,6 @@ static func prompt_text(state: WorldState, content: WorldContent, npc: String, w
 		lines.append("You know that this traveller %s. Mention it only if it fits." % " and ".join(praise))
 	if is_recommended(state, content, npc, who):
 		lines.append("Your neighbours speak well of this traveller.")
-	elif standing(state, content, who, npc) < int(content.skills["distrusted_below"]):
+	elif standing(state, content, who, npc, content.village_of(npc)) < int(content.skills["distrusted_below"]):
 		lines.append("Your neighbours are wary of this traveller.")
 	return " ".join(lines)

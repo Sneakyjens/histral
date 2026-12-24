@@ -149,7 +149,7 @@ static func _ill_npc(state: WorldState, content: WorldContent) -> String:
 static func _feud_pair(state: WorldState, content: WorldContent, value: int) -> Array:
 	var best: Array = []
 	var best_regard := value
-	var ids: Array = content.npcs.keys()
+	var ids: Array = content.people_of(WorldContent.HOME)
 	ids.sort()
 	for a: String in ids:
 		for b: String in ids:
@@ -303,7 +303,7 @@ static func news_lines(state: WorldState, content: WorldContent) -> Array[String
 	var lines: Array[String] = []
 	for i in range(state.events.size() - 1, -1, -1):
 		var event: Dictionary = state.events[i]
-		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery","project"]:
+		if event["type"] in ["situation","neighbour_help","aid_return","land_change","pact","pact_delivery","pact_delay","harvest","bakery","project","road"]:
 			lines.append(str(event["data"]["text"]))
 	return lines
 
