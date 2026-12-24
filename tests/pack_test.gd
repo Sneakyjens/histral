@@ -206,6 +206,18 @@ func _world_side() -> void:
 	leaders[0]["hp"] = 5
 	sim.player_attack("p1")
 	_check("the pack has a new leader and a den elsewhere", s.wolves.size() == 3 and s.packs.size() == 1 and Fauna.wolf_name(int(s.packs[0]["leader"])) != leader and Vector2i(int(s.packs[0]["dx"]), int(s.packs[0]["dz"])) != den)
+	bridge.update()
+	_check("nobody takes over while they run", sim.enemies.all(func(e: Dictionary) -> bool: return e["kind"] == "wolf" or float(e["dead_for"]) >= 0.0))
+	for i in 330:
+		sim.step(STEP)
+	var next := int(s.packs[0]["leader"])
+	bridge.update()
+	var heirs := sim.enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "leader" and float(e["dead_for"]) < 0.0 and not e["gone"])
+	_check("then the heir leads with full strength", heirs.size() == 1 and int(heirs[0]["wolf_id"]) == next and heirs[0]["hp"] == 100)
+	var later := WolfBridge.new(CombatSim.new(config), WorldState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))))
+	later.sim.set_player("p1", heirs[0]["pos"], 0.0)
+	later.update()
+	_check("and after loading as well", later.sim.enemies.any(func(e: Dictionary) -> bool: return e["kind"] == "leader" and e["hp"] == 100))
 	_check("the farm breathes again and Bram thanks you", int(s.pressure["farm"]) == 40 and s.relation("bram", "p1", "regard") == regard + 8)
 	_check("the chronicle tells it", SituationRules.news_lines(s, c)[0].contains("broke the wolf pack led by " + leader))
 	_check("Bram knows it was you, and not somebody else", Fauna.facts_text(s, "bram", "p1").contains("grateful") and not Fauna.facts_text(s, "bram", "p2").contains("grateful"))

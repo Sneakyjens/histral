@@ -439,3 +439,10 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung am Endstand:** Gesamtlauf 46 von 46 mit neuem `pack_test`. `coop_pack_test` (neu, Port 7798): Der Gast sieht Leitwolf, Heulen und Bau und erlegt ihn. Die übrigen sieben Koop-Paare und der Servertest mit 16 Bots ohne Fehler, danach änderte sich im Spiel nur noch der Gesprächstext. `pack_live_test` mit qwen3.5:9b: 8 von 8. Bilder angesehen (`tests/screenshot_pack.tscn`).
 - **Angepasster Test:** `audio_test` ging davon aus, dass beim Start ein Wolf in Dorfnähe steht. Er läuft jetzt zu einem Wolf, die Erwartung an die Musik ist gleich.
 - **Offen:** Nicht von Menschen gespielt, die Stärke stammt nur aus der Nachstellung. Heulen nicht angehört. Große Gruppen haben es leicht, das Rudel wächst nicht mit. Alte Spielstände bekommen erst durch Zuwanderung ein Rudel, falls keines da ist.
+
+## 24.12.2026 · Vertretung: Windows-Version mit Wolfsrudel (Auftrag des Entwicklers)
+
+- **Paket:** `build/Histral-Freunde.zip` neu gebaut, dieselbe EXE ersetzt `build/Histral-Preview/Histral-Well.exe`. Netzprotokoll 6, ältere Versionen können nicht beitreten. [Anleitung](docs/freunde-testen.md) um das Rudel ergänzt. Nicht signiert.
+- **Fehler gefunden und behoben:** Ein Nachfolger des Leitwolfs behielt 30 statt 100 Leben, und stieg er vor den Augen der Spieler auf, blieb das Rudel ohne Führung. `WolfBridge` rechnet das Leben jetzt anteilig um und vergibt das Amt nach der Flucht. Die Flucht greift auch, wenn der Leitwolf vor dem ersten Rechenschritt fällt. Prüfungen dafür in `pack_test`.
+- **Prüfung:** Gesamtlauf 45 von 46, danach nur den Aufbau von `pack_test` berichtigt, dieser einzeln ohne Fehler. `coop_pack_test` ohne Fehler. Am Paket: Servertest mit 16 Bots samt Absturz und Rückkehr, zwei Fenster auf einem PC mit einer Kopie des bisherigen Spielstands, je 60 Bilder pro Sekunde. Bild vom Bau aus einer EXE, die bis auf die letzte Korrektur an der Flucht gleich ist.
+- **Offen:** Zwei verschiedene PCs, Tailscale, Gespräche, Mikrofon und Stimmen aus dem Paket nicht geprüft.

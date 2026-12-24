@@ -190,7 +190,7 @@ func _step_packs(delta: float) -> void:
 			packs.erase(id)
 	for id: int in members:
 		var rules := _pack_rules()
-		var pack: Dictionary = packs.get_or_add(id, {"alarm": 0.0, "flee": 0.0, "rage": 0.0, "howl_wait": 3.0, "leader": -1})
+		var pack: Dictionary = _pack(id)
 		for key in ["alarm", "flee", "rage"]:
 			pack[key] = maxf(0.0, float(pack[key]) - delta)
 		pack["leader"] = -1
@@ -304,6 +304,10 @@ func _howl(leader: Dictionary, pack: Dictionary) -> void:
 
 
 ## Ohne Leitwolf läuft das Rudel davon. Geholfen hat, wer einen von ihnen getroffen hat.
+func _pack(id: int) -> Dictionary:
+	return packs.get_or_add(id, {"alarm": 0.0, "flee": 0.0, "rage": 0.0, "howl_wait": 3.0, "leader": -1})
+
+
 func _break_pack(leader: Dictionary) -> void:
 	var id := int(leader.get("pack", 0))
 	if id == 0:
@@ -313,8 +317,7 @@ func _break_pack(leader: Dictionary) -> void:
 		if int(enemy.get("pack", 0)) == id and not enemy["gone"]:
 			helpers.merge(enemy.get("struck_by", {}))
 			enemy["windup"] = -1.0
-	if packs.has(id):
-		packs[id]["flee"] = float(_pack_rules()["flee_seconds"])
+	_pack(id)["flee"] = float(_pack_rules()["flee_seconds"])
 	var names: Array = helpers.keys().filter(func(who: String) -> bool: return players.has(who))
 	names.sort()
 	pack_broken.emit(id, leader["id"], names)

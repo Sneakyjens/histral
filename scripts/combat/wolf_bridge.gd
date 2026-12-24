@@ -59,6 +59,7 @@ func update() -> void:
 			else:
 				_write_back(wolf, enemy)
 				enemy["pack"] = int(wolf["pack"])  # Rudel ändern sich auch, während man zusieht
+				_take_rank(wolf, enemy)
 		elif _nearest(points, pos) <= NEAR:
 			_materialize(wolf, pos)
 
@@ -81,14 +82,13 @@ func _materialize(wolf: Dictionary, pos: Vector3) -> void:
 	if off.length() < 24.0:
 		off = (off.normalized() if off.length() > 0.1 else Vector2.LEFT) * 24.0 + Hamlet.CENTER
 		pos = Vector3(off.x, 0.0, off.y)
-	var pack := Fauna._pack_of(state, int(wolf["pack"]))
-	var kind_id := "leader" if not pack.is_empty() and int(pack["leader"]) == int(wolf["id"]) else "wolf"
+	var kind_id := _rank_of(wolf)
 	var kind: Dictionary = sim.config["enemies"][kind_id]
 	var hunger := int(wolf["hunger"])
 	var aggro := float(kind["aggro"]) * (0.6 if hunger < 30 else (1.0 if hunger < 60 else 1.5))
 	var enemy_id := sim.add_enemy(kind_id, pos, {"permanent": true, "pack": int(wolf["pack"]), "wolf_id": int(wolf["id"]), "name": Fauna.wolf_name(int(wolf["id"])), "aggro": aggro})
 	if wolf.has("hp"):
-		sim.enemies[enemy_id]["hp"] = clampi(int(wolf["hp"]), 1, int(kind["max_hp"]))
+		sim.enemies[enemy_id]["hp"] = _hp_as(wolf, kind_id)
 	wolf["live"] = 1
 	_slots[int(wolf["id"])] = enemy_id
 
@@ -99,6 +99,28 @@ func _write_back(wolf: Dictionary, enemy: Dictionary) -> void:
 	wolf["x"] = int(roundf(enemy["pos"].x * 10.0))
 	wolf["z"] = int(roundf(enemy["pos"].z * 10.0))
 	wolf["hp"] = int(enemy["hp"])
+	wolf["hp_max"] = int(sim.config["enemies"][enemy["kind"]]["max_hp"])
+
+
+func _rank_of(wolf: Dictionary) -> String:
+	var pack := Fauna._pack_of(state, int(wolf["pack"]))
+	return "leader" if not pack.is_empty() and int(pack["leader"]) == int(wolf["id"]) else "wolf"
+
+
+## Leben beim Wechsel des Rangs anteilig umrechnen (30 von 30 wird 100 von 100)
+func _hp_as(wolf: Dictionary, kind_id: String) -> int:
+	var most := int(sim.config["enemies"][kind_id]["max_hp"])
+	return clampi(roundi(float(wolf["hp"]) / maxi(1, int(wolf.get("hp_max", 30))) * most), 1, most)
+
+
+## Ein Nachfolger übernimmt erst, wenn die Flucht vorbei ist
+func _take_rank(wolf: Dictionary, enemy: Dictionary) -> void:
+	var kind_id := _rank_of(wolf)
+	if enemy["kind"] == kind_id or float(enemy["dead_for"]) >= 0.0 or float(sim.packs.get(int(wolf["pack"]), {}).get("flee", 0.0)) > 0.0:
+		return
+	enemy["hp"] = _hp_as(wolf, kind_id)
+	enemy["kind"] = kind_id
+	_write_back(wolf, enemy)
 
 
 static func _nearest(points: Array[Vector3], pos: Vector3) -> float:

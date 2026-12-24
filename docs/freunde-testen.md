@@ -38,7 +38,8 @@ Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gast
 4. Einer backt und webt, einer erkundet. Nach einer Stunde die Fenster unter **C** vergleichen.
 5. Gemeinsam Brennholz und Korn sammeln und den Kornspeicher hinter der Mühle oder das Wachfeuer im Süden bauen (**E**).
 6. Am Wegweiser im Süden nach Stonefold gehen und Hazel und Tess kennenlernen. Erzählt im Dorf, dass Bram seine Kunden betrügt, und seht einen Spieltag später (12 Minuten) in der Chronik (**J**) nach, was Tess daraus macht.
-7. Spiel schließen, wieder beitreten: Ist alles noch da?
+7. Das Wolfsrudel suchen: Der Bau steht auf der Talkarte (**M**, „Den of …“). Erst allein versuchen, dann zusammen. Einer beschäftigt die Wölfe, der andere greift den Leitwolf an und unterbricht sein Heulen. Danach mit Bram über die Wölfe reden.
+8. Spiel schließen, wieder beitreten: Ist alles noch da?
 
 ## Danach bitte kurz aufschreiben
 
