@@ -40,7 +40,11 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 | R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
 | K-1 | Befunde aus R-1 beheben | Claude | `main` | fertig, Bericht am Ende von [HANDOFF.md](../HANDOFF.md) |
 | R-2 | Gegenprüfung K-1 | Astra | `astra/r2-rudel` | frei, als Nächstes |
-| E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | eigener Branch | begonnen |
+| E-1 | Endgame: Vorbilder und Vorschlag | Claude, eigene Sitzung | `main` | fertig: „Jahre des Tals“ gewählt, [Vorlage](berichte/e1-endgame.md), [Winter-Regeln](berichte/e1-winter.md) |
+| K-2 | Bewohner widersprechen sich nicht mehr | Claude | `main` | frei, als Nächstes |
+| T-1 | Spieltest mit echten Personen im jetzigen Dorf | Entwickler | – | offen, nach K-2 |
+| W-1 | Winter: Regeln und nachgespielte Winter | Claude | `main` | wartet auf T-1 |
+| W-2 | Winter: Baum, Hinweise, Chronikseite | offen | offen | wartet auf W-1 |
 | M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | fertig, [Bericht](berichte/m7-gespraeche.md), zusammengeführt |
 
 ### R-1 · Gegenprüfung Wolfsrudel
@@ -66,9 +70,26 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 ### E-1 · Endgame
 
+- **Ergebnis:** Richtung A, „Jahre des Tals“. Gefunden über eine Websuche, GameGene hätte eine Registrierung verlangt.
 - **Frage:** Was hält Spieler in einem dauerhaften Tal für 16 bis 32 Leute, wenn alles Bekannte erledigt ist? Der Entwickler hat am 24.12.2026 zugestimmt, dafür zuerst GameGene zu nutzen.
 - **Datenschutz:** Der Dienst speichert Anfragen. Nur allgemein fragen, ohne Namen, Texte oder Pläne von Histral.
 - **Fertig:** kurze Vorlage mit belegten Vorbildern und einer Empfehlung. Der Entwickler entscheidet.
+
+### K-2 · Bewohner widersprechen sich nicht mehr
+
+- **Befund aus M7:** Elda sagt einem Spieler, das Brot sei fertig, und dem nächsten, der Teig sei misslungen. Jedes Gespräch erfindet sein eigenes Bild.
+- **Umfang:** Was die Bewohner über ihre Arbeit und das Wetter sagen, kommt aus dem Weltzustand und ist für alle gleich. Das Modell formuliert, es erfindet keine Ereignisse. Solo gilt dasselbe.
+- **Fertig:** Prüfung ohne Modell, dass vier Spieler dieselben Fakten bekommen, und eine Messung mit echtem Modell, wie oft sich Antworten vorher und nachher widersprechen. Die Antwortzeit steigt nicht spürbar.
+
+### T-1 · Spieltest
+
+- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Vorher braucht es eine neue Windows-Version. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
+
+### W-1 und W-2 · Winter-Prototyp
+
+- **Regeln:** [e1-winter.md](berichte/e1-winter.md), vom Entwickler am 24.12.2026 freigegeben.
+- **W-1:** eigene Regeldatei und Daten, Winteruhr, Bedarf, Nächte, beide Ausgänge, Speichern. Netzprotokoll 8. Bots spielen den Winter mit Startmünzen für 1, 2, 4 und 8 Personen durch. Schaffen fleißige Bots ihn nicht, sinkt der Bedarf.
+- **W-2:** erst danach die Darstellung im Dorf, Texte und Chronikseite.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

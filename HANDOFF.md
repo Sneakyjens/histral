@@ -511,3 +511,10 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Beobachtet:** Elda sagt einem Spieler, das Brot sei fertig, und dem nächsten, der Teig sei misslungen. Befund von Astra bestätigt, nicht behoben.
 - **Neues Werkzeug:** `node tools/test_server.cjs ai=on voice=on bots=4 port=7801` misst mit Spracherkennung und Stimmen. Als Aufnahme dient Eldas eigene Begrüßung, die Frage ist fest vorgegeben. Die Güte der Erkennung ist damit nicht geprüft. Spielcode unverändert.
 - **Endgame:** Der Entwickler hat in einer eigenen Sitzung „Jahre des Tals“ gewählt und Regeln für einen Winter-Prototyp freigegeben. Beide Berichte liegen noch auf `claude/e1-endgame-c293f3`, nicht zusammengeführt. GameGene wurde dafür nicht genutzt, weil eine Registrierung nötig gewesen wäre.
+
+## 24.12.2026 · E-1 übernommen: Endgame „Jahre des Tals“ (vom Entwickler entschieden)
+
+- [Vorlage](docs/berichte/e1-endgame.md) und freigegebene [Winter-Regeln](docs/berichte/e1-winter.md) sind auf `main`. Noch kein Code.
+- Reihenfolge auf der Tafel: K-2 (Bewohner widersprechen sich nicht mehr), T-1 (Spieltest mit echten Personen), W-1 (Regeln des Winters und Bots), W-2 (Darstellung).
+- Im Fahrplan die Zahlen zum Aufhelfen auf das seit K-1 stärkere Rudel gebracht.
+- Nur Dokumente geändert, deshalb kein Testlauf.
