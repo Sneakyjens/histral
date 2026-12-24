@@ -42,10 +42,10 @@ func _ready() -> void:
 	var player: CharacterBody2D = main.get_node("Player")
 	var box: DialogueBox = main.get_node("DialogueBox")
 	var prompt: Label = main.get_node("Elda/Prompt")
-	var text: Label = box.get_node("Panel/Margin/VBox/Text")
+	var text: Label = box.find_child("Text", true, false)
 	var speaker: Label = box.find_child("Speaker", true, false)
-	var echo: Label = box.get_node("Panel/Margin/VBox/Echo")
-	var input: LineEdit = box.get_node("Panel/Margin/VBox/Input")
+	var echo: Label = box.find_child("Echo", true, false)
+	var input: LineEdit = box.find_child("Input", true, false)
 	var elda_brain := main.get_node("Elda").get("_brain") as NpcBrain
 	AI.set_adapter("mock")
 	var mock := AI.text as MockTextGen
@@ -143,7 +143,7 @@ func _ready() -> void:
 	fake.amplitude = 0
 	await _key(KEY_CTRL, true)
 	await _key(KEY_CTRL, false)
-	var hint: Label = box.get_node("Panel/Margin/VBox/Hint")
+	var hint: KeyLine = box.find_child("Hint", true, false)
 	_check("silence: message, input stays open", hint.text == VoiceInput.STATUS_NOT_HEARD and input.visible)
 	fake.amplitude = 8000
 	stt.delay_sec = 0.3

@@ -47,11 +47,11 @@ func _ready() -> void:
 		Input.parse_input_event(e)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
-		check(room.shop + " facing exit blocks E", not box.is_open and World.state.events.size() == before and not room.hint(player).begins_with("E "))
+		check(room.shop + " facing exit blocks E", not box.is_open and World.state.events.size() == before and not room.hint(player).begins_with("[E] "))
 		player._yaw = room.global_rotation.y
 		player._apply_camera()
 		await get_tree().physics_frame
-		check(room.shop + " facing station shows E",room.hint(player).begins_with("E "))
+		check(room.shop + " facing station shows E",room.hint(player).begins_with("[E] "))
 		Input.parse_input_event(e.duplicate())
 		await get_tree().physics_frame
 		await get_tree().physics_frame
@@ -60,7 +60,7 @@ func _ready() -> void:
 			box.close()
 		if room.shop == "Herbs":
 			await get_tree().physics_frame
-			check("empty rack has no action", not room.can_use(player) and not room.hint(player).begins_with("E "))
+			check("empty rack has no action", not room.can_use(player) and not room.hint(player).begins_with("[E] "))
 		await walk("move_down",58)
 		check("%s outside %s" % [room.shop,room.to_local(player.global_position)], not player.indoors and room.to_local(player.global_position).z > 3.2)
 	check("baking",TradeRules.count(World.state,World.content,"p1","bread")==1 and TradeRules.count(World.state,World.content,"p1","grain")==0)

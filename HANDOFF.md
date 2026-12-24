@@ -452,3 +452,15 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - Claude leitet und führt auf `main` zusammen. Astra bekommt eigene Blöcke und prüft gegen. Es gilt die [Aufgabentafel](docs/aufgaben.md). Einzelberichte liegen künftig in `docs/berichte/`.
 - Zugeteilt: Astra R-1 (Gegenprüfung Wolfsrudel), danach M7 (mehrere KI-Gespräche gleichzeitig). M6-2 (Gefallenen aufhelfen) läuft in einer eigenen Claude-Sitzung.
 - [Review der Oberfläche](docs/ui-review.md) mit Vorschlag für eine Designlinie. Noch nichts umgebaut, wartet auf den Entwickler.
+
+## 24.12.2026 · UI-1: Oberfläche nach der Linie „Die Schilder des Tals“ (vom Entwickler freigegeben)
+
+- **Grundlage:** `UiTheme` neu (Tannengrün, Kreide, Sonnengelb, feste Größen, keine Rahmen). Neue Bausteine `KeyLine` (`[E]` wird zur Taste), `RoundSign` (Schilder der Bewohner, Symbole der Waren), `ValleyBook` und `JournalPage`. Schriften Sansita und Cabin (OFL, mit Freigabe geladen) ersetzen Alegreya.
+- **Umgebaut:** HUD, Hinweise, Gespräch, Beutel, Chronik, Karte, Charakter, Handwerk, Tausch, Gruppe, Chat, Pause, Hauptmenü, Beitreten, Namen über den Köpfen.
+- **Bedienung:** Tab öffnet das Talbuch auf der zuletzt gelesenen Seite. I, J, M, C und K gelten weiter. Weben liegt jetzt unter Handwerk (K), Vermessen auf der Talkarte (M). In Buch, Gespräch, Tausch und Pause verschwinden die Anzeigen im Spielbild. In der Chronik steht jedes Gerücht als Weg von Schild zu Schild.
+- **Behoben:** Ruf und Leben lagen im Charakterfenster übereinander, Miras Name lag auf ihrem Ladenschild, die Chatzeile stieß an den Hinweis.
+- **Neuer Test:** `ui_line_test` meldet Farben, Größen und Tastentexte, die an den Bausteinen vorbeigehen. Karte und Schilder dürfen eigene Farben haben.
+- **Angepasste Tests:** `dialogue_flow_test`, `flow3d_test` und `playthrough_live_test` suchen die Dialogteile nach Namen statt nach festem Pfad. `projects_test` und `rooms_test` erwarten die neue Tastenschreibweise. Schwellen unverändert.
+- **Prüfung am Endstand:** Gesamtlauf 47 von 47, Servertest mit 16 Bots und alle acht Koop-Paare ohne Fehler. `coop_bakery_test` fiel einmal durch, als vier Paare gleichzeitig liefen (Zeitfenster 5 s), einzeln danach zweimal ohne Fehler. Bilder in 1280 × 720, 1600 × 900 und 1920 × 1080 angesehen.
+- **R-1 übernommen:** Astras [Bericht](docs/berichte/r1-wolfsrudel.md). Der Hauptbefund ist im Code bestätigt: `pack_test` kämpft gegen vier Wölfe, neue Welten starten mit drei. Einer allein siegt dort laut Astra in 20 bis 25 von 30 Kämpfen. Die Aussage „das Rudel braucht Freunde“ gilt also für das Startrudel nicht. Behebung als K-1 auf der Tafel.
+- **Offen:** Vom Entwickler noch nicht gespielt. Bedienung mit Tastatur allein und Textvergrößerung nicht geprüft. Windows-Version nicht neu gebaut.

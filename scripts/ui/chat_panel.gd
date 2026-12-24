@@ -15,16 +15,17 @@ func _ready() -> void:
 	add_to_group("chat_panel")
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = 20
-	offset_bottom = -112
+	offset_left = 24
+	offset_bottom = -84
 	custom_minimum_size = Vector2(460, 0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log.bbcode_enabled = false  # Text von Fremden nie als Auszeichnung lesen
 	_log.fit_content = true
 	_log.scroll_active = false
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log.add_theme_constant_override("outline_size", 5)
-	_log.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_log.add_theme_constant_override("outline_size", 6)
+	_log.add_theme_color_override("font_outline_color", Color(UiTheme.BOARD, 0.85))
+	_log.add_theme_font_size_override("normal_font_size", UiTheme.BODY)
 	add_child(_log)
 	_field.max_length = Chat.MAX_TEXT
 	_field.placeholder_text = "Say something nearby, /v for the valley, /g for your group"
@@ -42,6 +43,7 @@ func is_typing() -> bool:
 
 func _process(delta: float) -> void:
 	visible = Net.is_online()
+	modulate.a = 0.0 if _busy() else 1.0
 	if _field.visible:
 		_quiet = 0.0
 	else:
@@ -93,13 +95,13 @@ func _show_lines() -> void:
 		if i > 0:
 			_log.newline()
 		if line["channel"] == "note":
-			_log.push_color(UiTheme.PAPER_DIM)
+			_log.push_color(UiTheme.DIM)
 			_log.add_text(line["text"])
 			_log.pop()
 			continue
-		_log.push_color({"say": UiTheme.AMBER, "group": Color(0.63, 0.74, 0.9)}.get(line["channel"], Color(0.62, 0.78, 0.72)))
+		_log.push_color({"say": UiTheme.SUN, "group": RoundSign.PEOPLE["bram"].lightened(0.4)}.get(line["channel"], UiTheme.DIM))
 		_log.add_text(line["name"] + {"say": ": ", "group": " (group): "}.get(line["channel"], " (valley): "))
 		_log.pop()
-		_log.push_color(UiTheme.PAPER)
+		_log.push_color(UiTheme.CHALK)
 		_log.add_text(line["text"])
 		_log.pop()

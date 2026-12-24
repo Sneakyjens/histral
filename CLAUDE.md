@@ -2,6 +2,8 @@
 
 **Arbeitsstand 24.12.2026** · Zuerst die [Aufgabentafel](docs/aufgaben.md), den [Fahrplan](docs/mmo-fahrplan.md) und das Ende von [HANDOFF.md](HANDOFF.md) lesen. Der aktuelle Auftrag des Entwicklers hat Vorrang. **Claude leitet** (seit 24.12.2026, Entscheidung des Entwicklers): Aufteilung, Gestaltung, Spielregeln, Zusammenführen auf `main`. **Astra** (Codex) übernimmt zugeteilte Blöcke in eigenem Branch und prüft fertige Teile gegen. Ältere Texte, nach denen Codex entscheidet, sind überholt.
 
+**Oberfläche:** Designlinie in [docs/ui-review.md](docs/ui-review.md), Farben, Größen und Tasten nur aus `UiTheme`, `KeyLine` und `RoundSign`. Ältere Angaben zu Alegreya, Bronze und Papier weiter unten sind überholt.
+
 Aufgaben und Zuständigkeiten in [docs/aufgaben.md](docs/aufgaben.md), Verlauf in [HANDOFF.md](HANDOFF.md). Vor der Arbeit beide und den Git-Stand lesen.
 
 Englischsprachiges 3D-Rollenspiel mit lebendiger, sprachgesteuerter Welt. V1 = Solo, Langfristziel = kommerzielles Online-Rollenspiel in dauerhaften Tälern für 16, höchstens 32 Spieler.

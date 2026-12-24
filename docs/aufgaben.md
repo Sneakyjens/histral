@@ -16,7 +16,9 @@ Stand 24.12.2026. Hier steht, wer gerade woran arbeitet. Verlauf und Berichte st
 4. Den eigenen Branch pushen. Nicht nach `main` zusammenführen, kein Force-Push.
 5. Die Leitung prüft den Diff, testet, führt zusammen und trägt den Stand hier ein.
 
-Die Dateien wecken niemanden. Der Entwickler sagt Bescheid, wenn etwas bereitliegt.
+**Regelmäßig nachsehen:** Beide lesen diese Tafel auf `origin/main` beim Start, nach jeder abgeschlossenen Aufgabe und vor jedem Push. Steht dort die nächste zugeteilte Aufgabe als „frei“, wird sie ohne Rückfrage begonnen. Ist nichts frei, endet die Arbeit mit einer kurzen Meldung an den Entwickler. Was das Ja des Entwicklers braucht, bleibt davon ausgenommen.
+
+Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen Zeitplan oder ein Wort des Entwicklers.
 
 ## Gemeinsame Regeln
 
@@ -33,16 +35,26 @@ Die Dateien wecken niemanden. Der Entwickler sagt Bescheid, wenn etwas bereitlie
 
 | Kennung | Aufgabe | Wer | Branch | Stand |
 |---|---|---|---|---|
-| M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `claude/m6-aufhelfen-09ee60` | in Arbeit |
-| UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | noch offen | wartet auf Entscheidung des Entwicklers |
-| R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | frei, zuerst |
-| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | frei, nach R-1 |
+| M6-2 | Gefallenen aufhelfen | Claude, eigene Sitzung | `claude/m6-aufhelfen-09ee60` | fertig, wartet auf Prüfung und Zusammenführen |
+| UI-1 | Durchgängige Designlinie, [Review](ui-review.md) | Claude | `main` | fertig, wartet auf den Eindruck des Entwicklers |
+| R-1 | Gegenprüfung Wolfsrudel | Astra | `astra/r1-wolfsrudel` | fertig, [Bericht](berichte/r1-wolfsrudel.md) übernommen |
+| K-1 | Befunde aus R-1 beheben | Claude | nach M6-2 festlegen | wartet auf M6-2 (gleiche Dateien) |
+| M7 | Mehrere KI-Gespräche gleichzeitig | Astra | `astra/m7-gespraeche` | begonnen |
 
 ### R-1 · Gegenprüfung Wolfsrudel
 
 - **Umfang:** `git diff 19468b8 69ad7e4`. Schwerpunkt `scripts/combat/combat_sim.gd`, `scripts/combat/wolf_bridge.gd`, `scripts/combat/combat_controller.gd`, `scripts/world/fauna.gd` und `tests/pack_test.gd`.
 - **Fragen:** Welche Lage bringt Rudel, Leitwolf oder Bau in einen falschen Zustand (Speichern und Laden, Verbindungsabbruch, zwei Rudel, Tod während des Heulens, alter Spielstand)? Kann ein Client etwas erzwingen? Prüft `pack_test` wirklich, was er behauptet, und sind die simulierten Spieler ein fairer Maßstab?
 - **Fertig:** Bericht `docs/berichte/r1-wolfsrudel.md`. Befunde nach Schwere, jeweils Datei mit Zeile, Auslöser und Folge, möglichst mit einem Test, der den Fehler zeigt. Nichts reparieren, weil M6-2 gerade dieselben Dateien ändert. Kein Befund ist auch ein Ergebnis.
+
+### K-1 · Befunde aus R-1
+
+- **Stärke:** `pack_test` muss gegen das Rudel kämpfen, das `Fauna` wirklich aufstellt. Danach das Rudel so einstellen, dass einer allein ohne Ausrüstung höchstens 3 von 30 Kämpfen gewinnt und zwei mit etwas Ausrüstung mindestens 21. Die Schwellen bleiben.
+- **Anerkennung:** Beiträge je Begegnung zählen, mit klarem Ende. Alte Treffer dürfen keinen Ruf mehr bringen.
+- **Flucht:** Restzeit übersteht Laden und leere Umgebung.
+- **Fremdes Rudel:** Ein Treffer bindet nur das getroffene Rudel.
+- **Gleichzeitige Bisse:** Die Ausnahme nahe am Leitwolf entweder abschaffen oder ausdrücklich testen.
+- **Fertig:** zu jedem Punkt ein Test, der vorher scheitert. Astra prüft gegen.
 
 ### M7 · Mehrere KI-Gespräche gleichzeitig
 

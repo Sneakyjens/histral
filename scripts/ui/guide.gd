@@ -4,15 +4,17 @@ extends Control
 ## (Begegnungen, gesagte Sätze, erzählte Gerüchte), braucht also keinen eigenen Speicher
 ## und beginnt bei "Neues Spiel" von selbst von vorn.
 
-var _heard := HudLabel.new(21, Color("fff4db"), HORIZONTAL_ALIGNMENT_CENTER, 620)
+var _heard := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_LEFT, 560)
 var _seen := 0
 var _exchange := {}
 var _seconds := 0.0
 var _speaker: Node3D
 var _voice_id := -1
 
-var _hint := HudLabel.new(21, Color("fff4db"), HORIZONTAL_ALIGNMENT_CENTER, 540)
-var _quests := HudLabel.new(16, Color(0.95, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 260)
+const CARDS := 2  # mehr steht in der Chronik
+var _hint := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_CENTER, 600)
+var _quests := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_LEFT, 250)
+var _action := ""
 var _chronicle_opened := false
 var _hint_age := 0.0
 var _last_hint := ""
@@ -25,7 +27,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_heard)
-	_heard.plain = true
+	_heard.signed = true
+	_heard.add_to_group("hud_calm")
 	_heard.place(Control.PRESET_CENTER_BOTTOM,Vector2(0,134))
 	_seen = World.state.events.size()
 	World.changed.connect(_overhear)
@@ -33,9 +36,11 @@ func _ready() -> void:
 	add_child(_hint)
 	_hint.place(Control.PRESET_CENTER_BOTTOM, Vector2(0, 65))
 	_hint.auto_visible = false
-	_quests.frame_alpha = 0.76
+	_hint.add_to_group("hud_calm")
+	_quests.signed = true
+	_quests.add_to_group("hud_calm")
 	add_child(_quests)
-	_quests.place(Control.PRESET_TOP_RIGHT, Vector2(16, 16))
+	_quests.place(Control.PRESET_TOP_RIGHT, Vector2(24, 24))
 	World.changed.connect(_refresh)
 	World.game_reset.connect(func() -> void: _chronicle_opened = false)
 	_refresh()
@@ -52,26 +57,25 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	var avatar := get_tree().get_first_node_in_group("player") as Node3D
 	var inside: bool = avatar != null and avatar.indoors
-	if _elapsed >= 0.5 or inside or _was_indoors:
+	var action := _nearby_action(avatar)
+	if _elapsed >= 0.5 or inside or _was_indoors or action != _action:
+		_action = action
 		_was_indoors = inside
 		_elapsed = 0.0
 		var stage := _stage()
-		var line := hint_text()
+		var line := "[E] " + action if not action.is_empty() else hint_text()
 		if stage != _last_stage or line != _last_hint:
 			_hint_age = 0.0
 			_last_stage = stage
 			_last_hint = line
 		_hint.text = line
 		var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
-		var free := (box == null or not box.is_open) and (journal == null or not journal.visible)
+		var chat := get_tree().get_first_node_in_group("chat_panel") as ChatPanel
+		var free := (box == null or not box.is_open) and (journal == null or not journal.visible) and (chat == null or not chat.is_typing())
 		if free:
 			_hint_age += delta if inside else 0.5
-		var scales := get_tree().get_first_node_in_group("mill_scales") as Node3D
-		var well := get_tree().get_first_node_in_group("village_well")
-		var player := avatar
-		var examining: bool = player != null and ((scales != null and scales.can_use(player)) or (well != null and well.can_use(player)))
 		var wood := get_tree().get_first_node_in_group("firewood")
-		_hint.visible = free and not examining and not _hint.text.is_empty() and ((wood!=null and wood.target>=0) or stage == 0 or (player != null and player.indoors) or _hint_age < 14.0)
+		_hint.visible = free and not _hint.text.is_empty() and (not action.is_empty() or (wood!=null and wood.target>=0) or stage == 0 or inside or _hint_age < 14.0)
 
 
 func _refresh() -> void:
@@ -81,8 +85,25 @@ func _refresh() -> void:
 	lines.append_array(SituationRules.tracker_lines(World.state, World.content))
 	for quest_id: String in World.state.quests.get(me, {}):
 		if World.state.quests[me][quest_id]["status"] == QuestRules.ACTIVE and World.content.quests.has(quest_id):
-			lines.append("• " + str(World.content.quests[quest_id]["summary"]))
-	_quests.text = "" if lines.is_empty() else "VALLEY JOURNAL     J\n" + "\n".join(lines)
+			lines.append("%s: %s" % [World.content.quests[quest_id]["title"], World.content.quests[quest_id]["summary"]])
+	var cards := PackedStringArray()
+	for line in lines.slice(0, CARDS):
+		cards.append("# " + line.trim_prefix("• ").replace(": ", "\n"))
+	if lines.size() > CARDS:
+		cards.append("[J] %d more in the journal" % (lines.size() - CARDS))
+	_quests.text = "\n".join(cards)
+
+
+## Was E gerade tut, sagen die Dinge und Personen selbst (Gruppe "actions")
+func _nearby_action(player: Node3D) -> String:
+	if player == null or player.indoors:
+		return ""
+	for group in ["mill_scales", "village_well", "actions"]:
+		for thing in get_tree().get_nodes_in_group(group):
+			var line: String = thing.action_text(player)
+			if not line.is_empty():
+				return line
+	return ""
 
 
 ## 0 = noch mit niemandem gesprochen, 1 = begrüßt, 2 = etwas gesagt, 3 = Gerücht erzählt, 4 = Chronik gesehen/fertig
@@ -109,7 +130,7 @@ func _stage() -> int:
 func hint_text() -> String:
 	var wood := get_tree().get_first_node_in_group("firewood")
 	if wood!=null and wood.target>=0:
-		return "E    Gather fallen branches   ·   1 bundle of firewood"
+		return "[E] Gather fallen branches"
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		for room in get_tree().get_nodes_in_group("village_rooms"):
@@ -117,17 +138,17 @@ func hint_text() -> String:
 				return room.hint(player)
 	match _stage():
 		0:
-			return "Walk to %s and press E to talk." % _nearest_npc_text()
+			return "Walk to %s and press [E] to talk." % _nearest_npc_text()
 		1:
-			return "Hold Ctrl and speak, or type and press Enter. Esc leaves the conversation."
+			return "Hold [Ctrl] and speak, or type and press [Enter]."
 		2:
 			if not World.state.encounters.get("mira", {}).has(Net.local_player_id()):
 				return "Something is stirring in the valley. Ask Mira at the inn about Elda’s grain."
 			if not World.state.facts.get(Net.local_player_id() + ":scales", false):
-				return "Check the brass scales beside Bram at the mill.  ·  E"
+				return "Check the brass scales beside Bram at the mill."
 			return "What do you believe? Tell Mira what you think of Bram, or let the matter rest."
 		3:
-			return "Press J to read what the valley remembers."
+			return "Press [J] to read what the valley remembers."
 	return ""
 
 
@@ -196,7 +217,7 @@ func _listen(delta: float) -> void:
 	_speaker = npc
 	_speaker.overheard = true
 	var line: String = _exchange.data.exchange[index]
-	_heard.text = World.content.npc_name(id) + "   ·   " + line
+	_heard.text = "# " + World.content.npc_name(id) + "\n" + line
 	var speech := get_tree().get_first_node_in_group("speech_player") as SpeechPlayer
 	if speech != null and not Net.is_online() and (speech._generation == _voice_id or not speech.is_speaking()):
 		speech.say(line,npc._actor.profile.voice)

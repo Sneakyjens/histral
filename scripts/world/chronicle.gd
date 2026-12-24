@@ -66,6 +66,48 @@ static func render(state: WorldState, content: WorldContent, player_id := "p1") 
 	return lines
 
 
+## Weg jedes Gerüchts als Kette von Personen, für die Schilder in der Chronik
+static func chains(state: WorldState, content: WorldContent, player_id: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for claim: String in state.claims:
+		var people: Array[Dictionary] = []
+		var mine := false
+		var told := false
+		var extra := PackedStringArray()
+		for event: Dictionary in state.events:
+			if event["claim"] != claim:
+				continue
+			match event["type"]:
+				"claim_told", "claim_spread":
+					told = told or event["type"] == "claim_told"
+					mine = mine or (event["type"] == "claim_told" and event["actor"] == player_id)
+					var believes := int(event["data"]["belief"]) >= WorldRules.BELIEVED
+					var about: bool = state.claims[claim]["subject"] == event["target"]
+					_note(people, event["target"], "was told" if about else ("believes it" if believes else "doubts it"), believes and not about, false)
+				"relation_changed":
+					if event["target"] == player_id:
+						var change := int(event["data"]["change"])
+						var angry := int(event["data"]["regard"]) <= int(content.rules["hostile_regard"])
+						_note(people, event["actor"], "grateful to you" if change > 0 else ("angry with you" if angry else "thinks less of you"), false, change < 0)
+				"lie_exposed":
+					_note(people, event["target"], "caught the lie", false, true)
+				_:
+					extra.append(_line(content, state.claims[claim], event))
+		if people.is_empty() and extra.is_empty():
+			continue
+		var source := "You started this talk." if mine else ("Another traveller started this talk." if told else "")
+		found.append({"text": content.claim_text(state.claims[claim]), "source": " ".join([source] + Array(extra)).strip_edges(), "people": people})
+	return found
+
+
+static func _note(people: Array[Dictionary], id: String, verdict: String, passes: bool, bad: bool) -> void:
+	for person in people:
+		if person["id"] == id:
+			person.merge({"verdict": verdict, "bad": bad}, true)
+			return
+	people.append({"id": id, "verdict": verdict, "passes": passes, "bad": bad})
+
+
 static func _line(content: WorldContent, claim: Dictionary, event: Dictionary) -> String:
 	if event["type"] == "world_event":
 		return content.text("chronicle_illness" if event["data"]["kind"] == "illness" else "chronicle_recovery", {"subject": content.npc_name(event["actor"])})

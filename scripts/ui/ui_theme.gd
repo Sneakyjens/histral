@@ -1,26 +1,35 @@
 class_name UiTheme
 extends RefCounted
-## Gemeinsamer Look der Oberfläche (Art-Bible): warmes Tintenschwarz, Bronze statt Gold, Papier-Cremeweiß.
-## Rahmen mit abgeschrägten Ecken und doppelter Linie werden als 9-Patch-Bild einmal gezeichnet.
-## Schriften: Alegreya (Stimme/Überschriften) und Alegreya Sans (Beschriftungen), beide OFL.
+## Gemeinsamer Look der Oberfläche, abgeleitet von den gemalten Ladenschildern (docs/ui-review.md).
+## Eine glatte Fläche in Tannengrün, Kreide als Schrift, Sonnengelb nur für Auswahl und Hauptknopf.
+## Farben und Schriftgrößen stehen nur hier, tests/ui_line_test.gd achtet darauf.
 
-const INK := Color(0.105, 0.09, 0.075)
-const INK_SOFT := Color(0.16, 0.135, 0.11)
-const PAPER := Color(0.91, 0.86, 0.74)
-const PAPER_DIM := Color(0.66, 0.61, 0.5)
-const BRONZE := Color(0.55, 0.43, 0.24)
-const AMBER := Color(0.86, 0.66, 0.3)  # sparsam: nur Name, Auswahl, Wichtiges
-const DANGER := Color(0.78, 0.31, 0.25)
+const BOARD := Color("14272a")
+const RAIL := Color("0f1f22")
+const RAISED := Color("1f383a")
+const LINE := Color("33514f")
+const CHALK := Color("f4f1e6")
+const DIM := Color("a9bdb5")
+const SUN := Color("f2b63f")
+const ON_SUN := Color("1b1608")
+const RED := Color("c9473d")
+const RED_SOFT := Color("ff9a8c")  # Rot als Schrift auf Tannengrün
+const CLEAR := Color("14272a00")
 
-const FONT_VOICE := "res://assets/fonts/Alegreya.ttf"
-const FONT_VOICE_ITALIC := "res://assets/fonts/Alegreya-Italic.ttf"
-const FONT_UI := "res://assets/fonts/AlegreyaSans-Regular.ttf"
-const FONT_UI_MEDIUM := "res://assets/fonts/AlegreyaSans-Medium.ttf"
+const SMALL := 15
+const BODY := 18
+const LARGE := 22
+const HEAD := 28
+const TITLE := 44
+const LOGO := 96
 
-static var _cache := {}
-
+const FONT_VOICE := "res://assets/fonts/Sansita-Regular.ttf"
+const FONT_HEAD := "res://assets/fonts/Sansita-Bold.ttf"
+const FONT_UI := "res://assets/fonts/Cabin.ttf"
+const RADIUS := 6
 
 static var _shared: Theme
+static var _strong: FontVariation
 
 
 ## Ein Theme für alle (Controls ohne eigenes Theme erben es über Look)
@@ -30,85 +39,179 @@ static func shared() -> Theme:
 	return _shared
 
 
+static func ui_font() -> Font:
+	return load(FONT_UI)
+
+
+## Cabin eine Stufe kräftiger, für Tasten, Knöpfe und Namen
+static func strong_font() -> Font:
+	if _strong == null:
+		_strong = FontVariation.new()
+		_strong.base_font = load(FONT_UI)
+		_strong.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
+	return _strong
+
+
 static func build() -> Theme:
 	var theme := Theme.new()
-	var ui := _font(FONT_UI)
-	var medium := _font(FONT_UI_MEDIUM)
-	var voice := _font(FONT_VOICE)
-	if ui != null:
-		theme.default_font = ui
-	theme.default_font_size = 18
-	theme.set_color("font_color", "Label", PAPER)
-	theme.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.55))
-	theme.set_constant("outline_size", "Label", 2)
-	# Stimme: Dialog, Chronik, Überschriften
-	theme.add_type("VoiceLabel")
-	theme.set_type_variation("VoiceLabel", "Label")
-	if voice != null:
-		theme.set_font("font", "VoiceLabel", voice)
-	theme.set_font_size("font_size", "VoiceLabel", 22)
-	theme.add_type("TitleLabel")
-	theme.set_type_variation("TitleLabel", "Label")
-	if voice != null:
-		theme.set_font("font", "TitleLabel", voice)
-	theme.set_font_size("font_size", "TitleLabel", 54)
-	theme.set_color("font_color", "TitleLabel", PAPER)
-	theme.set_constant("outline_size", "TitleLabel", 6)
-	theme.set_color("font_outline_color", "TitleLabel", Color(0, 0, 0, 0.7))
-	# Knöpfe
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		theme.set_stylebox(state, "Button", button_box(state))
-	theme.set_color("font_color", "Button", PAPER)
-	theme.set_color("font_hover_color", "Button", AMBER)
-	theme.set_color("font_pressed_color", "Button", AMBER)
-	theme.set_color("font_disabled_color", "Button", PAPER_DIM)
-	if medium != null:
-		theme.set_font("font", "Button", medium)
-	# Menüpunkt: nur Schrift, Auswahl durch Farbe (Marker zeichnet das Menü selbst)
-	theme.add_type("MenuItem")
-	theme.set_type_variation("MenuItem", "Button")
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		theme.set_stylebox(state, "MenuItem", StyleBoxEmpty.new())
-	theme.set_font_size("font_size", "MenuItem", 26)
-	if voice != null:
-		theme.set_font("font", "MenuItem", voice)
-	theme.set_color("font_color", "MenuItem", PAPER)
-	theme.set_color("font_hover_color", "MenuItem", AMBER)
-	theme.set_color("font_focus_color", "MenuItem", AMBER)
-	theme.set_color("font_pressed_color", "MenuItem", AMBER)
-	theme.set_color("font_disabled_color", "MenuItem", PAPER_DIM)
-	theme.set_constant("h_separation", "MenuItem", 0)
-	# Felder
-	theme.set_stylebox("normal", "LineEdit", field_box(false))
-	theme.set_stylebox("focus", "LineEdit", field_box(true))
-	theme.set_stylebox("read_only", "LineEdit", field_box(false))
-	theme.set_color("font_color", "LineEdit", PAPER)
-	theme.set_color("caret_color", "LineEdit", AMBER)
-	theme.set_color("font_placeholder_color", "LineEdit", PAPER_DIM)
-	theme.set_color("selection_color", "LineEdit", Color(BRONZE, 0.5))
-	# Panels
-	theme.set_stylebox("panel", "PanelContainer", frame())
-	theme.set_stylebox("panel", "Panel", frame())
-	# Regler: dünne Schiene, Bronze-Füllung, runder Griff
-	theme.set_stylebox("slider", "HSlider", _line_box(Color(0.3, 0.26, 0.2), 4))
-	theme.set_stylebox("grabber_area", "HSlider", _line_box(BRONZE, 4))
-	theme.set_stylebox("grabber_area_highlight", "HSlider", _line_box(AMBER, 4))
-	var knob := _knob(false)
-	var knob_hot := _knob(true)
-	theme.set_icon("grabber", "HSlider", knob)
-	theme.set_icon("grabber_highlight", "HSlider", knob_hot)
-	theme.set_icon("grabber_disabled", "HSlider", knob)
-	# Auswahlfeld (Mikrofon) wie Knopf
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		theme.set_stylebox(state, "OptionButton", button_box(state))
-	theme.set_color("font_color", "OptionButton", PAPER)
-	theme.set_color("font_hover_color", "OptionButton", AMBER)
-	var popup := frame(INK, 0.97)
-	theme.set_stylebox("panel", "PopupMenu", popup)
-	theme.set_color("font_color", "PopupMenu", PAPER)
-	theme.set_color("font_hover_color", "PopupMenu", AMBER)
-	theme.set_stylebox("hover", "PopupMenu", StyleBoxEmpty.new())
+	theme.default_font = ui_font()
+	theme.default_font_size = BODY
+	theme.set_color("font_color", "Label", CHALK)
+	_variation(theme, "VoiceLabel", "Label", load(FONT_VOICE), LARGE)
+	_variation(theme, "HeadLabel", "Label", load(FONT_HEAD), HEAD)
+	_variation(theme, "TitleLabel", "Label", load(FONT_HEAD), TITLE)
+	_variation(theme, "StrongLabel", "Label", strong_font(), BODY)
+	_buttons(theme)
+	_fields(theme)
+	theme.set_stylebox("panel", "PanelContainer", board())
+	theme.set_stylebox("panel", "Panel", board())
 	return theme
+
+
+static func _variation(theme: Theme, name_: String, base: String, font: Font, size: int) -> void:
+	theme.add_type(name_)
+	theme.set_type_variation(name_, base)
+	theme.set_font("font", name_, font)
+	theme.set_font_size("font_size", name_, size)
+
+
+static func _buttons(theme: Theme) -> void:
+	for type in ["Button", "OptionButton"]:
+		theme.set_font("font", type, strong_font())
+		_states(theme, type, box(RAISED), box(LINE), box(LINE), box(RAIL))
+		_inks(theme, type, CHALK, CHALK, DIM)
+	# Hauptknopf: höchstens einer je Bereich
+	_variation(theme, "PrimaryButton", "Button", strong_font(), BODY)
+	_states(theme, "PrimaryButton", box(SUN), box(SUN.lightened(0.2)), box(SUN.darkened(0.1)), box(RAISED))
+	_inks(theme, "PrimaryButton", ON_SUN, ON_SUN, DIM)
+	# Zeile in einer Liste: erst die Auswahl hat eine Fläche
+	_variation(theme, "RowButton", "Button", ui_font(), BODY)
+	_states(theme, "RowButton", box(CLEAR), box(Color(RAISED, 0.6)), box(RAISED), box(CLEAR))
+	_inks(theme, "RowButton", CHALK, CHALK, DIM)
+	# Menüpunkt: Schrift der Schilder, Auswahl mit gelbem Strich
+	_variation(theme, "MenuItem", "Button", load(FONT_VOICE), HEAD)
+	_states(theme, "MenuItem", _marked(false), _marked(true), _marked(true), _marked(false))
+	theme.set_stylebox("focus", "MenuItem", _marked(true))
+	_inks(theme, "MenuItem", CHALK, SUN, DIM)
+
+
+static func _states(theme: Theme, type: String, normal: StyleBox, hover: StyleBox, pressed: StyleBox, disabled: StyleBox) -> void:
+	theme.set_stylebox("normal", type, normal)
+	theme.set_stylebox("hover", type, hover)
+	theme.set_stylebox("pressed", type, pressed)
+	theme.set_stylebox("hover_pressed", type, pressed)
+	theme.set_stylebox("disabled", type, disabled)
+	var focus := box(CLEAR)
+	focus.draw_center = false
+	focus.border_color = SUN
+	focus.set_border_width_all(2)
+	theme.set_stylebox("focus", type, focus)
+
+
+static func _inks(theme: Theme, type: String, normal: Color, active: Color, disabled: Color) -> void:
+	theme.set_color("font_color", type, normal)
+	for state in ["hover", "pressed", "hover_pressed", "focus"]:
+		theme.set_color("font_%s_color" % state, type, active)
+	theme.set_color("font_disabled_color", type, disabled)
+
+
+static func _fields(theme: Theme) -> void:
+	theme.set_stylebox("normal", "LineEdit", box(RAISED))
+	theme.set_stylebox("read_only", "LineEdit", box(RAIL))
+	var focus := box(CLEAR)
+	focus.draw_center = false
+	focus.border_width_bottom = 2
+	focus.border_color = SUN
+	theme.set_stylebox("focus", "LineEdit", focus)
+	theme.set_color("font_color", "LineEdit", CHALK)
+	theme.set_color("caret_color", "LineEdit", SUN)
+	theme.set_color("font_placeholder_color", "LineEdit", DIM)
+	theme.set_color("selection_color", "LineEdit", LINE)
+	theme.set_stylebox("slider", "HSlider", _rail_box(LINE))
+	theme.set_stylebox("grabber_area", "HSlider", _rail_box(DIM))
+	theme.set_stylebox("grabber_area_highlight", "HSlider", _rail_box(SUN))
+	theme.set_icon("grabber", "HSlider", _dot(CHALK))
+	theme.set_icon("grabber_disabled", "HSlider", _dot(DIM))
+	theme.set_icon("grabber_highlight", "HSlider", _dot(SUN))
+	theme.set_icon("checked", "CheckBox", _tick(true))
+	theme.set_icon("unchecked", "CheckBox", _tick(false))
+	theme.set_color("font_color", "CheckBox", CHALK)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
+	theme.set_stylebox("panel", "PopupMenu", box(RAISED))
+	theme.set_stylebox("hover", "PopupMenu", box(LINE))
+	theme.set_color("font_color", "PopupMenu", CHALK)
+	theme.set_color("font_hover_color", "PopupMenu", CHALK)
+	for bar in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", bar, _rail_box(RAIL))
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			theme.set_stylebox(state, bar, _rail_box(LINE if state == "grabber" else DIM))
+	theme.set_stylebox("background", "ProgressBar", bar_box(Color(RAIL, 0.85)))
+	theme.set_stylebox("fill", "ProgressBar", bar_box(SUN))
+
+
+## Glatte Fläche mit Innenabstand, ohne Rahmen
+static func box(fill: Color, across := 16, down := 9) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(RADIUS)
+	style.content_margin_left = across
+	style.content_margin_right = across
+	style.content_margin_top = down
+	style.content_margin_bottom = down
+	return style
+
+
+static func board() -> StyleBoxFlat:
+	return box(BOARD, 28, 24)
+
+
+static func bar_box(fill: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(4)
+	return style
+
+
+static func health_bar(width: float, height: float) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(width, height)
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("fill", bar_box(RED))
+	return bar
+
+
+static func label(line: String, kind := "", color := CHALK, size := 0) -> Label:
+	var made := Label.new()
+	made.text = line
+	style(made, kind, color, size)
+	return made
+
+
+static func style(made: Label, kind := "", color := CHALK, size := 0) -> void:
+	made.theme_type_variation = kind
+	made.add_theme_color_override("font_color", color)
+	if size > 0:
+		made.add_theme_font_size_override("font_size", size)
+
+
+## Fließtext, der in der Breite seines Platzes umbricht
+static func wrapped(made: Label) -> Label:
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return made
+
+
+## Schrift vor der Spielwelt: gleicher Look für alle Schilder über Köpfen und Dingen
+static func world_label(made: Label3D, size: int, pixel := 0.0046) -> void:
+	made.font = load(FONT_VOICE)
+	made.font_size = size
+	made.pixel_size = pixel
+	made.outline_size = 10
+	made.modulate = CHALK
+	made.outline_modulate = BOARD
+	made.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 
 
 ## Weicher Verlauf für Text direkt vor der Spielwelt.
@@ -126,120 +229,36 @@ static func wash(from: Color, to: Color, vertical := false) -> TextureRect:
 	return sheet
 
 
-static func _font(path: String) -> Font:
-	if not ResourceLoader.exists(path):
-		return null
-	return load(path) as Font
+static func _marked(on: bool) -> StyleBoxFlat:
+	var style := box(CLEAR, 20, 5)
+	style.set_corner_radius_all(0)
+	style.draw_center = false
+	style.border_color = SUN
+	style.border_width_left = 4 if on else 0
+	return style
 
 
-## Rahmen mit abgeschrägten Ecken und doppelter Linie (9-Patch). cut = Größe der Abschrägung in Pixeln.
-static func frame(fill := INK, alpha := 0.92, cut := 7, line := BRONZE) -> StyleBoxTexture:
-	var key := "frame_%s_%s_%d_%s" % [fill.to_html(), alpha, cut, line.to_html()]
-	if _cache.has(key):
-		return (_cache[key] as StyleBoxTexture).duplicate()
-	var size := 48
-	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	for y in size:
-		for x in size:
-			var dx := mini(x, size - 1 - x)
-			var dy := mini(y, size - 1 - y)
-			if dx + dy < cut:
-				image.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var color := fill
-			var noise := (float((x * 73856093) ^ (y * 19349663)) / 4294967296.0)
-			noise = fposmod(noise * 97.0, 1.0)
-			color = color.lightened(noise * 0.05)
-			color.a = alpha
-			var on_outer := dx == 0 or dy == 0 or dx + dy == cut
-			var on_inner := (dx == 4 and dy >= 4 and dx + dy >= cut + 4) or (dy == 4 and dx >= 4 and dx + dy >= cut + 4) or (dx + dy == cut + 4 and dx >= 4 and dy >= 4)
-			if on_outer:
-				color = line.darkened(0.35)
-				color.a = 1.0
-			elif on_inner:
-				color = line
-				color.a = 0.75
-			image.set_pixel(x, y, color)
-	var box := StyleBoxTexture.new()
-	box.texture = ImageTexture.create_from_image(image)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		box.set_texture_margin(side, 16)
-		box.set_content_margin(side, 16)
-	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	_cache[key] = box
-	return box.duplicate()
+static func _rail_box(color: Color) -> StyleBoxFlat:
+	var style := bar_box(color)
+	style.set_corner_radius_all(3)
+	style.set_content_margin_all(3)
+	return style
 
 
-static func plate() -> StyleBoxTexture:
-	var box := frame(INK_SOFT, 0.96, 5)
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		box.set_content_margin(side, 20)
-	box.set_content_margin(SIDE_TOP, 8)
-	box.set_content_margin(SIDE_BOTTOM, 8)
-	return box
+static func _dot(color: Color) -> ImageTexture:
+	var image := Image.create(18, 18, false, Image.FORMAT_RGBA8)
+	for y in 18:
+		for x in 18:
+			var edge := Vector2(x - 8.5, y - 8.5).length()
+			image.set_pixel(x, y, Color(color, clampf(8.5 - edge, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
 
 
-static func button_box(state: String) -> StyleBox:
-	match state:
-		"hover":
-			var box := frame(Color(0.2, 0.165, 0.12), 0.95, 5, AMBER)
-			_tight(box)
-			return box
-		"pressed":
-			var box := frame(Color(0.08, 0.07, 0.06), 0.98, 5, AMBER)
-			_tight(box)
-			return box
-		"focus":
-			var box := frame(INK_SOFT, 0.9, 5, AMBER)
-			_tight(box)
-			return box
-		"disabled":
-			var box := frame(Color(0.12, 0.11, 0.1), 0.8, 5, Color(0.3, 0.27, 0.22))
-			_tight(box)
-			return box
-	var box := frame(INK_SOFT, 0.92, 5)
-	_tight(box)
-	return box
-
-
-static func field_box(focused: bool) -> StyleBox:
-	var box := frame(Color(0.07, 0.06, 0.05), 0.95, 4, AMBER if focused else BRONZE.darkened(0.2))
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		box.set_content_margin(side, 14)
-	box.set_content_margin(SIDE_TOP, 6)
-	box.set_content_margin(SIDE_BOTTOM, 6)
-	return box
-
-
-static func _tight(box: StyleBoxTexture) -> void:
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		box.set_content_margin(side, 18)
-	box.set_content_margin(SIDE_TOP, 7)
-	box.set_content_margin(SIDE_BOTTOM, 7)
-
-
-static func _line_box(color: Color, height: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(1)
-	box.content_margin_top = height / 2.0
-	box.content_margin_bottom = height / 2.0
-	return box
-
-
-static func _knob(hot: bool) -> ImageTexture:
-	var size := 18
-	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var centre := (size - 1) / 2.0
-	for y in size:
-		for x in size:
-			var d := Vector2(x - centre, y - centre).length()
-			if d <= 8.0:
-				var color := AMBER if hot else PAPER_DIM
-				if d > 6.2:
-					color = BRONZE.darkened(0.4)
-				image.set_pixel(x, y, color)
-			else:
-				image.set_pixel(x, y, Color(0, 0, 0, 0))
+static func _tick(on: bool) -> ImageTexture:
+	var image := Image.create(22, 22, false, Image.FORMAT_RGBA8)
+	image.fill(SUN if on else LINE)
+	if on:
+		for i in 13:
+			var at := Vector2i(5 + i, 11 + i if i < 5 else 19 - i)
+			image.fill_rect(Rect2i(at, Vector2i(2, 3)), ON_SUN)
 	return ImageTexture.create_from_image(image)

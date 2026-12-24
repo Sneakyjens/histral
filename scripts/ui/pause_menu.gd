@@ -24,7 +24,7 @@ func _ready() -> void:
 	_root.visible = false
 	add_child(_root)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
+	dim.color = Color(UiTheme.RAIL, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 	_build()
@@ -38,7 +38,8 @@ func open() -> void:
 	_status.text = _ai_status()
 	_show_section("sound")
 	_root.visible = true
-	_items["resume"].grab_focus()
+	# im Solo steht die Spielszene still und räumt die Anzeigen nicht selbst weg
+	get_tree().call_group("hud_calm", "set_modulate", Color.TRANSPARENT)
 	if not Net.is_online():
 		get_tree().paused = true
 
@@ -47,6 +48,7 @@ func close() -> void:
 	Settings.save()
 	_root.visible = false
 	get_tree().paused = false
+	get_tree().call_group("hud_calm", "set_modulate", Color.WHITE)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,27 +76,22 @@ func _show_section(key: String) -> void:
 	for name_: String in _sections:
 		(_sections[name_] as Control).visible = name_ == key
 	for name_: String in _items:
-		(_items[name_] as Button).text = ("\u25C6  " if name_ == key else "") + str(_items[name_].get_meta("label"))
+		(_items[name_] as Button).set_pressed_no_signal(name_ == key)
 	_confirm_row.visible = false
 
 
 func _build() -> void:
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	column.offset_left = 110.0
-	column.offset_right = 420.0
+	column.offset_left = 90.0
+	column.offset_right = 400.0
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 6)
 	_root.add_child(column)
 	var title := Label.new()
 	title.text = "Game menu" if Net.is_online() else "Paused"
 	title.theme_type_variation = "TitleLabel"
-	title.add_theme_font_size_override("font_size", 64)
 	column.add_child(title)
-	var rule := ColorRect.new()
-	rule.color = Color(UiTheme.BRONZE, 0.8)
-	rule.custom_minimum_size = Vector2(0, 2)
-	column.add_child(rule)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 16)
 	column.add_child(gap)
@@ -104,8 +101,8 @@ func _build() -> void:
 	_menu_item(column, "game", "Game", _show_section.bind("game"))
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	panel.offset_left = 520.0
-	panel.offset_right = 1160.0
+	panel.offset_left = 440.0
+	panel.offset_right = 1180.0
 	panel.offset_top = 0.0
 	panel.offset_bottom = 0.0
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -127,24 +124,30 @@ func _build() -> void:
 	steady.button_pressed = bool(Settings.get_value("steady"))
 	steady.toggled.connect(func(on: bool) -> void: Settings.set_value("steady", on))
 	controls.add_child(steady)
-	for line in ["WASD    Move         Hold Shift    Run         Right mouse    Look         Wheel    Zoom", "E    Talk or inspect         Hold Ctrl    Speak         Enter    Send or chat", "K    Craft      C    Character      I    Inventory      M    Map      J    Journal", "Space    Jump      F    Attack      R    Roll      Q    Eat      H    Tend wounds", "Near another player:    T    Trade      G    Invite to group"]:
-		var legend := Label.new()
+	var keys := GridContainer.new()
+	keys.columns = 3
+	keys.add_theme_constant_override("h_separation", 28)
+	keys.add_theme_constant_override("v_separation", 5)
+	controls.add_child(keys)
+	for line in ["[WASD] Move", "[E] Talk or use", "[Tab] Valley book", "[Shift] Run", "[Ctrl] Hold to speak", "[I] Bag", "[Space] Jump", "[Enter] Send or chat", "[J] Journal", "[F] Attack", "[Q] Eat", "[M] Map", "[R] Roll", "[H] Tend wounds", "[C] You", "[Right mouse] Look", "[T] Trade with a player", "[K] Craft", "[Wheel] Zoom", "[G] Invite to group"]:
+		var legend := KeyLine.new()
 		legend.text = line
-		controls.add_child(legend)
+		keys.add_child(legend)
 	var game := _section(stack, "game", "Game")
 	game.add_child(_status)
-	var new_game := _button(game, "New game (deletes your progress)", _ask.bind("new_game"))
+	var new_game := _button(game, "New game", _ask.bind("new_game"))
 	new_game.visible = not Net.role == Net.Role.CLIENT
 	_button(game, "Main menu", _ask.bind("main_menu"))
 	_button(game, "Quit game", _ask.bind("quit"))
 	var hint := Label.new()
 	hint.text = "If the voice does not answer, you can always type."
-	hint.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	hint.add_theme_color_override("font_color", UiTheme.DIM)
 	game.add_child(hint)
 	_confirm_row.visible = false
-	_confirm_text.add_theme_color_override("font_color", UiTheme.AMBER)
+	_confirm_text.add_theme_color_override("font_color", UiTheme.SUN)
 	_confirm_row.add_child(_confirm_text)
 	var answers := HBoxContainer.new()
+	answers.add_theme_constant_override("separation", 10)
 	_button(answers, "Yes", _do_confirmed)
 	_button(answers, "Cancel", func() -> void: _confirm_row.visible = false)
 	_confirm_row.add_child(answers)
@@ -155,7 +158,7 @@ func _build() -> void:
 func _menu_item(parent: Control, key: String, text: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = text
-	button.set_meta("label", text)
+	button.toggle_mode = key != "resume"
 	button.theme_type_variation = "MenuItem"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(action)
@@ -166,12 +169,7 @@ func _menu_item(parent: Control, key: String, text: String, action: Callable) ->
 func _section(parent: Control, key: String, heading: String) -> VBoxContainer:
 	var section := VBoxContainer.new()
 	section.add_theme_constant_override("separation", 12)
-	var label := Label.new()
-	label.text = heading
-	label.theme_type_variation = "VoiceLabel"
-	label.add_theme_font_size_override("font_size", 30)
-	label.add_theme_color_override("font_color", UiTheme.AMBER)
-	section.add_child(label)
+	section.add_child(UiTheme.label(heading, "HeadLabel"))
 	parent.add_child(section)
 	_sections[key] = section
 	return section
@@ -215,6 +213,7 @@ func _do_confirmed() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
@@ -232,6 +231,7 @@ func _slider(label: String, key: String, low: float, high: float, step: float) -
 	slider.step = step
 	slider.value = float(Settings.get_value(key))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(value: float) -> void: Settings.set_value(key, value))
 	row.add_child(slider)
 	return row

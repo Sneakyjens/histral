@@ -13,14 +13,14 @@ var _brain: NpcBrain:
 		return _actor.brain
 
 var _figure := Figure3D.new()
-var _prompt := _label("E: talk", 2.7, 36)
-var _name_tag := _label("", 2.15, 40)
-var _cue := _label("!", 2.7, 64)
-var _bark := _label("", 3.7, 36)
+var _name_tag := _label("", 2.06, 38)
+var _cue := _label("!", 2.6, 64)
+var _bark := _label("", 3.4, 36)
 
 
 func _ready() -> void:
 	add_to_group("npcs")
+	add_to_group("actions")
 	position.y = Terrain3D.base_height(position.x, position.z)
 	add_child(_actor)
 	_actor.load_profile(data_path)
@@ -37,15 +37,13 @@ func _ready() -> void:
 	add_child(shape)
 	_build_zone()
 	_name_tag.text = _actor.display_name
-	_prompt.hide()
 	_cue.hide()
 	_cue.position.x = 0.5
-	_cue.modulate = Color(1, 0.85, 0.3)
+	_cue.modulate = UiTheme.SUN
 	_bark.hide()
 	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bark.width = 560.0
-	_bark.modulate = Color(1, 0.96, 0.82)
-	for label: Label3D in [_prompt, _name_tag, _cue, _bark]:
+	for label: Label3D in [_name_tag, _cue, _bark]:
 		add_child(label)
 	_actor.mood_changed.connect(_show_mood)
 	_actor.news_heard.connect(_show_cue)
@@ -195,15 +193,22 @@ func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	_turn_and_talk(box, delta)
 	if player != null and player.indoors:
-		for tag in [_name_tag, _prompt, _cue, _bark]:
+		for tag in [_name_tag, _cue, _bark]:
 			tag.hide()
 		return
 	_name_tag.visible = player != null and global_position.distance_to(player.global_position) < 7.5 and (box == null or not box.is_open)
 	if player != null:
 		_name_tag.text = _actor.display_name + ("  ·  ill" if Economy.is_ill(World.state, _actor.id) else ("\n" + errand if not errand.is_empty() else ""))
-	_name_tag.position.y = 2.38 if not errand.is_empty() else 2.15
-	_prompt.position.y = _name_tag.position.y + (0.63 if not errand.is_empty() else 0.55)
-	_prompt.visible = _chosen(player) and box != null and not box.is_open
+	_name_tag.position.y = (2.26 if not errand.is_empty() else 2.06) + (0.56 if _actor.id == "mira" and errand.is_empty() else 0.0)  # über ihrem Ladenschild
+	_cue.position.y = _name_tag.position.y + 0.5
+	# ein Stück zur Kamera, damit Balken und Ladenschilder den Namen nicht anschneiden
+	var eye := get_viewport().get_camera_3d()
+	if eye != null:
+		var toward := eye.global_position - global_position
+		toward.y = 0.0
+		var shift := global_basis.inverse() * (toward.limit_length(0.45))
+		_name_tag.position.x = shift.x
+		_name_tag.position.z = shift.z
 	if box != null and box.is_open:
 		_bark.hide()
 
@@ -218,6 +223,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact") and _chosen(player) and _actor.interact():
 		get_viewport().set_input_as_handled()
+
+
+func action_text(player: Node3D) -> String:
+	return "Talk to " + _actor.display_name if _chosen(player) else ""
 
 
 ## Nur ein Gesprächsziel, wenn der Bote neben dem Empfänger steht.
@@ -256,7 +265,7 @@ func _build_zone() -> void:
 
 func _show_mood() -> void:
 	_figure.set_expression(NpcView.mood(World.state,World.content,_actor.id,Net.local_player_id()))
-	_name_tag.modulate = Color(1.0, 0.35, 0.3) if _actor.is_hostile() else Color.WHITE
+	_name_tag.modulate = UiTheme.RED_SOFT if _actor.is_hostile() else UiTheme.CHALK
 
 
 func _show_cue() -> void:
@@ -272,13 +281,9 @@ func _show_bark(line: String) -> void:
 
 static func _label(text: String, height: float, size: int) -> Label3D:
 	var label := Label3D.new()
-	label.font = load(UiTheme.FONT_VOICE)
+	UiTheme.world_label(label, size)
 	label.text = text
 	label.position.y = height
-	label.pixel_size = 0.00465
-	label.font_size = size
-	label.outline_size = 10
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = false
 	label.render_priority = 1
 	return label

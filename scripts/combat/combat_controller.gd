@@ -20,10 +20,12 @@ const AIM_RANGE := 3.4  # so weit zieht der Schlag zum Gegner
 const TEND_RANGE := 4.0  # Meter, so nah muss jemand zum Versorgen sein
 const AIM_COS := -0.2  # etwa 100 Grad um die Blickrichtung
 var _max_hp := 50
-var _bar := ProgressBar.new()
-var _hud := HudLabel.new(15, Color(0.85, 0.8, 0.68), HORIZONTAL_ALIGNMENT_RIGHT)
-var _message := HudLabel.new(20, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
-var _bar_text := Label.new()
+const KEYS_CALM := "[Tab] Valley book"
+const KEYS_FIGHT := "[F] Attack    [R] Roll    [Space] Jump    [Q] Eat"
+var _bar := UiTheme.health_bar(240, 8)
+var _hud := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_RIGHT)
+var _message := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
+var _bar_text := HudLabel.new(UiTheme.BODY)
 var _clean_up_msec := 0
 var _attack_ready_msec := 0
 var _flash := ColorRect.new()  # roter Treffer-Schleier
@@ -53,27 +55,19 @@ func _setup_hud() -> void:
 		return
 	_hud.plain = true
 	layer.add_child(_hud)
-	_hud.add_to_group("hud_bottom")
-	_hud.place(Control.PRESET_BOTTOM_RIGHT, Vector2(16, 16))
+	_hud.place(Control.PRESET_BOTTOM_RIGHT, Vector2(24, 20))
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_bar.position = Vector2(20, -84)
-	_bar.custom_minimum_size = Vector2(240, 14)
-	_bar.show_percentage = false
-	_bar.max_value = 100.0
-	_bar.add_theme_stylebox_override("fill", _box_style(Color(0.62, 0.16, 0.13)))
-	_bar.add_theme_stylebox_override("background", _box_style(Color(0.07, 0.06, 0.05, 0.8), true))
+	_bar.position = Vector2(24, -34)
 	layer.add_child(_bar)
-	_bar_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bar_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bar_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bar_text.add_theme_font_size_override("font_size", 12)
-	_bar_text.add_theme_color_override("font_outline_color", Color.BLACK)
-	_bar_text.add_theme_constant_override("outline_size", 4)
-	_bar.add_child(_bar_text)
+	_bar_text.plain = true
+	layer.add_child(_bar_text)
+	_bar_text.place(Control.PRESET_BOTTOM_LEFT, Vector2(24, 38))
+	for part: Control in [_hud, _bar, _bar_text]:
+		part.add_to_group("hud_calm")
 	layer.add_child(_message)
 	_message.place(Control.PRESET_CENTER_TOP, Vector2(0, 120))
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_flash.color = Color(0.8, 0.05, 0.05, 0.0)
+	_flash.color = Color(UiTheme.RED, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_flash)
 	_refresh_hud()
@@ -83,20 +77,7 @@ func _refresh_hud() -> void:
 	_bar.max_value = _max_hp
 	_bar.value = _my_hp
 	_bar_text.text = "%d / %d" % [_my_hp, _max_hp]
-	# voll = ruhig: Balken blass, Zahl nur bei Schaden
-	_bar_text.visible = _my_hp < _max_hp
-	_bar.visible = _my_hp < _max_hp and not _in_dialogue()
-	_hud.text = "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
-
-
-func _box_style(color: Color, border := false) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(6)
-	if border:
-		style.border_color = Color(0.78, 0.62, 0.32, 0.85)
-		style.set_border_width_all(1)
-	return style
+	_hud.text = KEYS_CALM
 
 
 func _say(text: String, color: Color) -> void:
@@ -149,10 +130,10 @@ func eat_local() -> void:
 			best = heal
 			choice = item
 	if choice.is_empty():
-		_say("You have nothing to eat.", Color(1, 0.8, 0.5))
+		_say("You have nothing to eat.", UiTheme.CHALK)
 		return
 	if _my_hp >= _max_hp:
-		_say("You are not hurt.", Color(1, 0.9, 0.7))
+		_say("You are not hurt.", UiTheme.CHALK)
 		return
 	Net.send_command({"cmd": "use", "item": choice})
 	_sound("coin")
@@ -315,7 +296,7 @@ func _rpc_teleport(pos: Vector3) -> void:
 	var player := _local_player()
 	if player != null and pos.is_finite():
 		player.global_position = pos
-	_say("You were knocked out and wake up in the village.", Color(1, 0.6, 0.5))
+	_say("You were knocked out and wake up in the village.", UiTheme.RED_SOFT)
 
 
 @rpc("authority", "unreliable")
@@ -334,7 +315,7 @@ func _rpc_state(enemies: Array, hp: int, max_hp: int) -> void:
 
 @rpc("authority", "reliable")
 func _rpc_note(text: String) -> void:
-	_say(text, Color(1, 0.9, 0.5))
+	_say(text, UiTheme.CHALK)
 
 
 func _set_my_hp(value: int) -> void:
@@ -374,11 +355,9 @@ func _show_enemies(list: Array) -> void:
 			_views[id] = view
 		_views[id].show_state(entry["pos"], int(entry["hp"]), entry["dead"])
 	if _hud.is_inside_tree():
-		_bar.visible = (danger or _my_hp < _max_hp) and not _in_dialogue()
-		var line := "F   Attack      R   Roll      Space   Jump      Q   Eat" if danger else "K   Craft      C   Character      I   Inventory      M   Map      J   Journal      Esc   Menu"
+		var line := KEYS_FIGHT if danger else KEYS_CALM
 		if _hud.text != line:
 			_hud.text = line
-			_hud.visible = not _in_dialogue()
 
 
 func _on_enemy_died(enemy_id: int, killer: String, loot: int) -> void:
@@ -417,7 +396,7 @@ func _on_player_died(player_id: String) -> void:
 
 func _notify(player_id: String, text: String) -> void:
 	if player_id == Net.local_player_id():
-		_say(text, Color(1, 0.9, 0.5))
+		_say(text, UiTheme.CHALK)
 	else:
 		var peer_id := _peer_of(player_id)
 		if peer_id > 0:
@@ -588,10 +567,10 @@ func _on_tended(healer: String, patient: String, amount: int) -> void:
 ## H: Kräuter für die nächste verletzte Person, sonst für sich selbst
 func tend_local() -> void:
 	if TradeRules.count(World.state, World.content, Net.local_player_id(), "herbs") < 1:
-		_say("You have no herbs. Try the herbalist’s rack.", Color(1, 0.8, 0.5))
+		_say("You have no herbs. Try the herbalist’s rack.", UiTheme.CHALK)
 		return
 	if Net.send_command({"cmd": "tend"}).get("reason", "") == "nobody_hurt":
-		_say("Nobody here is hurt.", Color(1, 0.9, 0.7))
+		_say("Nobody here is hurt.", UiTheme.CHALK)
 
 
 func _can_heal(who: String) -> bool:

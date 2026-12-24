@@ -96,6 +96,7 @@ func _process(delta: float) -> void:
 		_longest = maxi(_longest, Time.get_ticks_msec() - _frame_at)
 		_frame_at = Time.get_ticks_msec()
 		return
+	_watch_calm()
 	_run_time += delta
 	if _measure_seconds > 0.0 and _run_time >= _next_print:
 		_next_print += 10.0
@@ -122,7 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Hinweis bei neuem/erledigtem Auftrag ---
 
-var _toast := HudLabel.new(20, Color(1, 0.92, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+var _toast := HudLabel.new(UiTheme.BODY, UiTheme.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _setup_toast() -> void:
@@ -134,32 +135,48 @@ func _setup_toast() -> void:
 
 func _on_quest_event(quest_id: String, status: String) -> void:
 	var title := str(World.content.quests.get(quest_id, {}).get("title", quest_id))
-	_toast.text = ("NEW TASK   " if status == "started" else "TASK DONE   ") + title + "   (J)"
+	_toast.text = ("New task: " if status == "started" else "Task done: ") + title + "   [J]"
 	_toast.visible = true
 	await get_tree().create_timer(5.0).timeout
 	_toast.visible = false
 
 
-# --- Münzen und Gegenstände (unten links) ---
+# --- Münzen (unten links) ---
 
-var _bag := HudLabel.new(17, Color(1, 0.9, 0.55))
+const HUD_LEFT := 24.0
+const BAR_WIDTH := 240.0
+
+var _bag := HudLabel.new(UiTheme.BODY)
 
 
 func _setup_bag() -> void:
 	_bag.plain = true
 	$HUD.add_child(_bag)
-	_bag.add_to_group("hud_bottom")
-	_bag.place(Control.PRESET_BOTTOM_LEFT, Vector2(16, 16))
+	_bag.add_to_group("hud_calm")
+	_bag.place(Control.PRESET_BOTTOM_LEFT, Vector2(HUD_LEFT + BAR_WIDTH, 38))  # rechtsbündig über dem Lebensbalken
+	_bag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_bag.offset_right = _bag.offset_left
 	World.changed.connect(_refresh_bag)
 	_refresh_bag()
 
 
 func _refresh_bag() -> void:
-	var me := Net.local_player_id()
-	var count := 0
-	for quantity in World.state.inventory.get(me,{}).get("items",{}).values():
-		count += int(quantity)
-	_bag.text = "%d coins   ·   %d %s" % [TradeRules.coins(World.state,World.content,me),count,"item" if count==1 else "items"]
+	_bag.text = "%d coins" % TradeRules.coins(World.state, World.content, Net.local_player_id())
+
+
+var _calm := false
+
+
+## Wer liest oder spricht, braucht die Spielansicht nicht: alles in "hud_calm" tritt zurück
+func _watch_calm() -> void:
+	var book := get_tree().get_first_node_in_group("blocks_pause") as Control
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	var menu := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
+	var barter := get_tree().get_first_node_in_group("barter_panel") as BarterPanel
+	var calm := (book != null and book.visible) or (box != null and box.is_open) or (menu != null and menu.is_open()) or (barter != null and barter.is_open())
+	if calm != _calm:
+		_calm = calm
+		get_tree().call_group("hud_calm", "set_modulate", Color.TRANSPARENT if calm else Color.WHITE)
 
 
 var _survey_time := 0.0

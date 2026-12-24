@@ -132,15 +132,15 @@ func hint(player: Node3D) -> String:
 		return "Hold right mouse to look at " + name_
 	if not in_reach(player.global_position):
 		return "Approach " + name_
-	var extra := "    K   ·   Shared batch" if shop=="Inn" else ""
+	var extra := "    [K] Shared batch" if shop=="Inn" else ""
 	var who := Net.local_player_id()
 	if shop == "Herbs" and TradeRules.count(World.state,World.content,who,"wool_wrap")==0:
-		extra = "    C   ·   Make a shawl"
+		extra = "    [K] Make a shawl"
 	if shop == "Mill" and not World.Fieldwork.pending(World.state,who).is_empty():
-		extra = "    C   ·   File a survey"
+		extra = "    [M] File a survey"
 	if not _available():
-		return "Drying rack   ·   Fresh herbs are drying" + extra
-	return "E   ·   " + str(ACTION[shop]) + extra
+		return "Fresh herbs are still drying" + extra
+	return "[E] " + str(ACTION[shop]) + extra
 
 
 func _free() -> bool:

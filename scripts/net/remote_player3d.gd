@@ -22,10 +22,7 @@ func _ready() -> void:
 	_figure.character = "player"
 	_figure.armed = true
 	add_child(_figure)
-	_label.pixel_size = 0.0045
-	_label.font_size = 56
-	_label.outline_size = 10
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	UiTheme.world_label(_label, 38)
 	_label.no_depth_test = true
 	_label.position.y = 2.1
 	add_child(_label)

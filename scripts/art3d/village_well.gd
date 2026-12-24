@@ -47,11 +47,8 @@ func _ready() -> void:
 	note.disc(Vector3(0.081,-0.146,0.036),0.047,0.018,Color("992f22"),"paint")
 	note.finish(notice)
 	_prompt.position.y = 2.08
-	_prompt.font = load(UiTheme.FONT_VOICE)
-	_prompt.font_size = 34
-	_prompt.pixel_size = 0.005
-	_prompt.outline_size = 10
-	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	UiTheme.world_label(_prompt, 34)
+	_prompt.text = "Well"
 	_prompt.visible = false
 	add_child(_prompt)
 	World.changed.connect(_refresh)
@@ -61,7 +58,12 @@ func _ready() -> void:
 func _refresh() -> void:
 	var pact := World.state.pact
 	notice.visible = not SituationRules.tracker_lines(World.state,World.content).is_empty() or (not pact.is_empty() and World.state.tick < pact.until and pact.uses < 3)
-	_prompt.text = "E   ·   Draw water & read notices" if notice.visible else "E   ·   Draw water"
+
+
+func action_text(player: Node3D) -> String:
+	if not can_use(player):
+		return ""
+	return "Draw water and read the notices" if notice.visible else "Draw water"
 
 
 func can_use(player: Node3D) -> bool:

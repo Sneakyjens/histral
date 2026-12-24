@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://df3c2wjno75vw"
-path="res://.godot/imported/AlegreyaSans-Medium.ttf-b08635d81291c3b640fcee7a2823ec07.fontdata"
+uid="uid://uplq5wa5qh5e"
+path="res://.godot/imported/Sansita-Bold.ttf-b89f1471e70bfadcc59c5989421d43d0.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/AlegreyaSans-Medium.ttf"
-dest_files=["res://.godot/imported/AlegreyaSans-Medium.ttf-b08635d81291c3b640fcee7a2823ec07.fontdata"]
+source_file="res://assets/fonts/Sansita-Bold.ttf"
+dest_files=["res://.godot/imported/Sansita-Bold.ttf-b89f1471e70bfadcc59c5989421d43d0.fontdata"]
 
 [params]
 

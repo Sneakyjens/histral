@@ -176,7 +176,7 @@ func _in_the_village() -> void:
 		player.global_position = Vector3(BARN if id == "granary" else FIRE) + Vector3.UP * 0.1
 		TradeRules.wallet(World.state, World.content, me)["items"] = {"wood": 10, "grain": 4}
 		await get_tree().create_timer(0.3).timeout
-		_check("%s shows what it needs" % id, sites._prompt.visible and sites._prompt.text.contains("Add firewood"))
+		_check("%s shows what it needs" % id, sites._prompt.visible and sites._prompt.text.contains("Needs") and sites.action_text(player).contains("Add firewood"))
 		var grew := true
 		var last: int = blocks.call(id)
 		for i in (10 if id == "granary" else 8):

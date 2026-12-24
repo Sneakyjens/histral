@@ -12,11 +12,8 @@ func _ready() -> void:
 	add_to_group("village_projects")
 	for id: String in Projects.ids(World.content):
 		_open_site(id)
-	_prompt.font = load(UiTheme.FONT_VOICE)
-	_prompt.font_size = 34
-	_prompt.pixel_size = 0.005
-	_prompt.outline_size = 10
-	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	UiTheme.world_label(_prompt, 34)
+	add_to_group("actions")
 	_prompt.no_depth_test = true
 	_prompt.hide()
 	add_child(_prompt)
@@ -264,6 +261,10 @@ func _free() -> bool:
 	var menu := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
 	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	return box != null and not box.is_open and (journal == null or not journal.visible) and (menu == null or not menu.is_open())
+
+
+func action_text(_player: Node3D) -> String:
+	return "" if _near.is_empty() else Projects.action(World.state, World.content, _near, Net.local_player_id())
 
 
 func _show_prompt() -> void:

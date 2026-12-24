@@ -16,12 +16,12 @@ signal talk_pressed
 signal talk_released
 
 const THINKING_TEXT := "..."
-const HINT_STATIC := "E   Continue      Esc   Close"
-const HINT_CHAT := "Hold Ctrl   Speak      Enter   Send      Esc   Leave"
+const HINT_STATIC := "[E] Continue    [Esc] Close"
+const HINT_CHAT := "[Ctrl] Hold to speak    [Enter] Send    [Esc] Leave"
 
 var is_open := false
 var focus_3d: Node3D
-var _plate: PanelContainer
+var _sign := RoundSign.new()
 var _relation := Label.new()
 var _talking := false
 
@@ -31,11 +31,11 @@ var _waiting := false  # wartet auf eine Antwort, E blättert dann nicht
 var _expect_input := false  # Eingabefeld ist offen
 var _conversation_id := 0  # erkennt veraltete Antworten
 
-@onready var _speaker: Label = $Panel/Margin/VBox/Speaker
-@onready var _echo: Label = $Panel/Margin/VBox/Echo
-@onready var _text: Label = $Panel/Margin/VBox/Text
-@onready var _field: LineEdit = $Panel/Margin/VBox/Input
-@onready var _hint: Label = $Panel/Margin/VBox/Hint
+@onready var _speaker: Label = $Panel/Talk/Words/Name/Speaker
+@onready var _echo: Label = $Panel/Talk/Words/Echo
+@onready var _text: Label = $Panel/Talk/Words/Text
+@onready var _field: LineEdit = $Panel/Bar/Row/Input
+var _hint := KeyLine.new()
 
 
 func _ready() -> void:
@@ -46,79 +46,35 @@ func _ready() -> void:
 	_field.gui_input.connect(_on_input_gui_input)
 
 
-## Namensreiter ueber dem Kasten, Schrift der Stimme, ruhige Farben
+## Schild der Person, Name und Haltung, darunter die Antwortzeile mit den Tasten
 func _build_look() -> void:
-	var wash := UiTheme.wash(Color("0b0c0c00"), Color("090b0bfa"), true)
-	(wash.texture as GradientTexture2D).gradient.add_point(0.52, Color("0d0e0fcf"))
+	var wash := UiTheme.wash(UiTheme.CLEAR, UiTheme.BOARD, true)
+	(wash.texture as GradientTexture2D).gradient.add_point(0.55, Color(UiTheme.BOARD, 0.88))
 	add_child(wash)
 	move_child(wash, 0)
 	wash.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	wash.offset_top = -340
-	$Panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	$Panel.anchor_left = 0.5
-	$Panel.anchor_right = 0.5
-	$Panel.offset_left = -522.0
-	$Panel.offset_right = 522.0
-	$Panel.offset_top = -163.0
-	$Panel.offset_bottom = -24.0
-	$Panel.resized.connect(func() -> void: wash.offset_top = -$Panel.size.y - 200.0)
-	$Panel/Margin/VBox.add_theme_constant_override("separation", 6)
-	for side in ["left", "right"]:
-		$Panel/Margin.add_theme_constant_override("margin_" + side, 14)
-	$Panel/Margin.add_theme_constant_override("margin_top", 6)
-	$Panel/Margin.add_theme_constant_override("margin_bottom", 4)
-	_text.theme_type_variation = "VoiceLabel"
-	_text.add_theme_font_size_override("font_size", 24)
-	_text.add_theme_color_override("font_color", Color("fff1d9"))
-	_field.placeholder_text = "Write a reply…"
-	_field.add_theme_color_override("font_placeholder_color", Color("e6dac4"))
+	$Panel.resized.connect(func() -> void: wash.offset_top = -$Panel.size.y - 150.0)
+	_sign.custom_minimum_size = Vector2(84, 84)
+	$Panel/Talk.add_child(_sign)
+	$Panel/Talk.move_child(_sign, 0)
+	UiTheme.style(_speaker, "HeadLabel")
+	UiTheme.style(_relation, "", UiTheme.DIM)
+	_relation.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_speaker.add_sibling(_relation)
+	UiTheme.style(_text, "VoiceLabel", UiTheme.CHALK, UiTheme.LARGE)
+	UiTheme.style(_echo, "", UiTheme.DIM)
+	$Panel/Bar.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.RAISED, 14, 6))
 	for state in ["normal", "focus"]:
-		var line := StyleBoxFlat.new()
-		line.bg_color = Color(0.86, 0.79, 0.64, 0.075)
-		line.border_width_bottom = 1
-		line.border_color = UiTheme.AMBER if state == "focus" else UiTheme.BRONZE
-		line.set_content_margin_all(9)
-		_field.add_theme_stylebox_override(state, line)
-	_echo.theme_type_variation = "VoiceLabel"
-	_echo.add_theme_font_size_override("font_size", 18)
-	_echo.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
-	_hint.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
-	_hint.add_theme_font_size_override("font_size", 17)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_plate = PanelContainer.new()
-	_plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	$Panel.add_sibling(_plate)
-	$Panel.resized.connect(_place_plate)
-	_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_plate.offset_left = -508.0
-	_plate.offset_right = -508.0
-	_plate.offset_bottom = -164.0
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_plate.add_child(row)
-	_speaker.get_parent().remove_child(_speaker)
-	_speaker.theme_type_variation = "VoiceLabel"
-	_speaker.add_theme_font_size_override("font_size", 31)
-	_speaker.add_theme_color_override("font_color", Color("ffce83"))
-	row.add_child(_speaker)
-	_relation.theme_type_variation = "VoiceLabel"
-	_relation.add_theme_font_size_override("font_size", 17)
-	_relation.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
-	_relation.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(_relation)
-	_place_plate()
-
-
-func _place_plate() -> void:
-	_plate.offset_bottom = -$Panel.size.y + $Panel.offset_bottom + 2.0
-	_plate.offset_top = _plate.offset_bottom - _plate.get_combined_minimum_size().y
+		_field.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_hint.name = "Hint"
+	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	$Panel/Bar/Row.add_child(_hint)
 
 
 func set_receipt(receipt: String) -> void:
 	if not receipt.is_empty():
-		_hint.text = receipt + "     ·     " + (HINT_CHAT if _expect_input else HINT_STATIC)
-		_hint.add_theme_color_override("font_color", UiTheme.AMBER)
+		_hint.text = receipt + "    [Esc] Leave"
+		_hint.set_color(UiTheme.SUN)
 
 
 ## Kurzer Satz zur Haltung des NPCs (leer = nichts anzeigen)
@@ -176,7 +132,7 @@ func submit_text(text: String) -> void:
 
 ## Name rot, wenn der Gesprächspartner wütend ist.
 func set_speaker_hostile(hostile: bool) -> void:
-	_speaker.modulate = Color(1.0, 0.45, 0.4) if hostile else Color.WHITE
+	_speaker.modulate = UiTheme.RED_SOFT if hostile else Color.WHITE
 
 
 ## Statuszeile unten; leer = normaler Hinweis.
@@ -198,7 +154,6 @@ func _input(event: InputEvent) -> void:
 
 func close() -> void:
 	focus_3d = null
-	_plate.visible = false
 	_talking = false
 	is_open = false
 	visible = false
@@ -211,7 +166,7 @@ func close() -> void:
 
 func _start(speaker: String) -> void:
 	set_speaker_hostile(false)
-	_hint.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	_hint.set_color(UiTheme.CHALK)
 	_conversation_id += 1
 	_lines = []
 	_index = 0
@@ -223,8 +178,9 @@ func _start(speaker: String) -> void:
 	_hint.text = HINT_STATIC
 	is_open = true
 	visible = true
-	_plate.visible = true
 	_speaker.text = speaker
+	_sign.kind = RoundSign.mentioned(speaker)
+	_sign.visible = not _sign.kind.is_empty()
 	set_relation("")
 
 
@@ -244,8 +200,8 @@ func _on_text_submitted(submitted: String) -> void:
 	_echo.text = "You: " + message
 	_echo.visible = true
 	_waiting = true
-	_hint.text = "Esc: close"
-	_hint.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	_hint.text = "[Esc] Leave"
+	_hint.set_color(UiTheme.CHALK)
 	_text.text = THINKING_TEXT
 	message_submitted.emit(_conversation_id, message)
 
@@ -277,16 +233,8 @@ func _advance() -> void:
 		_text.text = _lines[_index]
 
 
-var _hud_hidden := false
-
-
-## Während eines Gesprächs liegt das Dialogfeld unten; Balken, Beutel und Tastenleiste (Gruppe hud_bottom) weichen aus
 func _process(delta: float) -> void:
 	_animate_waiting(delta)
-	if _hud_hidden == is_open:
-		return
-	_hud_hidden = is_open
-	get_tree().call_group("hud_bottom", "set_visible", not is_open)
 
 
 var _wait_time := 0.0

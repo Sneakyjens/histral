@@ -57,12 +57,8 @@ func _ready() -> void:
 			var line := _block(cord, Vector3(0.078, -0.152, 0), Vector3(0.008, 0.345, 0.008), ROPE)
 			line.rotation.z = 0.47
 	_prompt.position.y = 1.88
-	_prompt.font = load(UiTheme.FONT_VOICE)
-	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_prompt.font_size = 34
-	_prompt.outline_size = 9
-	_prompt.pixel_size = 0.004
-	_prompt.modulate = Color("ffe6aa")
+	UiTheme.world_label(_prompt, 30)
+	_prompt.text = "Mill scales"
 	_prompt.visible = false
 	add_child(_prompt)
 
@@ -92,6 +88,10 @@ func _build_sack(table: StaticBody3D) -> void:
 		_block(_spill, grain, Vector3(0.028, 0.015, 0.041), Color("e9be64")).rotation.y = i
 
 
+func action_text(player: Node3D) -> String:
+	return "Check the scales" if can_use(player) else ""
+
+
 func can_use(player: Node3D) -> bool:
 	return not player.indoors and player.global_position.distance_to(global_position) < 1.65 and player.sees_station(global_position + Vector3.UP*1.25)
 
@@ -105,7 +105,6 @@ func _process(delta: float) -> void:
 	var menu := get_tree().get_first_node_in_group("pause_menu") as PauseMenu
 	var dist := player.global_position.distance_to(global_position) if player != null and not player.indoors else INF
 	_prompt.visible = dist < 4.0 and (menu == null or not menu.is_open()) and box != null and not box.is_open and (journal == null or not journal.visible)
-	_prompt.text = "E   ·   Check the scales" if player != null and can_use(player) else "Mill scales"
 	_motion = maxf(0.0, _motion - delta)
 	_angle = lerpf(_angle, -0.13 if _pin.visible else 0.0, minf(delta * 6.0, 1.0))
 	_beam.rotation.z = _angle + sin(_motion * 11.0) * _motion * 0.065

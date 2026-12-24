@@ -54,7 +54,7 @@ func _ready() -> void:
 	var player: CharacterBody3D = main.get_node("Player")
 	var box: DialogueBox = main.get_node("DialogueBox")
 	var speaker: Label = box.find_child("Speaker", true, false)
-	var input: LineEdit = box.get_node("Panel/Margin/VBox/Input")
+	var input: LineEdit = box.find_child("Input", true, false)
 	_check("the 3D scene has a camera", get_viewport().get_camera_3d() != null)
 
 	await _press("interact")

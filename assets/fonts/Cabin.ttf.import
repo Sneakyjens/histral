@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://pl8uupnu430o"
-path="res://.godot/imported/AlegreyaSans-Regular.ttf-9e563a1e934f53ac91a9db41ed3e52ed.fontdata"
+uid="uid://bo3xm44ved7ow"
+path="res://.godot/imported/Cabin.ttf-4cf52ea2c205fd60a47361ebc2209ccc.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/AlegreyaSans-Regular.ttf"
-dest_files=["res://.godot/imported/AlegreyaSans-Regular.ttf-9e563a1e934f53ac91a9db41ed3e52ed.fontdata"]
+source_file="res://assets/fonts/Cabin.ttf"
+dest_files=["res://.godot/imported/Cabin.ttf-4cf52ea2c205fd60a47361ebc2209ccc.fontdata"]
 
 [params]
 

@@ -1,61 +1,56 @@
 class_name HudLabel
 extends PanelContainer
-## Text auf einer dunklen, abgerundeten Karte mit goldenem Rand: gemeinsamer Look für Hinweise, Aufträge, Beutel, Meldungen.
-## Wird bei leerem Text unsichtbar. "keys" setzt Taste-Wörter in Klammern fett ab ist nicht nötig, einfach Text setzen.
+## Kurzer Text vor der Spielwelt: Hinweis, Lage, Meldung. Tasten stehen als [E] im Text (KeyLine).
+## Wird bei leerem Text unsichtbar.
 
 var text: String:
 	set(value):
 		text = value
-		if _label != null:
-			_label.text = value
-			if auto_visible:
-				visible = not value.is_empty()
+		_line.text = value
+		if signed:
+			_sign.kind = RoundSign.mentioned(value)
+			_sign.visible = not _sign.kind.is_empty()
+		if auto_visible:
+			visible = not value.is_empty()
 	get:
 		return text
 
-var _label := Label.new()
+var _line := KeyLine.new()
+var _sign := RoundSign.new()
 ## true: Karte erscheint bei Text und verschwindet bei leerem Text von selbst
 var auto_visible := true
-var _font_size := 18
-var _color := Color(0.96, 0.93, 0.82)
-var _align := HORIZONTAL_ALIGNMENT_LEFT
-var _min_width := 0.0
 ## true: keine Karte, nur Schrift mit Umriss (für Nebensächliches)
 var plain := false
-## Deckkraft der Karte
-var frame_alpha := 0.82
+## true: Schild der Person zeigen, die im Text vorkommt
+var signed := false
 
 
-func _init(font_size: int = 18, color: Color = Color(0.96, 0.93, 0.82), align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, min_width: float = 0.0) -> void:
-	_font_size = font_size
-	_color = color
-	_align = align
-	_min_width = min_width
+func _init(font_size: int = UiTheme.BODY, color: Color = UiTheme.CHALK, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, max_width: float = 0.0) -> void:
+	_line.font_size = font_size
+	_line.color = color
+	_line.align = align
+	_line.max_width = max_width
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if plain:
-		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		modulate = Color.WHITE
-	else:
-		add_theme_stylebox_override("panel", panel_style(frame_alpha))
-	_label.add_theme_font_size_override("font_size", _font_size)
-	_label.add_theme_color_override("font_color", _color)
-	_label.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02, 0.9))
-	_label.add_theme_constant_override("outline_size", 5 if plain else 2)
-	_label.horizontal_alignment = _align
-	if _min_width > 0.0:
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.custom_minimum_size = Vector2(_min_width, 0)
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_label)
-	_label.text = text
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if plain else UiTheme.box(Color(UiTheme.BOARD, 0.95), 14, 7))
+	_line.outlined = plain
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	_sign.custom_minimum_size = Vector2(44, 44)
+	_sign.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_sign.visible = signed and not _sign.kind.is_empty()
+	row.add_child(_sign)
+	_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_line)
 	visible = not text.is_empty()
 
 
 func set_color(color: Color) -> void:
-	_label.add_theme_color_override("font_color", color)
+	_line.set_color(color)
 
 
 ## Anker und Abstand zum Rand setzen; der Panel wächst zur Bildmitte hin
@@ -75,14 +70,3 @@ func place(preset: Control.LayoutPreset, margin: Vector2) -> void:
 			offset_bottom = -margin.y
 		_:
 			offset_top = margin.y
-
-
-static func panel_style(alpha := 0.82) -> StyleBox:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(UiTheme.INK, alpha)
-	box.border_width_left = 2
-	box.border_color = UiTheme.BRONZE
-	box.set_content_margin_all(14)
-	box.content_margin_top = 8
-	box.content_margin_bottom = 8
-	return box

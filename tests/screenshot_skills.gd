@@ -30,4 +30,6 @@ func _ready() -> void:
 	_key(KEY_I)
 	scene.get_node("Chronicle")._travel._select("blanket")
 	await _shot("skills_bag")
+	_key(KEY_K)
+	await _shot("skills_craft")
 	get_tree().quit()

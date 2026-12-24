@@ -36,7 +36,7 @@ Alles leitet sich von den gemalten Ladenschildern ab, die im Spiel schon hängen
 - **Ein Material.** Eine glatte, deckende Fläche in tiefem Tannengrün. Keine Rahmen, kein Rauschen, keine abgeschrägten Ecken. Trennung nur durch Abstand und eine hellere Fläche für das Ausgewählte.
 - **Ein Erkennungszeichen.** Runde Schilder. Jede Person hat ihres: Mira den Krug auf Rot, Elda den Zweig auf Grün, Bram die Waage auf Blau. Es steht im Gespräch, im Hinweis, in der Chronik und auf der Karte. Waren bekommen schlichte runde Symbole.
 - **Ein Akzent.** Sonnengelb nur für das, was gerade gewählt ist oder als Nächstes zu tun ist. Rot nur für Leben und Ärger.
-- **Zwei Schriften, fünf Größen.** Alegreya für Stimmen und Titel, Alegreya Sans für alles Bedienbare, Ziffern auf gleicher Höhe. Beide sind schon im Projekt.
+- **Zwei Schriften, feste Größen.** Sansita für Stimmen und Titel, Cabin für alles Bedienbare (Entscheidung des Entwicklers vom 24.12.2026, vorher Alegreya).
 - **Tasten immer als kleine helle Taste** vor dem Wort, überall gleich.
 - **Ein Talbuch** statt sechs Tasten im Bild: Beutel, Chronik, Karte, Du und Handwerk liegen links als Reiter. Rechts bleibt die Welt sichtbar. Die Einzeltasten gelten weiter.
 - **Gerüchte als Weg:** Schild an Schild, wer es glaubt, wer zweifelt, wer wütend ist.
@@ -54,6 +54,8 @@ Alles leitet sich von den gemalten Ladenschildern ab, die im Spiel schon hängen
 Die Personenfarben werden beim Bauen an die Schilder in der Szene angeglichen.
 
 ## Umsetzung
+
+Gebaut am 24.12.2026. Bausteine: `scripts/ui/ui_theme.gd`, `key_line.gd`, `round_sign.gd`, `valley_book.gd`. `tests/ui_line_test.tscn` meldet Farben, Größen und Tasten, die daran vorbeigehen.
 
 1. **Grundlage:** Farben, Größen, Taste, Schild und Zeile als gemeinsame Bausteine in `UiTheme`. Ein Test meldet Farben und Schriftgrößen außerhalb davon.
 2. **HUD und Gespräch**, weil man sie immer sieht.

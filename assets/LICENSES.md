@@ -38,6 +38,6 @@ Die Skelett-Zuordnung zu den Quaternius-Animationen steht in den `.import`-Datei
 - Lizenz: CC0 1.0 (Lizenztext der Outfits: `License_Standard.txt` im Paket)
 - Im Projekt: `assets/chars2/` (Superhero-Basisfiguren, Peasant-Outfits), `assets/hair2/` (Frisuren, Augenbrauen, Bart). Knochen-Zuordnung `tools/bonemap_ubc.tres`. Zusammenbau in `scripts/art3d/figure3d.gd` (`LOOKS`)
 
-## Alegreya und Alegreya Sans (SIL Open Font License 1.1)
-- Quelle: https://github.com/google/fonts (ofl/alegreya, ofl/alegreyasans), 12.12.2026 geladen; Lizenztexte `assets/fonts/OFL-*.txt`
+## Sansita und Cabin (SIL Open Font License 1.1)
+- Quelle: https://github.com/google/fonts (ofl/sansita, ofl/cabin), 24.12.2026 geladen; Lizenztexte `assets/fonts/OFL-*.txt`
 - Im Projekt: `assets/fonts/`, genutzt vom UI-Theme (`scripts/ui/ui_theme.gd`)

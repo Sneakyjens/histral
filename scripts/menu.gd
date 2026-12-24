@@ -39,19 +39,15 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "HISTRAL"
 	title.theme_type_variation = "TitleLabel"
-	title.add_theme_font_size_override("font_size", 96)
-	title.add_theme_constant_override("outline_size", 1)
+	title.add_theme_font_size_override("font_size", UiTheme.LOGO)
 	var lettering := FontVariation.new()
-	lettering.base_font = load(UiTheme.FONT_VOICE)
+	lettering.base_font = load(UiTheme.FONT_HEAD)
 	lettering.spacing_glyph = 7
 	title.add_theme_font_override("font", lettering)
 	column.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "The Valley That Remembers"
-	subtitle.add_theme_font_override("font", load(UiTheme.FONT_VOICE_ITALIC))
-	subtitle.add_theme_font_size_override("font_size", 29)
-	subtitle.add_theme_color_override("font_color", Color("e6bc7e"))
-	subtitle.add_theme_constant_override("outline_size", 1)
+	UiTheme.style(subtitle, "VoiceLabel", UiTheme.DIM, UiTheme.HEAD)
 	column.add_child(subtitle)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 56)
@@ -75,7 +71,7 @@ func _ready() -> void:
 	_address_row = _labeled("Address", _address)
 	_setup.add_child(_address_row)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_color_override("font_color", UiTheme.PAPER_DIM)
+	_status.add_theme_color_override("font_color", UiTheme.DIM)
 	_setup.add_child(_status)
 	_start = _item(_setup, "Join", _start_multiplayer)
 	_buttons.append(_start)
@@ -102,7 +98,6 @@ func _open_setup(as_host: bool) -> void:
 	_setup.show()
 	_address_row.visible = not as_host
 	_start.text = "Open valley to friends" if as_host else "Join game"
-	_start.set_meta("caption", _start.text)
 	_status.text = "This PC runs dialogue and voices for everyone." if as_host else "Your host runs dialogue and voices."
 	_name.grab_focus()
 
@@ -148,15 +143,12 @@ func _labeled(text: String, field: Control) -> HBoxContainer:
 
 func _item(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
-	button.set_meta("caption", text)
-	button.text = "    " + text
+	button.text = text
 	button.theme_type_variation = "MenuItem"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(action)
 	button.mouse_entered.connect(button.grab_focus)
-	button.focus_entered.connect(func() -> void: button.text = "›   " + str(button.get_meta("caption")))
-	button.focus_exited.connect(func() -> void: button.text = "    " + str(button.get_meta("caption")))
 	parent.add_child(button)
 	return button
 
@@ -186,8 +178,8 @@ func _build_backdrop() -> void:
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fade := Gradient.new()
-	fade.set_color(0, Color(0.04, 0.03, 0.025, 0.92))
-	fade.set_color(1, Color(0.04, 0.03, 0.025, 0.0))
+	fade.set_color(0, Color(UiTheme.RAIL, 0.95))
+	fade.set_color(1, Color(UiTheme.RAIL, 0.0))
 	fade.set_offset(1, 0.65)
 	var texture := GradientTexture2D.new()
 	texture.gradient = fade

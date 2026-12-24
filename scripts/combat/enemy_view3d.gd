@@ -58,10 +58,7 @@ func _ready() -> void:
 		_build_model()
 	else:
 		_build_primitive()
-	_label.pixel_size = 0.004
-	_label.font_size = 48
-	_label.outline_size = 8
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	UiTheme.world_label(_label, 40)
 	_label.no_depth_test = true
 	_label.position.y = 1.5
 	add_child(_label)

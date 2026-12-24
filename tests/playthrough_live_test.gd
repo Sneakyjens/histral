@@ -29,8 +29,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_box = _main.get_node("DialogueBox")
 	_player = _main.get_node("Player")
-	_text = _box.get_node("Panel/Margin/VBox/Text")
-	_input = _box.get_node("Panel/Margin/VBox/Input")
+	_text = _box.find_child("Text", true, false)
+	_input = _box.find_child("Input", true, false)
 
 	await _approach("Mira")
 	await _say("Hi, I'm Tom.")

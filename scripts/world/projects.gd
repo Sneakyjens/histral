@@ -182,8 +182,12 @@ static func label(state: WorldState, content: WorldContent, id: String, who: Str
 		line = "%d of %d sacks" % [stored, info(content, id)["store"]["max"]]
 		if id == "watchfire":
 			line = "Burned out" if stored == 0 else "Firewood for %d of %d watches" % [stored, info(content, id)["store"]["max"]]
+	return "%s\n%s" % [title, line]
+
+
+static func action(state: WorldState, content: WorldContent, id: String, who: String) -> String:
 	var item := next_item(state, content, id, who)
-	return "%s   ·   %s%s" % [title, line, "" if item.is_empty() else "\nE   ·   Add %s" % _short(item)]
+	return "" if item.is_empty() else "Add %s" % _short(item)
 
 
 ## Abschnitt in der Chronik

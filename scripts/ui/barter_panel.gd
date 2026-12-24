@@ -25,27 +25,20 @@ func _ready() -> void:
 	add_child(center)
 	var card := PanelContainer.new()
 	center.add_child(card)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
-	card.add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	margin.add_child(column)
-	_title.theme_type_variation = "VoiceLabel"
-	_title.add_theme_font_size_override("font_size", 30)
+	column.add_theme_constant_override("separation", 18)
+	card.add_child(column)
+	UiTheme.style(_title, "HeadLabel")
 	column.add_child(_title)
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 36)
 	column.add_child(sides)
-	for side: Array in [["YOU GIVE", _mine], ["YOU GET", _theirs]]:
+	for side: Array in [["You give", _mine], ["You get", _theirs]]:
 		var half := VBoxContainer.new()
-		half.custom_minimum_size = Vector2(340, 230)
-		var head := Label.new()
-		head.text = side[0]
-		head.add_theme_font_size_override("font_size", 16)
-		head.add_theme_color_override("font_color", UiTheme.AMBER)
-		half.add_child(head)
+		half.custom_minimum_size = Vector2(360, 230)
+		half.add_theme_constant_override("separation", 12)
+		half.add_child(UiTheme.label(side[0], "", UiTheme.DIM))
+		side[1].add_theme_constant_override("separation", 8)
 		half.add_child(side[1])
 		sides.add_child(half)
 	column.add_child(_state)
@@ -54,10 +47,11 @@ func _ready() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(buttons)
 	var cancel := Button.new()
-	cancel.text = "Esc    Cancel"
+	cancel.text = "Cancel"
 	cancel.focus_mode = FOCUS_NONE
 	cancel.pressed.connect(_cancel)
 	buttons.add_child(cancel)
+	_agree.theme_type_variation = "PrimaryButton"
 	_agree.focus_mode = FOCUS_NONE  # Enter und Leertaste dürfen nie aus Versehen zusagen
 	_agree.pressed.connect(func() -> void: Net.social.request("agree", {"rev": _rev}))
 	buttons.add_child(_agree)
@@ -118,11 +112,11 @@ func _refresh() -> void:
 	_clear(_theirs)
 	var theirs: Dictionary = deal["theirs"]
 	if theirs["coins"] > 0:
-		_line(_theirs, "%d coins" % theirs["coins"])
+		_line(_theirs, COINS, "%d coins" % theirs["coins"])
 	for item: String in theirs["items"]:
-		_line(_theirs, "%d × %s" % [theirs["items"][item], _item_name(item)])
+		_line(_theirs, item, "%d × %s" % [theirs["items"][item], _item_name(item)])
 	if _theirs.get_child_count() == 0:
-		_line(_theirs, "Nothing yet", UiTheme.PAPER_DIM)
+		_line(_theirs, "", "Nothing yet", UiTheme.DIM)
 	_update_button()
 
 
@@ -140,7 +134,7 @@ func _update_button() -> void:
 		_state.text = "Waiting for %s. Any change needs both of you to agree again." % deal["name"]
 	else:
 		_state.text = "Nothing changes hands until you both agree."
-	_state.add_theme_color_override("font_color", UiTheme.AMBER if deal["they_agree"] else UiTheme.PAPER_DIM)
+	_state.add_theme_color_override("font_color", UiTheme.SUN if deal["they_agree"] else UiTheme.DIM)
 
 
 func _list_mine() -> void:
@@ -153,7 +147,9 @@ func _list_mine() -> void:
 
 func _row(item: String, label: String, count: int, have: int) -> void:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	_mine.add_child(row)
+	row.add_child(RoundSign.new(item, 34))
 	var name_ := Label.new()
 	name_.text = label
 	name_.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -192,11 +188,13 @@ func _item_name(item: String) -> String:
 	return line.left(1).to_upper() + line.substr(1)
 
 
-func _line(parent: Control, text: String, color := UiTheme.PAPER) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", color)
-	parent.add_child(label)
+func _line(parent: Control, item: String, text: String, color := UiTheme.CHALK) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	if not item.is_empty():
+		row.add_child(RoundSign.new(item, 34))
+	row.add_child(UiTheme.label(text, "", color))
 
 
 func _clear(parent: Control) -> void:
