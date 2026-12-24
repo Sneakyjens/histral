@@ -1,6 +1,6 @@
 # Histral · Test mit Freunden
 
-Stand 23.12.2026. Alle brauchen genau diese Version. Bis zu vier Spieler, einer davon ist Gastgeber.
+Stand 24.12.2026. Alle brauchen genau diese Version, ältere können nicht beitreten. Bis zu vier Spieler, einer davon ist Gastgeber.
 
 ## Für alle
 
@@ -36,7 +36,9 @@ Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gast
 2. Etwas tauschen und dabei das Angebot im letzten Moment ändern.
 3. Eine Gruppe bilden, zusammen einen Wolf außerhalb des Dorfes suchen und den Verletzten versorgen.
 4. Einer backt und webt, einer erkundet. Nach einer Stunde die Fenster unter **C** vergleichen.
-5. Spiel schließen, wieder beitreten: Ist alles noch da?
+5. Gemeinsam Brennholz und Korn sammeln und den Kornspeicher hinter der Mühle oder das Wachfeuer im Süden bauen (**E**).
+6. Am Wegweiser im Süden nach Stonefold gehen und Hazel und Tess kennenlernen. Erzählt im Dorf, dass Bram seine Kunden betrügt, und seht einen Spieltag später (12 Minuten) in der Chronik (**J**) nach, was Tess daraus macht.
+7. Spiel schließen, wieder beitreten: Ist alles noch da?
 
 ## Danach bitte kurz aufschreiben
 

@@ -420,3 +420,9 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Prüfung am Endstand:** Gesamtlauf 45 von 45 mit neuem `road_test`. `coop_road_test` (neu, Port 7797), `coop3d_test` und `coop_herbs_test` ohne Fehler, Servertest mit 16 Bots ohne Fehler. `net_test`, `coop_bakery_test`, `coop_social_test` und `coopfight_test` ohne Fehler, danach wurde im Spiel nur noch die Höhe loser Felsen geändert. `road_live_test` mit qwen3.5:9b: vier Läufe, 12 von 12. Bilder angesehen (`tests/screenshot_hamlet.tscn`), Bildrate wie im Dorf.
 - **Angepasste Tests:** Neue Anzahlen in `guide_test` (5 Bewohner), `rooms_test` (4 Räume), `travel_test` und `coop3d_test` (ein Kartenziel mehr). In `residents_test`, `well_talk_test`, `well_outcome_test` und `coop_herbs_test` bleibt Tess daheim, weil sie Reisen und Vorräte genau zählen. Dass alle Wege gleichzeitig laufen, prüft daher kein Test gezielt.
 - **Offen:** Nicht von Menschen gespielt. Stimmen von Hazel (`vera`) und Tess (`alba`) nicht angehört. Tess verwechselt im Gespräch manchmal, ob sie gerade kommt oder geht. Schafe ohne Ton. Mengen und Preise nur nachgespielt.
+
+## 24.12.2026 · Vertretung: Windows-Version mit Stonefold (Auftrag des Entwicklers)
+
+- **Paket:** `build/Histral-Freunde.zip` neu gebaut, dieselbe EXE ersetzt `build/Histral-Preview/Histral-Well.exe`. Enthält Netzprotokoll 5, Kornspeicher, Wachfeuer und Stonefold. Ältere Versionen können nicht beitreten. [Anleitung](docs/freunde-testen.md) ergänzt. Nicht signiert.
+- **Prüfung am Paket:** Servertest mit 16 Bots samt Absturz und Rückkehr ohne Fehler. Zwei Fenster auf einem PC, einer hostet mit einer Kopie des bisherigen Spielstands, einer tritt bei, je 60 Bilder pro Sekunde. Bild aus der fertigen EXE in Stonefold angesehen. Der Projektstand wurde davor mit 45 von 45 geprüft.
+- **Offen:** Zwei verschiedene PCs, Tailscale, Gespräche, Mikrofon und Stimmen aus dem Paket nicht geprüft.
