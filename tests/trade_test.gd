@@ -134,18 +134,18 @@ func _test_dead_ends() -> void:
 	World.state.inventory["p1"] = {"coins": 0, "items": {"wood": 9}}
 	var bram := NpcSession.new(NpcProfile.load_file("res://data/npcs/bram.json"), "p1")
 	var said: String = await bram._handle_trade("I want to buy a fish")
-	_check("broke: Bram sends you for firewood (%s)" % bram._receipt, said.contains("Elda buys firewood") and bram._receipt.contains("Elda buys firewood") and not bram._receipt.contains("_"))
+	_check("broke: Bram sends you for firewood (%s)" % bram._receipt, said.contains("sell them to Elda as firewood") and bram._receipt.contains("Elda buys firewood") and not bram._receipt.contains("_"))
 	var elda := NpcSession.new(NpcProfile.load_file("res://data/npcs/elda.json"), "p1")
 	said = await elda._handle_trade("I want to buy a loaf of bread")
-	_check("broke: Elda speaks of herself", said.contains("you buy firewood"))
+	_check("broke: Elda speaks of herself", said.contains("sell them to me"))
 	_check("the advice holds", TradeRules.sell(World.state, c, "p1", "elda", "wood", 6)["ok"] and TradeRules.wallet(World.state, c, "p1")["coins"] == 6)
 	_check("and changes once she is full", not TradeRules.earn_tip(World.state, c, "bram")[0].contains("firewood") and TradeRules.earn_tip(World.state, c, "bram")[0].contains("wolf"))
 	said = await elda._handle_trade("I want to sell a bundle of firewood")
-	_check("full: nobody else buys firewood (%s)" % elda._receipt, elda._receipt == "No trade · Elda has no room for more" and not said.contains("still buys"))
+	_check("full: nobody else buys firewood (%s)" % elda._receipt, elda._receipt == "No trade · Elda has no room for more" and not said.contains("instead"))
 	TradeRules.wallet(World.state, c, "p1")["items"]["blanket"] = 1
 	World.state.stocks["elda"]["blanket"] = 3
 	said = await elda._handle_trade("I want to sell a blanket")
-	_check("full: Bram still takes a blanket (%s)" % elda._receipt, elda._receipt.ends_with("Try Bram") and said.contains("Bram still buys it"))
+	_check("full: Bram still takes a blanket (%s)" % elda._receipt, elda._receipt.ends_with("Try Bram") and said.contains("sell it to Bram instead"))
 	World.state.facts["bram:is_ill"] = true
 	_check("but not while he is ill", TradeRules.other_buyer(World.state, c, "elda", "blanket") != "bram")
 	World.reset()

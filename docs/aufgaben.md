@@ -86,7 +86,7 @@ Die Datei selbst weckt niemanden. Läuft gerade keine Sitzung, braucht es einen 
 
 ### T-1 · Spieltest
 
-- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Die Windows-Version dafür ist gebaut (Netzprotokoll 7, noch ohne Winter-Regeln). Alle nehmen dieses Paket, niemand den Projektstand aus Godot. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
+- Drei bis fünf Personen im jetzigen Dorf, [Anleitung](freunde-testen.md). Die Windows-Version dafür ist gebaut (25.12.2026, Netzprotokoll 9). Die Winter-Regeln sind darin, aber niemand kann den Winter dort versehentlich starten. Alle nehmen dieses Paket. Macht das Dorf keinen Spaß, wird zuerst das Dorf besser und nicht der Winter gebaut.
 
 ### W-1 und W-2 · Winter-Prototyp
 

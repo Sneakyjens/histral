@@ -223,8 +223,8 @@ static func shop_text(content: WorldContent, npc: String, state: WorldState = nu
 static func earn_tip(state: WorldState, content: WorldContent, npc: String) -> Array:
 	var fuel := sell_price(content, "wood")
 	if not Economy.is_ill(state, "elda") and Economy.room_for(state, content, "elda", "wood") > 0 and Economy.purse(state, content, "elda") >= fuel:
-		return ["Fallen branches in the forest are free to gather, and %s firewood." % ("you buy" if npc == "elda" else "Elda buys"), "Elda buys firewood"]
-	return ["Every wolf killed outside the village earns a few coins, but it is dangerous to go alone.", "Wolves outside the village bring coins"]
+		return ["Tell the player to gather fallen branches in the forest and sell them to %s as firewood." % ("me, meaning you, Elda," if npc == "elda" else "Elda"), "Elda buys firewood"]
+	return ["Tell the player that every wolf killed outside the village earns a few coins, but that it is dangerous to go alone.", "Wolves outside the village bring coins"]
 
 
 ## Wer nimmt eine Ware noch, die hier nicht mehr passt? "" = im Moment niemand

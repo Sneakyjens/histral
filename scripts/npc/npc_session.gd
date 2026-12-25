@@ -326,10 +326,10 @@ func _handle_trade(player_text: String) -> String:
 		"ill": "%s is ill" % profile.display_name, "not_traded": "%s does not trade this" % profile.display_name}.get(reason, reason.replace("_", " ")))
 	if not other.is_empty():
 		_receipt += ". Try %s" % other_name
-	var elsewhere := "" if other.is_empty() else " %s still buys it, tell the player so." % other_name
+	var elsewhere := "" if other.is_empty() else " Tell the player to sell it to %s instead." % other_name
 	match reason:
 		"no_coins":
-			return "The player wanted to buy %s but cannot afford it. Refuse politely; nothing was sold. Give this advice in your own words: %s" % [item_name, tip[0]]
+			return "The player wanted to buy %s but does not have enough coins. You do have it in stock. Refuse politely; nothing was sold. %s" % [item_name, tip[0]]
 		"no_items":
 			return "The player wanted to sell %s but does not have it. Nothing was bought." % item_name
 		"hostile":

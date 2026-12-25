@@ -582,3 +582,19 @@ Der Nutzer hat die Korrektur freigegeben. Basis 93bde92.
 - **Am Boden:** Offene Karte, Beutel oder Chronik schließen sich beim Sturz, sonst wirkte E zum Aufgeben nicht. Beim Gespräch war das schon behoben, die Notiz im Bericht zu M6 ist überholt.
 - **Prüfung:** neue Fälle in `trade_test` und `revive_test`. Gesamtlauf 51 von 51, Servertest mit 16 Bots ohne Fehler. Von den neun Koop-Paaren scheiterten `coop_bakery_test` und `coop_road_test` je einmal, danach drei- und zweimal sauber. Dort läuft der Gastgeber schneller als in Echtzeit, unter Last verpasst der Gast eine Stufe. Nicht behoben.
 - **Offen:** Ob das Modell den Rat gut formuliert, ist nicht mit dem echten Modell geprüft. Paket nicht neu gebaut.
+
+## 25.12.2026 · Paket für den Spieltest neu gebaut (vom Entwickler freigegeben)
+
+- **Paket:** `build/Histral-Freunde.zip`, dieselbe EXE ersetzt `build/Histral-Preview/Histral-Well.exe`. **Netzprotokoll 9**, ältere Versionen können nicht beitreten. Neu darin: frühere Stimme (S-1), Rat für Pleite (D-1), Rudel-Korrekturen (K-3) und die Winter-Regeln, die von selbst nie starten.
+- **Gemessen an der gebauten EXE** mit echtem Modell, 16 verbunden, 4 sprechen, zwei Läufe:
+
+| Gesprochen, 4 sprechen | Vorher | Jetzt |
+|---|---:|---:|
+| Bis zum ersten Ton, Median | 2,8 und 2,9 s | 2,25 und 2,35 s |
+| Längstens | 3,8 s | 3,1 und 3,5 s |
+| Davon zwischen Text und Ton, Median grob | 0,6 bis 0,7 s | rund 0,2 s |
+
+- **Ziel unter 2 s zu viert noch nicht erreicht.** Übrig ist fast nur das Warten auf das eine Modell. Wer als Erster dran ist, hört nach 1,1 bis 1,2 s etwas.
+- **Rat für Pleite mit echtem Modell geprüft** (15 Antworten): Elda verdrehte ihn anfangs („you can buy firewood“), Mira nannte Wolle fälschlich ausverkauft. Vorgabe eindeutiger formuliert, danach keine falsche Aussage mehr. In 3 von 12 Antworten fehlt der Rat im Satz, er steht aber immer in der Anzeige.
+- **Prüfung:** Gesamtlauf 51 von 51, alle neun Koop-Paare, Servertest mit 16 Bots an der EXE samt Absturz und Rückkehr. Aus dem entpackten Paket: Menü, Hosten und Beitreten in zwei Fenstern.
+- **Offen:** Stimme nicht angehört. Zwei verschiedene PCs, Tailscale und ein echtes Mikrofon aus dem Paket nicht geprüft. Bildrate nicht neu gemessen.

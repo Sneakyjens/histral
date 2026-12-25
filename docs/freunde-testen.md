@@ -1,6 +1,6 @@
 # Histral · Test mit Freunden
 
-Stand 24.12.2026. Alle brauchen genau diese Version, ältere können nicht beitreten. Bis zu vier Spieler, einer davon ist Gastgeber.
+Stand 25.12.2026. Alle brauchen genau diese Version, ältere können nicht beitreten. Bis zu vier Spieler, einer davon ist Gastgeber.
 
 ## Für alle
 
@@ -39,7 +39,7 @@ Eine KI muss sonst niemand installieren. Gespräche und Stimmen rechnet der Gast
 5. Gemeinsam Brennholz und Korn sammeln und den Kornspeicher hinter der Mühle oder das Wachfeuer im Süden bauen (**E**).
 6. Am Wegweiser im Süden nach Stonefold gehen und Hazel und Tess kennenlernen. Erzählt im Dorf, dass Bram seine Kunden betrügt, und seht einen Spieltag später (12 Minuten) in der Chronik (**J**) nach, was Tess daraus macht.
 7. Das Wolfsrudel suchen: Der Bau steht auf der Talkarte (**M**, „Den of …“). Erst allein versuchen, dann zusammen. Einer beschäftigt die Wölfe, der andere greift den Leitwolf an und unterbricht sein Heulen. Danach mit Bram über die Wölfe reden. Wer fällt, liegt bis zu 30 Sekunden: Ein Mitspieler hilft mit **E** auf, wer nicht warten will, hält selbst **E** und wacht im Dorf auf.
-8. Fragt zu zweit denselben Bewohner nach Wetter, Tagewerk oder Nachbarn. Bekommt ihr dieselbe Auskunft, und klingt sie trotzdem lebendig?
+8. Sprecht mit den Bewohnern ins Mikrofon: Setzt die Stimme sauber ein, ohne Knacken und Aussetzer? Fragt zu zweit denselben Bewohner nach Wetter, Tagewerk oder Nachbarn. Bekommt ihr dieselbe Auskunft, und klingt sie trotzdem lebendig?
 9. Spiel schließen, wieder beitreten: Ist alles noch da?
 
 ## Danach bitte kurz aufschreiben
